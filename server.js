@@ -83,7 +83,7 @@ app.post('/api/chat', async (req, res) => {
 
 if (process.env.NODE_ENV === 'production') {
   app.use(express.static(path.join(__dirname, 'dist')));
-  app.get('*', (_req, res) => res.sendFile(path.join(__dirname, 'dist', 'index.html')));
+  app.use((_req, res) => res.sendFile(path.join(__dirname, 'dist', 'index.html')));
 } else {
   const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'spa' });
   app.use(vite.middlewares);
