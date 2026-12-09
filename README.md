@@ -56,3 +56,16 @@ Features must be tested before being described as production-ready.
 
 ## Data-source policy
 Potential providers must be checked individually for market coverage, quota, latency, attribution, commercial use, redistribution, caching and display rules. A free API key alone is not proof of permission to serve market data to registered users.
+
+
+## Secure Gemini AI assistant (development)
+
+The AI assistant uses a server-side endpoint. The Gemini API key must never be placed in frontend source code or committed to Git.
+
+1. Install dependencies with `npm install`.
+2. Create a private `.env` file in the repository root (copy `.env.example`).
+3. Set `GEMINI_API_KEY` to the key from Google AI Studio. Keep this file private; `.gitignore` excludes it.
+4. Start the combined Vite + Express development server with `npm run dev`.
+5. Open the forwarded port 3000 in Codespaces. The server exposes `/api/health` and `/api/chat`.
+
+The default model is `gemini-3.5-flash-lite`; it can be changed with `GEMINI_MODEL` after checking model availability and quotas in Google AI Studio. The current assistant is educational only and does not have live chart candles or a market-price feed. The in-memory request limiter is a development safeguard, not sufficient protection for a public multi-user production service. Add durable authentication, persistent rate limiting, monitoring, and abuse controls before public launch.
