@@ -170,11 +170,43 @@ function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [trades, setTrades] = useState(readTrades)
   const [assistantQuestion, setAssistantQuestion] = useState('')
+  const [assistantInstrument, setAssistantInstrument] = useState('XAU/USD')
+  const [assistantMessages, setAssistantMessages] = useState([])
+  const [assistantLoading, setAssistantLoading] = useState(false)
+  const [assistantError, setAssistantError] = useState('')
   useEffect(() => {
     try { localStorage.setItem('yujay-trading-journal-v1', JSON.stringify(trades)) } catch { /* storage may be unavailable */ }
   }, [trades])
   const current = navigation.find(n => n.id === active)
   function navigate(id) { setActive(id); setMenuOpen(false) }
+  async function sendAssistantMessage(event) {
+    event.preventDefault()
+    const message = assistantQuestion.trim()
+    if (!message || assistantLoading) return
+    const previous = assistantMessages
+    setAssistantMessages(current => [...current, { role: 'user', text: message }])
+    setAssistantQuestion('')
+    setAssistantError('')
+    setAssistantLoading(true)
+    try {
+      const response = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message,
+          instrument: assistantInstrument,
+          history: previous.map(item => ({ role: item.role === 'assistant' ? 'model' : 'user', text: item.text }))
+        })
+      })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || 'The AI request failed.')
+      setAssistantMessages(current => [...current, { role: 'assistant', text: data.answer }])
+    } catch (error) {
+      setAssistantError(error.message || 'Could not connect to the AI service.')
+    } finally {
+      setAssistantLoading(false)
+    }
+  }
   return <div className="app-shell">
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><div className="brand-symbol">Y</div><div><b>YUJAY</b><small>TRADING NEXUS <span>2.0</span></small></div><button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
@@ -191,7 +223,24 @@ function App() {
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} />}
         {active === 'analysis' && <Analysis />}
         {active === 'markets' && <MarketWorkspace />}
-        {active === 'assistant' && <section className="panel"><span className="eyebrow">AI WORKSPACE</span><h2>Trading assistant</h2><p className="muted">The assistant interface is prepared, but no AI provider is connected. Add a secure server-side API integration before enabling responses.</p><label className="assistant-label">What would you like to analyse?<textarea rows="4" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} placeholder="Describe a chart, trading concept or risk question..." /></label><button className="primary-button" disabled={!assistantQuestion.trim()} onClick={() => alert('AI service is not connected yet. Your question has not been sent.')}>Prepare question <ChevronRight size={16} /></button><p className="disclaimer"><ShieldCheck size={16} /> No question is sent or processed in this demo interface.</p></section>}
+        {active === 'assistant' && <section className="panel assistant-panel">
+          <span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2>
+          <p className="muted">Ask trading questions, explore strategies and learn risk management. The assistant does not receive live market prices or chart candles yet.</p>
+          <label className="assistant-instrument">Selected instrument
+            <select value={assistantInstrument} onChange={e => setAssistantInstrument(e.target.value)}>{instruments.map(x => <option key={x}>{x}</option>)}</select>
+          </label>
+          <div className="assistant-conversation" aria-live="polite">
+            {assistantMessages.length === 0 && <div className="assistant-empty"><Bot size={25} /><b>What would you like to learn or analyse?</b><span>Try: “Explain how to identify a false breakout on XAU/USD.”</span></div>}
+            {assistantMessages.map((item, index) => <article key={index} className={'assistant-message ' + item.role}><b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b><p>{item.text}</p></article>)}
+            {assistantLoading && <div className="assistant-thinking">YUJAY AI is thinking…</div>}
+          </div>
+          {assistantError && <p className="assistant-error" role="alert">{assistantError}</p>}
+          <form className="assistant-compose" onSubmit={sendAssistantMessage}>
+            <label className="assistant-label">Your question<textarea rows="3" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} maxLength={4000} placeholder="Ask about trading, technical analysis or risk management…" /></label>
+            <button className="primary-button" type="submit" disabled={!assistantQuestion.trim() || assistantLoading}>{assistantLoading ? 'Sending…' : 'Send to AI'} <ChevronRight size={16} /></button>
+          </form>
+          <p className="disclaimer"><ShieldCheck size={16} /> Educational use only. No live data is connected. Trading involves risk.</p>
+        </section>}
         {active === 'academy' && <section className="panel"><span className="eyebrow">LEARN & IMPROVE</span><h2>Trading academy</h2><p className="muted">A learning area for building consistent trading habits.</p><div className="lesson-list"><article><b>01 · Risk management</b><p>Understand percentage risk, stop-loss distance and position sizing before entering a trade.</p></article><article><b>02 · Market structure</b><p>Learn to identify trends, ranges, support and resistance, and invalidation levels.</p></article><article><b>03 · Trading plan</b><p>Define your setup, entry conditions, invalidation level and exit plan in advance.</p></article><article><b>04 · Journal and review</b><p>Record decisions and review a meaningful sample of trades instead of judging one result.</p></article></div></section>}
         <footer className="page-footer">YUJAY Trading Nexus 2.0 <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
       </div>
