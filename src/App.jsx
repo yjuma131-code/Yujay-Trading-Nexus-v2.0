@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import MarketWorkspace from './MarketWorkspace.jsx'
 import {
   Activity, BarChart3, BookOpen, Calculator, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
@@ -189,7 +190,7 @@ function App() {
         {active === 'risk' && <RiskCalculator />}
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} />}
         {active === 'analysis' && <Analysis />}
-        {active === 'markets' && <section className="panel"><span className="eyebrow">WATCHLIST</span><h2>Market watch</h2><p className="muted">Watchlist layout preview. Live market prices are not connected; all displayed values are labelled demo.</p><MarketTable /></section>}
+        {active === 'markets' && <MarketWorkspace />}
         {active === 'assistant' && <section className="panel"><span className="eyebrow">AI WORKSPACE</span><h2>Trading assistant</h2><p className="muted">The assistant interface is prepared, but no AI provider is connected. Add a secure server-side API integration before enabling responses.</p><label className="assistant-label">What would you like to analyse?<textarea rows="4" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} placeholder="Describe a chart, trading concept or risk question..." /></label><button className="primary-button" disabled={!assistantQuestion.trim()} onClick={() => alert('AI service is not connected yet. Your question has not been sent.')}>Prepare question <ChevronRight size={16} /></button><p className="disclaimer"><ShieldCheck size={16} /> No question is sent or processed in this demo interface.</p></section>}
         {active === 'academy' && <section className="panel"><span className="eyebrow">LEARN & IMPROVE</span><h2>Trading academy</h2><p className="muted">A learning area for building consistent trading habits.</p><div className="lesson-list"><article><b>01 · Risk management</b><p>Understand percentage risk, stop-loss distance and position sizing before entering a trade.</p></article><article><b>02 · Market structure</b><p>Learn to identify trends, ranges, support and resistance, and invalidation levels.</p></article><article><b>03 · Trading plan</b><p>Define your setup, entry conditions, invalidation level and exit plan in advance.</p></article><article><b>04 · Journal and review</b><p>Record decisions and review a meaningful sample of trades instead of judging one result.</p></article></div></section>}
         <footer className="page-footer">YUJAY Trading Nexus 2.0 <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
