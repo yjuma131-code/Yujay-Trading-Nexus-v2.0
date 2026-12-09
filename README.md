@@ -44,3 +44,15 @@ The simplified size is **not a broker-ready Forex lot size**. Correct lot sizing
 8. Security, accessibility, automated tests, deployment and legal review.
 
 Features must be tested before being described as production-ready.
+
+
+## Multi-asset market workspace (foundation)
+- Market categories: Forex, Crypto, Gold, Indices and Stocks.
+- Chart renderer: TradingView Lightweight Charts, Apache 2.0 licensed. It is a renderer only and does not provide prices.
+- OHLC normalization utility and provider-policy registry are in `src/marketData.js`.
+- The market workspace intentionally shows an unconnected-feed state. It does not invent prices or display unlicensed demo quotes.
+- A provider must be approved for the intended public/commercial display and redistribution before its API key or feed is enabled. Free personal-use API plans are not assumed to grant public redistribution rights.
+- Provider credentials must be stored server-side; never put secret keys in Vite client variables or commit them.
+
+## Data-source policy
+Potential providers must be checked individually for market coverage, quota, latency, attribution, commercial use, redistribution, caching and display rules. A free API key alone is not proof of permission to serve market data to registered users.
