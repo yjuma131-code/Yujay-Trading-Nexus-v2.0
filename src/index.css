@@ -73,3 +73,7 @@
 .watchlist-meta{font-size:10px;color:#71839b;margin:10px 4px 0}
 .market-workspace .feed-status{border-color:#246454;background:#10352f;color:#57e0b9}
 @media(max-width:640px){.live-market-row .live-price{font-size:10px}.watchlist-meta{font-size:9px}}
+
+.market-list-header{display:grid;grid-template-columns:1fr 90px 75px;gap:12px;padding:0 4px 8px;color:#71839b;font-size:9px;text-transform:uppercase;letter-spacing:.7px}
+.market-list-header span:nth-child(2),.market-list-header span:nth-child(3){text-align:right}
+@media(max-width:640px){.market-list-header{grid-template-columns:1fr 65px 62px;gap:6px;font-size:8px}}
