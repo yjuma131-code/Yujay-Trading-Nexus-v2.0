@@ -559,3 +559,37 @@ body{background:#0d1117}
  .academy-concept-flow>span{font-size:13px}
  .academy-course-lesson{padding:12px}
 }
+
+
+/* YUJAY Academy: individual explanation diagrams and lesson video discovery */
+.academy-panel > h2 { letter-spacing: -0.035em; }
+.academy-course-page-heading .eyebrow { color: var(--accent, #34d399); }
+.academy-explanation { margin: 0 0 26px; padding: 0 0 24px; border-bottom: 1px solid var(--border, rgba(148,163,184,.18)); }
+.academy-explanation:last-child { border-bottom: 0; }
+.academy-explanation > p { line-height: 1.75; }
+.academy-section-diagram { margin-top: 16px; padding: 16px; border: 1px solid rgba(52,211,153,.22); border-radius: 14px; background: linear-gradient(145deg, rgba(16,185,129,.075), rgba(30,41,59,.32)); overflow: hidden; }
+.academy-section-diagram-title { display: flex; flex-direction: column; gap: 5px; margin-bottom: 13px; }
+.academy-section-diagram-title span { color: #34d399; font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.academy-section-diagram-title b { font-size: 14px; }
+.academy-section-diagram-flow { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; align-items: stretch; }
+.academy-section-diagram-step { min-width: 0; padding: 12px; border: 1px solid rgba(148,163,184,.2); border-radius: 10px; background: rgba(15,23,42,.55); display: flex; flex-direction: column; gap: 8px; }
+.academy-section-diagram-step small { color: #34d399; font-size: 10px; font-weight: 750; text-transform: uppercase; letter-spacing: .07em; }
+.academy-section-diagram-step strong { font-size: 12px; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.academy-section-diagram-line { display: block; width: 100%; height: 24px; margin: 0 auto; color: #34d399; opacity: .8; }
+.academy-section-diagram > p { margin: 0; color: var(--muted, #94a3b8); font-size: 11px; line-height: 1.5; }
+.academy-video-searches { margin: 24px 0; padding: 16px; border: 1px solid rgba(148,163,184,.2); border-radius: 14px; background: rgba(15,23,42,.3); }
+.academy-video-search-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+.academy-video-search-card { display: flex; align-items: center; gap: 11px; min-width: 0; padding: 14px; border: 1px solid rgba(148,163,184,.2); border-radius: 11px; color: inherit; text-decoration: none; background: rgba(30,41,59,.42); transition: border-color .2s, transform .2s; }
+.academy-video-search-card:hover { border-color: #34d399; transform: translateY(-1px); }
+.academy-video-search-card > svg:first-child { flex: 0 0 auto; color: #34d399; }
+.academy-video-search-card > svg:last-child { flex: 0 0 auto; margin-left: auto; opacity: .7; }
+.academy-video-search-card span { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.academy-video-search-card b { font-size: 12px; }
+.academy-video-search-card small { color: var(--muted, #94a3b8); font-size: 11px; line-height: 1.45; }
+@media (max-width: 640px) {
+  .academy-section-diagram { padding: 12px; }
+  .academy-section-diagram-flow { grid-template-columns: 1fr; gap: 7px; }
+  .academy-section-diagram-step { padding: 10px; }
+  .academy-section-diagram-line { height: 14px; transform: rotate(90deg); width: 45px; }
+  .academy-video-search-grid { grid-template-columns: 1fr; }
+}
