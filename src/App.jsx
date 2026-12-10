@@ -42,7 +42,7 @@ function SectionTitle({ eyebrow, title, children }) {
   return <div className="section-heading"><div><span className="eyebrow">{eyebrow}</span><h3>{title}</h3></div>{children}</div>
 }
 
-function MarketTable() {
+function MarketTable({ onSelectMarket }) {
   const [markets, setMarkets] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -78,7 +78,7 @@ function MarketTable() {
   return <>
     <div className="market-list">
       <div className="market-list-header"><span>Instrument</span><span>Live price</span><span>Daily change</span></div>
-      {markets.map(m => <div className="market-row live-market-row" key={m.symbol}>
+      {markets.map(m => <div className="market-row live-market-row clickable-market-row" key={m.symbol} role="button" tabIndex={0} title={'Open ' + m.symbol + ' chart'} onClick={() => onSelectMarket(m.symbol)} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onSelectMarket(m.symbol); } }}>
         <div><b>{m.symbol}</b><small>{MARKET_NAMES[m.symbol] || 'Market'}</small></div>
         <span className="live-price">{m.status !== 'unavailable' ? formatPrice(m.price) : 'Unavailable'}</span>
         <span className={m.changePct == null ? 'market-change muted' : m.changePct >= 0 ? 'positive market-change' : 'negative market-change'}>{m.changePct == null ? (m.status === 'closed' ? 'Market closed' : m.status === 'stale' ? 'Stale quote' : '—') : (m.changePct > 0 ? '+' : '') + m.changePct.toFixed(2) + '%'}</span>
@@ -90,7 +90,7 @@ function MarketTable() {
   </>;
 }
 
-function Overview({ onNavigate, trades }) {
+function Overview({ onNavigate, onSelectMarket, trades }) {
   const closed = trades.filter(t => t.result === 'Win' || t.result === 'Loss')
   const wins = closed.filter(t => t.result === 'Win').length
   const winRate = closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'
@@ -111,7 +111,7 @@ function Overview({ onNavigate, trades }) {
       <button className="quick-card" onClick={() => onNavigate('analysis')}><span className="quick-icon"><CandlestickChart /></span><b>Market analysis</b><small>Prepare a structured technical-analysis plan.</small><ChevronRight className="quick-arrow" size={18} /></button>
       <button className="quick-card" onClick={() => onNavigate('journal')}><span className="quick-icon"><BookOpen /></span><b>Trading journal</b><small>Record trades and review your process.</small><ChevronRight className="quick-arrow" size={18} /></button>
     </div>
-    <section className="panel"><SectionTitle eyebrow="WATCHLIST" title="Markets to follow"><button className="text-button" onClick={() => onNavigate('markets')}>View all <ChevronRight size={15} /></button></SectionTitle><MarketTable /></section>
+    <section className="panel"><SectionTitle eyebrow="WATCHLIST" title="Markets to follow"><button className="text-button" onClick={() => onNavigate('markets')}>View all <ChevronRight size={15} /></button></SectionTitle><MarketTable onSelectMarket={onSelectMarket} /></section>
   </>
 }
 
@@ -248,6 +248,7 @@ function Analysis() {
 
 function App() {
   const [active, setActive] = useState('overview')
+  const [selectedMarket, setSelectedMarket] = useState('EUR/USD')
   const [menuOpen, setMenuOpen] = useState(false)
   const [trades, setTrades] = useState([])
   const [user, setUser] = useState(null)
@@ -365,6 +366,7 @@ function App() {
   }, [trades, user?.id, journalReady, journalOwnerId])
   const current = navigation.find(n => n.id === active)
   function navigate(id) { setActive(id); setMenuOpen(false) }
+  function openMarketChart(symbol) { setSelectedMarket(symbol); navigate('markets') }
   async function sendAssistantMessage(event) {
     event.preventDefault()
     const message = assistantQuestion.trim()
@@ -418,11 +420,11 @@ function App() {
       <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="account-actions"><span>{user.email}</span><button className="text-button" onClick={async () => { try { const { error } = await supabase.auth.signOut(); if (error) throw error; setTrades([]); } catch (error) { setAccountMessage("Sign out failed: " + (error.message || "Please try again.")); } }}>Sign out</button></div></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
-        {active === 'overview' && <Overview onNavigate={navigate} trades={trades} />}
+        {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} />}
         {active === 'risk' && <RiskCalculator />}
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
         {active === 'analysis' && <Analysis />}
-        {active === 'markets' && <MarketWorkspace />}
+        {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} />}
         {active === 'assistant' && <section className={"panel assistant-panel " + (assistantExpanded ? "assistant-expanded" : "")}>
           <div className="assistant-heading">
             <div><span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2></div>
