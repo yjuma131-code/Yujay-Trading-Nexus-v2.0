@@ -517,3 +517,45 @@ body{background:#0d1117}
 .academy-resource-video{display:grid;gap:8px;margin-top:10px}
 .academy-resource-video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#090b0e}
 @media(max-width:480px){.academy-resource-card{padding:10px}.academy-resources-heading{flex-direction:column;gap:5px}}
+
+
+/* Nexus Academy dedicated course pages */
+.academy-course-page-heading{margin:18px 0 20px;padding:18px;border:1px solid var(--border,#30343b);border-radius:13px;background:rgba(255,255,255,.018)}
+.academy-back-button{display:inline-flex;align-items:center;gap:7px;margin:0 0 18px;padding:8px 11px;border:1px solid var(--border,#30343b);border-radius:8px;background:transparent;color:var(--text,#f3f4f6);font-size:12px;font-weight:650;cursor:pointer}
+.academy-course-page-heading h2{margin:7px 0;font-size:clamp(22px,4vw,30px)}
+.academy-course-page-heading p{margin:0;color:var(--muted,#aeb5c0);font-size:13px;line-height:1.65}
+.academy-course-grid button small{display:flex;align-items:center;gap:5px;margin-top:3px}
+.academy-learning-map{display:flex;align-items:center;justify-content:center;gap:9px;margin:20px 0;padding:15px 10px;border:1px solid var(--border,#30343b);border-radius:12px;background:rgba(255,255,255,.018)}
+.academy-learning-map-step{display:grid;justify-items:center;gap:4px;min-width:0;text-align:center}
+.academy-learning-map-step>span{display:grid;place-items:center;width:27px;height:27px;border:1px solid var(--accent,#829bff);border-radius:50%;color:var(--accent,#9bb0ff);font-size:10px;font-weight:750}
+.academy-learning-map-step b{font-size:11px}
+.academy-learning-map-step small{color:var(--muted,#9ca3af);font-size:9px}
+.academy-learning-map-line{width:clamp(12px,7vw,58px);height:1px;background:var(--border,#4b5563)}
+.academy-topic-picker{display:grid;gap:8px;margin:18px 0;padding:15px;border:1px solid var(--border,#30343b);border-radius:12px;background:rgba(255,255,255,.018)}
+.academy-topic-picker label{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.academy-topic-picker label svg{color:var(--accent,#9bb0ff)}
+.academy-topic-picker select{width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--border,#3b424d);border-radius:8px;background:var(--panel,#161b22);color:var(--text,#f3f4f6);font:inherit;font-size:13px}
+.academy-topic-picker small{color:var(--muted,#9ca3af);font-size:11px}
+.academy-course-lesson{padding:18px;border:1px solid var(--border,#30343b);border-radius:13px;background:rgba(255,255,255,.012)}
+.academy-concept-flow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.academy-concept-flow>div{display:grid;gap:4px;flex:1;min-width:0;padding:12px 8px;border:1px solid var(--border,#30343b);border-radius:9px;background:rgba(255,255,255,.025);text-align:center}
+.academy-concept-flow b{font-size:12px}
+.academy-concept-flow small{color:var(--muted,#9ca3af);font-size:10px;line-height:1.4}
+.academy-concept-flow>span{color:var(--accent,#9bb0ff);font-size:17px}
+.academy-lesson-switcher{display:flex;justify-content:space-between;gap:10px;margin:14px 0}
+.academy-lesson-switcher button{display:inline-flex;align-items:center;gap:5px;padding:9px 12px;border:1px solid var(--border,#3b424d);border-radius:8px;background:transparent;color:var(--text,#f3f4f6);font-size:11px;font-weight:650;cursor:pointer}
+.academy-lesson-switcher button:disabled{opacity:.35;cursor:not-allowed}
+.academy-empty-phase{display:grid;justify-items:center;gap:8px;padding:30px 15px;border:1px dashed var(--border,#3b424d);border-radius:12px;text-align:center}
+.academy-empty-phase svg{color:var(--accent,#9bb0ff)}
+.academy-empty-phase p{max-width:420px;margin:0;color:var(--muted,#9ca3af);font-size:12px;line-height:1.6}
+@media(max-width:520px){
+ .academy-course-page-heading{padding:13px}
+ .academy-learning-map{gap:5px;padding:12px 5px}
+ .academy-learning-map-step small{max-width:82px;font-size:8px}
+ .academy-concept-flow{gap:4px}
+ .academy-concept-flow>div{padding:10px 4px}
+ .academy-concept-flow b{font-size:10px}
+ .academy-concept-flow small{font-size:8px}
+ .academy-concept-flow>span{font-size:13px}
+ .academy-course-lesson{padding:12px}
+}
