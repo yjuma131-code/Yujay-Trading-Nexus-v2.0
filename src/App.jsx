@@ -55,6 +55,7 @@ function MarketTable({ onSelectMarket }) {
     let active = true;
     let fallbackTimer = null;
     let connection = null;
+    let streamActive = false;
     const providerSymbols = WATCHLIST_SYMBOLS.map(symbol => BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, ''));
 
     const mapTick = (symbol, tick) => {
@@ -101,6 +102,7 @@ function MarketTable({ onSelectMarket }) {
         const response = await fetch('https://biquote.io/api/latest?' + params.toString(), { signal: AbortSignal.timeout(12000) });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.message || payload.error || 'Market watchlist unavailable');
+        if (streamActive) return;
         for (const symbol of WATCHLIST_SYMBOLS) {
           const providerSymbol = BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '');
           const tick = Array.isArray(payload) ? payload.find(item => item?.symbol === providerSymbol)
@@ -114,7 +116,7 @@ function MarketTable({ onSelectMarket }) {
     };
 
     const startFallback = () => {
-      if (!active || fallbackTimer || connection?.state === signalR.HubConnectionState.Connected) return;
+      if (!active || fallbackTimer) return;
       refresh();
       fallbackTimer = setInterval(refresh, 30000);
     };
@@ -129,10 +131,11 @@ function MarketTable({ onSelectMarket }) {
       try {
         await connection.invoke('Subscribe', providerSymbols);
         if (!active) return;
+        streamActive = true;
         setStreaming(true);
         if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
       } catch {
-        if (active) { setStreaming(false); startFallback(); }
+        if (active) { streamActive = false; setStreaming(false); startFallback(); }
       }
     });
     connection.onclose(() => {
@@ -142,11 +145,12 @@ function MarketTable({ onSelectMarket }) {
       .then(() => connection.invoke('Subscribe', providerSymbols))
       .then(() => {
         if (!active) return;
+        streamActive = true;
         setStreaming(true);
         if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
       })
       .catch(() => {
-        if (active) { setStreaming(false); startFallback(); }
+        if (active) { streamActive = false; setStreaming(false); startFallback(); }
       });
 
     return () => {
