@@ -185,7 +185,7 @@ function Analysis() {
   const [setup, setSetup] = useState('')
   return <section className="panel">
     <span className="eyebrow">PLAN BEFORE EXECUTION</span><h2>Market analysis workspace</h2>
-    <p className="muted">A manual analysis worksheet. No live chart or price feed is connected yet.</p>
+    <p className="muted">A manual planning worksheet. Use Market watch for live quotes and charts.</p>
     <div className="form-grid">
       <label>Instrument<select value={instrument} onChange={e => setInstrument(e.target.value)}>{instruments.map(x => <option key={x}>{x}</option>)}</select></label>
       <label>Market structure<select value={trend} onChange={e => setTrend(e.target.value)}><option>Not assessed</option><option>Uptrend</option><option>Downtrend</option><option>Range</option></select></label>
