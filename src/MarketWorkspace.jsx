@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MARKET_GROUPS, getMarketSymbols } from './marketData.js';
 import MarketChart from './MarketChart.jsx';
 
@@ -36,8 +36,31 @@ const TRADINGVIEW_SYMBOLS = {
 export default function MarketWorkspace() {
   const [group, setGroup] = useState('Forex');
   const [symbol, setSymbol] = useState('EUR/USD');
+  const [dataStatus, setDataStatus] = useState('checking');
+  const [candleInfo, setCandleInfo] = useState(null);
   const symbols = useMemo(() => getMarketSymbols(group), [group]);
   const tradingViewSymbol = TRADINGVIEW_SYMBOLS[group]?.[symbol] || 'FX:EURUSD';
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setDataStatus('checking');
+    setCandleInfo(null);
+    const params = new URLSearchParams({ symbol, interval: '1h', limit: '100' });
+    fetch('/api/market/candles?' + params.toString(), { signal: controller.signal })
+      .then(async response => {
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(payload.error || 'Market data unavailable');
+        return payload;
+      })
+      .then(payload => {
+        setCandleInfo({ count: payload.candles?.length || 0, latest: payload.candles?.at(-1) || null });
+        setDataStatus(payload.candles?.length ? 'connected' : 'unavailable');
+      })
+      .catch(error => {
+        if (error.name !== 'AbortError') setDataStatus('unavailable');
+      });
+    return () => controller.abort();
+  }, [symbol]);
 
   function chooseGroup(next) {
     setGroup(next);
@@ -47,7 +70,7 @@ export default function MarketWorkspace() {
   return <section className="panel market-workspace">
     <span className="eyebrow">MULTI-ASSET MARKET TERMINAL</span>
     <h2>Market watch & charts</h2>
-    <p className="muted">Interactive charts powered by TradingView. Available symbols and data delays vary by market.</p>
+    <p className="muted">Interactive charts powered by TradingView. YUJAY retrieves separate market candles for AI analysis.</p>
     <div className="market-tabs" role="tablist" aria-label="Market category">
       {Object.keys(MARKET_GROUPS).map(name => <button key={name} type="button" className={group === name ? 'selected' : ''} onClick={() => chooseGroup(name)}>{name}</button>)}
     </div>
@@ -60,6 +83,13 @@ export default function MarketWorkspace() {
       <div className="feed-status"><span>●</span> TRADINGVIEW CHART</div>
     </div>
     <MarketChart symbol={tradingViewSymbol} label={symbol + ' candlestick chart'} />
-    <p className="market-footnote"><b>{symbol}</b> · {group}. Market chart and displayed data are provided by TradingView's free embeddable widget. Data availability and real-time status depend on the underlying exchange. This widget is for visual display; it does not provide a raw data API to YUJAY.</p>
+    <div className="market-data-status" aria-live="polite">
+      <b>YUJAY AI MARKET DATA:</b>{' '}
+      {dataStatus === 'checking' && 'Checking BiQuote connection…'}
+      {dataStatus === 'connected' && `Connected · ${candleInfo.count} hourly candles available`}
+      {dataStatus === 'unavailable' && 'No candle data returned for this instrument right now.'}
+      {dataStatus === 'connected' && candleInfo.latest && <span> · Latest candle close: {candleInfo.latest.close}</span>}
+    </div>
+    <p className="market-footnote"><b>{symbol}</b> · {group}. TradingView supplies the visible chart. BiQuote supplies a separate indicative OHLC feed to YUJAY's backend for AI analysis. Prices may differ from your broker and should be checked before trading.</p>
   </section>;
 }
