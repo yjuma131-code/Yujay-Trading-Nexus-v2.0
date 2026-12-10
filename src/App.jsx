@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
 import Auth from './Auth.jsx'
 import { supabase } from './lib/supabase.js'
+import * as signalR from '@microsoft/signalr'
 import {
   Activity, BarChart3, BookOpen, Calculator, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
@@ -48,51 +49,113 @@ function MarketTable({ onSelectMarket }) {
   const [markets, setMarkets] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [streaming, setStreaming] = useState(false);
+
   useEffect(() => {
     let active = true;
-    let inFlight = false;
+    let fallbackTimer = null;
+    let connection = null;
+    const providerSymbols = WATCHLIST_SYMBOLS.map(symbol => BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, ''));
+
+    const mapTick = (symbol, tick) => {
+      const mid = tick?.mid != null && Number.isFinite(Number(tick.mid))
+        ? Number(tick.mid)
+        : tick?.bid != null && tick?.ask != null && Number.isFinite(Number(tick.bid)) && Number.isFinite(Number(tick.ask))
+          ? (Number(tick.bid) + Number(tick.ask)) / 2 : null;
+      if (mid == null) return { symbol, status: 'unavailable' };
+      const timestamp = tick.timestamp || tick.lastQuoteAt || tick.time || null;
+      const age = Number.isFinite(Number(tick.quoteAgeSeconds))
+        ? Number(tick.quoteAgeSeconds)
+        : timestamp && Number.isFinite(Date.parse(timestamp))
+          ? Math.max(0, (Date.now() - Date.parse(timestamp)) / 1000) : null;
+      const closed = String(tick.marketState || '').toLowerCase() === 'closed';
+      const stale = Boolean(tick.stale) || (age != null && age > 300);
+      const change = Number(tick.dayDiffPercent);
+      return {
+        symbol, price: mid,
+        changePct: closed || stale || tick.dayDiffPercent == null || !Number.isFinite(change) ? null : change,
+        timestamp,
+        status: closed ? 'closed' : stale ? 'stale' : 'live'
+      };
+    };
+
+    const applyTick = tick => {
+      if (!active || !tick?.symbol) return;
+      const symbol = WATCHLIST_SYMBOLS.find(item => (BIQUOTE_SYMBOLS[item] || item.replace(/[^A-Z0-9]/g, '')) === String(tick.symbol).toUpperCase());
+      if (!symbol) return;
+      const mapped = mapTick(symbol, tick);
+      setMarkets(current => {
+        const next = current.some(item => item.symbol === symbol)
+          ? current.map(item => item.symbol === symbol ? mapped : item)
+          : [...current, mapped];
+        return WATCHLIST_SYMBOLS.map(name => next.find(item => item.symbol === name) || { symbol: name, status: 'unavailable' });
+      });
+      setUpdatedAt(new Date().toISOString());
+      setLoading(false);
+    };
+
     const refresh = async () => {
-      if (inFlight) return;
-      inFlight = true;
       try {
         const params = new URLSearchParams();
-        WATCHLIST_SYMBOLS.forEach(symbol => params.append('symbols', BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '')));
-        const response = await fetch('https://biquote.io/api/latest?' + params.toString());
+        providerSymbols.forEach(symbol => params.append('symbols', symbol));
+        const response = await fetch('https://biquote.io/api/latest?' + params.toString(), { signal: AbortSignal.timeout(12000) });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.message || payload.error || 'Market watchlist unavailable');
-        const nextMarkets = WATCHLIST_SYMBOLS.map(symbol => {
+        for (const symbol of WATCHLIST_SYMBOLS) {
           const providerSymbol = BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '');
           const tick = Array.isArray(payload) ? payload.find(item => item?.symbol === providerSymbol)
             : payload?.[providerSymbol] || payload?.items?.find(item => item?.symbol === providerSymbol);
-          const mid = tick?.mid != null && Number.isFinite(Number(tick.mid))
-            ? Number(tick.mid)
-            : tick?.bid != null && tick?.ask != null && Number.isFinite(Number(tick.bid)) && Number.isFinite(Number(tick.ask))
-              ? (Number(tick.bid) + Number(tick.ask)) / 2 : null;
-          if (mid == null) return { symbol, status: 'unavailable' };
-          const closed = String(tick.marketState || '').toLowerCase() === 'closed';
-          const stale = Boolean(tick.stale) || Number(tick.quoteAgeSeconds) > 300;
-          return {
-            symbol, price: mid,
-            changePct: closed || stale || tick.dayDiffPercent == null ? null : Number.isFinite(Number(tick.dayDiffPercent)) ? Number(tick.dayDiffPercent) : null,
-            timestamp: tick.timestamp || tick.lastQuoteAt || null,
-            status: closed ? 'closed' : stale ? 'stale' : 'live'
-          };
-        });
-        if (active) {
-          setMarkets(nextMarkets);
-          setUpdatedAt(new Date().toISOString());
-          setLoading(false);
+          if (tick) applyTick(tick);
         }
+        if (active) setLoading(false);
       } catch {
         if (active) setLoading(false);
-      } finally {
-        inFlight = false;
       }
     };
+
+    const startFallback = () => {
+      if (!active || fallbackTimer || connection?.state === signalR.HubConnectionState.Connected) return;
+      refresh();
+      fallbackTimer = setInterval(refresh, 30000);
+    };
+
     refresh();
-    const timer = setInterval(refresh, 10000);
-    return () => { active = false; clearInterval(timer); };
+    connection = new signalR.HubConnectionBuilder()
+      .withUrl('https://biquote.io/hubs/tick')
+      .withAutomaticReconnect()
+      .build();
+    connection.on('ReceiveTick', applyTick);
+    connection.onreconnected(async () => {
+      try {
+        await connection.invoke('Subscribe', providerSymbols);
+        if (!active) return;
+        setStreaming(true);
+        if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+      } catch {
+        if (active) { setStreaming(false); startFallback(); }
+      }
+    });
+    connection.onclose(() => {
+      if (active) { setStreaming(false); startFallback(); }
+    });
+    connection.start()
+      .then(() => connection.invoke('Subscribe', providerSymbols))
+      .then(() => {
+        if (!active) return;
+        setStreaming(true);
+        if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+      })
+      .catch(() => {
+        if (active) { setStreaming(false); startFallback(); }
+      });
+
+    return () => {
+      active = false;
+      if (fallbackTimer) clearInterval(fallbackTimer);
+      connection?.stop().catch(() => {});
+    };
   }, []);
+
   const formatPrice = value => {
     if (!Number.isFinite(value)) return '—';
     return value.toLocaleString(undefined, { maximumFractionDigits: value >= 1000 ? 2 : value >= 10 ? 4 : 6 });
@@ -108,7 +171,7 @@ function MarketTable({ onSelectMarket }) {
       {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market quotes…</p>}
       {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
     </div>
-    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote live quotes · Refreshes every 10 seconds</p>
+    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote {streaming ? 'live tick stream' : 'backup refresh every 30 seconds'}</p>
   </>;
 }
 function Overview({ onNavigate, onSelectMarket, trades }) {
