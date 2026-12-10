@@ -130,28 +130,35 @@ app.get('/api/market/watchlist', async (req, res) => {
   const requested = typeof req.query.symbols === 'string'
     ? req.query.symbols.split(',').map(value => value.trim()).filter(Boolean).slice(0, 20)
     : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT'];
-  const results = await Promise.all(requested.map(async symbol => {
-    try {
-      const market = await getMarketCandles(symbol, '1m', 2);
-      const latest = market.candles.at(-1);
-      const previous = market.candles.at(-2);
-      const changePct = previous && previous.close !== 0
-        ? ((latest.close - previous.close) / previous.close) * 100
-        : null;
+  const providerSymbols = requested.map(symbol => ({ symbol, providerSymbol: resolveProviderSymbol(symbol) }));
+  const url = new URL(`${BIQUOTE_URL}/latest`);
+  providerSymbols.forEach(item => { if (item.providerSymbol) url.searchParams.append('symbols', item.providerSymbol); });
+  try {
+    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12_000) });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) return res.status(response.status).json({ error: payload?.message || payload?.error || 'Live quote service unavailable.' });
+    const markets = providerSymbols.map(({ symbol, providerSymbol }) => {
+      const tick = providerSymbol ? payload?.[providerSymbol] : null;
+      if (!tick || !Number.isFinite(Number(tick.mid))) return { symbol, status: 'unavailable' };
+      const closed = String(tick.marketState || '').toLowerCase() === 'closed';
+      const stale = Boolean(tick.stale) || Number(tick.quoteAgeSeconds) > 300;
       return {
         symbol,
-        price: latest.close,
-        changePct,
-        candleTime: latest.time,
-        interval: '1m',
-        source: 'BiQuote',
-        status: 'available'
+        price: Number(tick.mid),
+        changePct: closed || stale ? null : Number.isFinite(Number(tick.dayDiffPercent)) ? Number(tick.dayDiffPercent) : null,
+        timestamp: tick.timestamp || tick.lastQuoteAt || null,
+        quoteAgeSeconds: Number(tick.quoteAgeSeconds || 0),
+        marketState: tick.marketState || 'unknown',
+        stale,
+        source: tick.source || 'BiQuote',
+        status: closed ? 'closed' : stale ? 'stale' : 'live'
       };
-    } catch (error) {
-      return { symbol, status: 'unavailable', error: error.message || 'Market data unavailable' };
-    }
-  }));
-  return res.json({ source: 'BiQuote', interval: '1m', refreshedAt: new Date().toISOString(), markets: results });
+    });
+    return res.json({ source: 'BiQuote', refreshedAt: new Date().toISOString(), markets });
+  } catch (error) {
+    console.error('Live watchlist request failed:', error.name || 'network_error');
+    return res.status(502).json({ error: 'Could not retrieve live market quotes.' });
+  }
 });
 
 app.post('/api/chat', async (req, res) => {
