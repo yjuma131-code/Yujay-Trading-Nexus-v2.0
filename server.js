@@ -42,6 +42,14 @@ const MARKET_NAME_PATTERNS = [
   [/\b(?:aud\s*[/_-]?\s*usd|audusd)\b/i, 'AUD/USD'],
   [/\b(?:usd\s*[/_-]?\s*chf|usdchf)\b/i, 'USD/CHF'],
   [/\b(?:usd\s*[/_-]?\s*cad|usdcad)\b/i, 'USD/CAD'],
+  [/\b(?:nzd\s*[/_-]?\s*usd|nzdusd)\b/i, 'NZD/USD'],
+  [/\b(?:eur\s*[/_-]?\s*gbp|eurgbp)\b/i, 'EUR/GBP'],
+  [/\b(?:eur\s*[/_-]?\s*jpy|eurjpy)\b/i, 'EUR/JPY'],
+  [/\b(?:gbp\s*[/_-]?\s*jpy|gbpjpy)\b/i, 'GBP/JPY'],
+  [/\b(?:aud\s*[/_-]?\s*jpy|audjpy)\b/i, 'AUD/JPY'],
+  [/\b(?:eur\s*[/_-]?\s*aud|euraud)\b/i, 'EUR/AUD'],
+  [/\b(?:gbp\s*[/_-]?\s*aud|gbpaud)\b/i, 'GBP/AUD'],
+  [/\b(?:usd\s*[/_-]?\s*sgd|usdsgd)\b/i, 'USD/SGD'],
   [/\b(?:btc\s*[/_-]?\s*(?:usd|usdt)|bitcoin)\b/i, 'BTC/USDT'],
   [/\b(?:eth\s*[/_-]?\s*(?:usd|usdt)|ethereum)\b/i, 'ETH/USDT'],
   [/\b(?:sol\s*[/_-]?\s*(?:usd|usdt)|solana)\b/i, 'SOL/USDT']
@@ -128,7 +136,7 @@ app.get('/api/market/candles', async (req, res) => {
 
 app.get('/api/market/watchlist', async (req, res) => {
   const requested = typeof req.query.symbols === 'string'
-    ? req.query.symbols.split(',').map(value => value.trim()).filter(Boolean).slice(0, 20)
+    ? req.query.symbols.split(',').map(value => value.trim()).filter(Boolean).slice(0, 30)
     : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT'];
   const providerSymbols = requested.map(symbol => ({ symbol, providerSymbol: resolveProviderSymbol(symbol) }));
   const url = new URL(`${BIQUOTE_URL}/latest`);
