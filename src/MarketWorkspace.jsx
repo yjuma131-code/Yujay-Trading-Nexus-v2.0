@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { MARKET_GROUPS, getMarketSymbols } from './marketData.js';
 import MarketChart from './MarketChart.jsx';
 
+const BIQUOTE_SYMBOLS = { 'BTC/USDT':'BTCUSD', 'ETH/USDT':'ETHUSD', 'SOL/USDT':'SOLUSD' };
+
 const TRADINGVIEW_SYMBOLS = {
   Forex: {
     'EUR/USD': 'FX:EURUSD',
@@ -41,7 +43,7 @@ const TRADINGVIEW_SYMBOLS = {
   },
 };
 
-export default function MarketWorkspace({ selectedSymbol, accessToken }) {
+export default function MarketWorkspace({ selectedSymbol }) {
   const [group, setGroup] = useState('Forex');
   const [symbol, setSymbol] = useState('EUR/USD');
   const [dataStatus, setDataStatus] = useState('checking');
@@ -77,22 +79,24 @@ export default function MarketWorkspace({ selectedSymbol, accessToken }) {
     const controller = new AbortController();
     setDataStatus('checking');
     setCandleInfo(null);
-    const params = new URLSearchParams({ symbol, interval: '1h', limit: '100' });
-    fetch('/api/market/candles?' + params.toString(), { signal: controller.signal, headers: { Authorization: 'Bearer ' + accessToken } })
+    const providerSymbol = BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '');
+    const params = new URLSearchParams({ interval: '1h', limit: '100' });
+    fetch('https://biquote.io/api/' + encodeURIComponent(providerSymbol) + '/ohlc?' + params.toString(), { signal: controller.signal })
       .then(async response => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || 'Market data unavailable');
         return payload;
       })
       .then(payload => {
-        setCandleInfo({ count: payload.candles?.length || 0, latest: payload.candles?.at(-1) || null });
-        setDataStatus(payload.candles?.length ? 'connected' : 'unavailable');
+        const bars = Array.isArray(payload.bars) ? payload.bars : [];
+        setCandleInfo({ count: bars.length, latest: bars.at(-1) || null });
+        setDataStatus(bars.length ? 'connected' : 'unavailable');
       })
       .catch(error => {
         if (error.name !== 'AbortError') setDataStatus('unavailable');
       });
     return () => controller.abort();
-  }, [symbol, accessToken]);
+  }, [symbol]);
 
   function chooseGroup(next) {
     setGroup(next);
@@ -123,7 +127,7 @@ export default function MarketWorkspace({ selectedSymbol, accessToken }) {
       {dataStatus === 'unavailable' && 'No candle data returned for this instrument right now.'}
       {dataStatus === 'connected' && candleInfo.latest && <span> · Latest candle close: {candleInfo.latest.close}</span>}
     </div>
-    <p className="market-footnote"><b>{symbol}</b> · {group}. TradingView supplies the visible chart. BiQuote supplies a separate indicative OHLC feed to YUJAY's backend for AI analysis. Prices may differ from your broker and should be checked before trading.</p>
+    <p className="market-footnote"><b>{symbol}</b> · {group}. TradingView supplies the visible chart. BiQuote supplies indicative OHLC data to YUJAY AI; the browser retrieves display data directly from the provider. Prices may differ from your broker and should be checked before trading.</p>
     {chartExpanded && <div className="chart-fullscreen" role="dialog" aria-modal="true" aria-label={symbol + ' full-screen TradingView chart'}>
       <div className="chart-fullscreen-toolbar"><button type="button" className="chart-back-button" onClick={() => setChartExpanded(false)}>← Back</button></div>
       {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' full-screen candlestick chart'} /> : <div className="chart-shell chart-empty">Chart mapping unavailable</div>}
