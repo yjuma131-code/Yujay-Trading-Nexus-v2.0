@@ -168,7 +168,7 @@ app.get('/api/market/watchlist', async (req, res) => {
       return {
         symbol,
         price: mid,
-        changePct: closed || stale ? null : Number.isFinite(Number(tick.dayDiffPercent)) ? Number(tick.dayDiffPercent) : null,
+        changePct: closed || stale || tick.dayDiffPercent == null ? null : Number.isFinite(Number(tick.dayDiffPercent)) ? Number(tick.dayDiffPercent) : null,
         timestamp: tick.timestamp || tick.lastQuoteAt || null,
         quoteAgeSeconds: Number(tick.quoteAgeSeconds || 0),
         marketState: tick.marketState || 'unknown',
