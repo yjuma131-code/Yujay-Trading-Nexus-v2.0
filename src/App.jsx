@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
+import TradePlanner from './TradePlanner.jsx'
 import Auth from './Auth.jsx'
 import { PerformanceCentre, EconomicCalendar, BrokerDirectory, CommunityHub, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
 import { supabase } from './lib/supabase.js'
 import * as signalR from '@microsoft/signalr'
 import {
-  Activity, BarChart3, BookOpen, Calculator, ChevronRight, CircleHelp,
+  Activity, BarChart3, BookOpen, Calculator, ClipboardCheck, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
   Bot, CandlestickChart, Trash2, Target, GraduationCap,
   UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart
@@ -16,6 +17,7 @@ const navigation = [
   { id: 'markets', label: 'Nexus Terminal', icon: CandlestickChart },
   { id: 'analysis', label: 'Nexus Labs', icon: Activity },
   { id: 'risk', label: 'Risk calculator', icon: Calculator },
+  { id: 'planner', label: 'Trade planner', icon: ClipboardCheck },
   { id: 'journal', label: 'Nexus Journal', icon: BookOpen },
   { id: 'performance', label: 'Nexus Insights', icon: LineChart },
   { id: 'assistant', label: 'Nexus Intelligence', icon: Bot },
@@ -552,6 +554,7 @@ function App() {
       <div className="page-content">
         {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} />}
         {active === 'risk' && <RiskCalculator />}
+        {active === 'planner' && <TradePlanner />}
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
         {active === 'analysis' && <Analysis />}
         {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} />}
