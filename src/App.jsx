@@ -43,7 +43,7 @@ function SectionTitle({ eyebrow, title, children }) {
   return <div className="section-heading"><div><span className="eyebrow">{eyebrow}</span><h3>{title}</h3></div>{children}</div>
 }
 
-function MarketTable({ onSelectMarket }) {
+function MarketTable({ onSelectMarket, accessToken }) {
   const [markets, setMarkets] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -54,7 +54,7 @@ function MarketTable({ onSelectMarket }) {
       if (inFlight) return;
       inFlight = true;
       try {
-        const response = await fetch('/api/market/watchlist?symbols=' + encodeURIComponent(WATCHLIST_SYMBOLS.join(',')));
+        const response = await fetch('/api/market/watchlist?symbols=' + encodeURIComponent(WATCHLIST_SYMBOLS.join(',')), { headers: { Authorization: 'Bearer ' + accessToken } });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Market watchlist unavailable');
         if (active) {
@@ -91,7 +91,7 @@ function MarketTable({ onSelectMarket }) {
   </>;
 }
 
-function Overview({ onNavigate, onSelectMarket, trades }) {
+function Overview({ onNavigate, onSelectMarket, trades, accessToken }) {
   const closed = trades.filter(t => t.result === 'Win' || t.result === 'Loss')
   const wins = closed.filter(t => t.result === 'Win').length
   const winRate = closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'
@@ -112,7 +112,7 @@ function Overview({ onNavigate, onSelectMarket, trades }) {
       <button className="quick-card" onClick={() => onNavigate('analysis')}><span className="quick-icon"><CandlestickChart /></span><b>Market analysis</b><small>Prepare a structured technical-analysis plan.</small><ChevronRight className="quick-arrow" size={18} /></button>
       <button className="quick-card" onClick={() => onNavigate('journal')}><span className="quick-icon"><BookOpen /></span><b>Trading journal</b><small>Record trades and review your process.</small><ChevronRight className="quick-arrow" size={18} /></button>
     </div>
-    <section className="panel"><SectionTitle eyebrow="WATCHLIST" title="Markets to follow"><button className="text-button" onClick={() => onNavigate('markets')}>View all <ChevronRight size={15} /></button></SectionTitle><MarketTable onSelectMarket={onSelectMarket} /></section>
+    <section className="panel"><SectionTitle eyebrow="WATCHLIST" title="Markets to follow"><button className="text-button" onClick={() => onNavigate('markets')}>View all <ChevronRight size={15} /></button></SectionTitle><MarketTable onSelectMarket={onSelectMarket} accessToken={accessToken} /></section>
   </>
 }
 
@@ -254,6 +254,7 @@ function App() {
   const [profileOpen, setProfileOpen] = useState(false)
   const [trades, setTrades] = useState([])
   const [user, setUser] = useState(null)
+  const [accessToken, setAccessToken] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [journalReady, setJournalReady] = useState(false)
   const [journalOwnerId, setJournalOwnerId] = useState(null)
@@ -271,10 +272,12 @@ function App() {
       if (!alive) return
       if (error) setAccountMessage(error.message)
       setUser(data?.session?.user ?? null)
+      setAccessToken(data?.session?.access_token ?? null)
       setAuthReady(true)
     })
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
       setUser(session?.user ?? null)
+      setAccessToken(session?.access_token ?? null)
       setAuthReady(true)
     })
     return () => { alive = false; listener.subscription.unsubscribe() }
@@ -381,7 +384,7 @@ function App() {
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
         body: JSON.stringify({
           message,
           instrument: assistantInstrument,
@@ -442,11 +445,11 @@ function App() {
       </div></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
-        {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} />}
+        {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} accessToken={accessToken} />}
         {active === 'risk' && <RiskCalculator />}
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
         {active === 'analysis' && <Analysis />}
-        {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} />}
+        {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} accessToken={accessToken} />}
         {active === 'assistant' && <section className={"panel assistant-panel " + (assistantExpanded ? "assistant-expanded" : "")}>
           <div className="assistant-heading">
             <div><span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2></div>
