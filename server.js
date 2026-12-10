@@ -32,6 +32,33 @@ app.use('/api/', (req, res, next) => {
 });
 
 const MARKET_INTERVALS = new Set(['1m', '5m', '15m', '30m', '1h', '4h', '1d']);
+
+const MARKET_NAME_PATTERNS = [
+  [/\\b(?:gold|xau\\s*[/_-]?\\s*usd|xauusd)\\b/i, 'XAU/USD'],
+  [/\\b(?:silver|xag\\s*[/_-]?\\s*usd|xagusd)\\b/i, 'XAG/USD'],
+  [/\\b(?:eur\\s*[/_-]?\\s*usd|eurusd|euro\\s*(?:dollar|usd))\\b/i, 'EUR/USD'],
+  [/\\b(?:gbp\\s*[/_-]?\\s*usd|gbpusd|cable)\\b/i, 'GBP/USD'],
+  [/\\b(?:usd\\s*[/_-]?\\s*jpy|usdjpy)\\b/i, 'USD/JPY'],
+  [/\\b(?:aud\\s*[/_-]?\\s*usd|audusd)\\b/i, 'AUD/USD'],
+  [/\\b(?:usd\\s*[/_-]?\\s*chf|usdchf)\\b/i, 'USD/CHF'],
+  [/\\b(?:usd\\s*[/_-]?\\s*cad|usdcad)\\b/i, 'USD/CAD'],
+  [/\\b(?:btc\\s*[/_-]?\\s*(?:usd|usdt)|bitcoin)\\b/i, 'BTC/USDT'],
+  [/\\b(?:eth\\s*[/_-]?\\s*(?:usd|usdt)|ethereum)\\b/i, 'ETH/USDT'],
+  [/\\b(?:sol\\s*[/_-]?\\s*(?:usd|usdt)|solana)\\b/i, 'SOL/USDT']
+];
+function resolveRequestedMarket(message, fallback) {
+  for (const [pattern, symbol] of MARKET_NAME_PATTERNS) if (pattern.test(message)) return symbol;
+  return fallback;
+}
+function resolveRequestedInterval(message, fallback) {
+  const text = message.toLowerCase();
+  const match = text.match(/\\b(1|5|15|30)\\s*(?:-| )?min(?:ute)?s?\\b|\\b(1|4)\\s*(?:-| )?hours?\\b|\\b(1)\\s*(?:-| )?day\\b/);
+  if (!match) return fallback;
+  if (match[1]) return match[1] + 'm';
+  if (match[2]) return match[2] + 'h';
+  return '1d';
+}
+
 const SYMBOL_ALIASES = {
   'EUR/USD': 'EURUSD', 'GBP/USD': 'GBPUSD', 'USD/JPY': 'USDJPY',
   'AUD/USD': 'AUDUSD', 'USD/CHF': 'USDCHF', 'USD/CAD': 'USDCAD',
@@ -100,8 +127,10 @@ app.post('/api/chat', async (req, res) => {
   if (!apiKey) return res.status(503).json({ error: 'AI service is not configured on the server yet.' });
 
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
-  const instrument = typeof req.body?.instrument === 'string' ? req.body.instrument.slice(0, 30) : 'EUR/USD';
-  const interval = typeof req.body?.interval === 'string' && MARKET_INTERVALS.has(req.body.interval) ? req.body.interval : '1h';
+  const selectedInstrument = typeof req.body?.instrument === 'string' ? req.body.instrument.slice(0, 30) : 'EUR/USD';
+  const selectedInterval = typeof req.body?.interval === 'string' && MARKET_INTERVALS.has(req.body.interval) ? req.body.interval : '1h';
+  const instrument = resolveRequestedMarket(message, selectedInstrument);
+  const interval = resolveRequestedInterval(message, selectedInterval);
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
 
   if (!message) return res.status(400).json({ error: 'Please enter a question.' });
@@ -125,7 +154,7 @@ app.post('/api/chat', async (req, res) => {
 
   const body = {
     systemInstruction: {
-      parts: [{ text: `You are YUJAY Trading Nexus AI, an educational trading assistant. The user's selected instrument is ${instrument} and the selected timeframe is ${interval}. Treat these selections as authoritative. If the user's message asks about a different instrument or timeframe, do not analyse the other market or silently substitute data; clearly state the mismatch and ask the user to change the selector. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
+      parts: [{ text: `You are YUJAY Trading Nexus AI, an educational trading assistant. For this turn, the active instrument is ${instrument} and timeframe is ${interval}; these values have been resolved from the latest request (and selector defaults only when the user did not specify them). Always analyse the instrument and timeframe explicitly requested in the latest user message, even if earlier conversation turns or the selector used a different market. Never remain locked to a previous instrument. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. For every current-market analysis, finish with a clearly separated section titled TRADE DECISION and include exactly one primary label on its own line in this format: TRADE DECISION: BUY, TRADE DECISION: SELL, TRADE DECISION: WAIT, or TRADE DECISION: NO TRADE. Choose BUY or SELL only when candle evidence supports a defined setup; otherwise choose WAIT or NO TRADE. Follow with a short reason and conditions/invalidation. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
     },
     contents: [...safeHistory, { role: 'user', parts: [{ text: message }] }],
     generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
