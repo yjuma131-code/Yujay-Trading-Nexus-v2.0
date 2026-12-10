@@ -16,7 +16,8 @@
     "lightweight-charts": "^5.0.8",
     "express": "^5.1.0",
     "dotenv": "^16.4.7",
-    "@supabase/supabase-js": "2.120.0"
+    "@supabase/supabase-js": "2.120.0",
+    "@microsoft/signalr": "^8.0.7"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.4",
