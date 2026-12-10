@@ -90,7 +90,7 @@ export default function MarketWorkspace() {
       </label>
       <div className="feed-status"><span>●</span> TRADINGVIEW CHART</div>
     </div>
-    <MarketChart symbol={tradingViewSymbol} label={symbol + ' candlestick chart'} />
+    {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' candlestick chart'} /> : <div className="chart-shell chart-empty"><b>Chart mapping unavailable</b><span>TradingView does not currently have a configured chart symbol for {symbol} in this workspace.</span></div>}
     <div className="market-data-status" aria-live="polite">
       <b>YUJAY AI MARKET DATA:</b>{' '}
       {dataStatus === 'checking' && 'Checking BiQuote connection…'}
