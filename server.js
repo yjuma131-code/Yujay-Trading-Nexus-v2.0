@@ -24,7 +24,7 @@ const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
 });
 
-app.use(['/api/chat', '/api/market'], async (req, res, next) => {
+app.use('/api/chat', async (req, res, next) => {
   const authorization = req.headers.authorization || '';
   const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'Please sign in to use YUJAY Trading Nexus.' });
@@ -40,15 +40,14 @@ app.use(['/api/chat', '/api/market'], async (req, res, next) => {
 
 // Apply per-account limits after authentication so users cannot bypass them by changing IPs.
 const requestCounts = new Map();
-app.use(['/api/chat', '/api/market'], (req, res, next) => {
+app.use('/api/chat', (req, res, next) => {
   const now = Date.now();
   const key = req.authUser?.id;
   if (!key) return res.status(401).json({ error: 'Authentication required.' });
   const windowRequests = (requestCounts.get(key) || []).filter(t => now - t.time < 60_000);
-  const isChat = req.baseUrl === '/api/chat';
-  const maxRequests = isChat ? 8 : 60;
+  const maxRequests = 8;
   if (windowRequests.length >= maxRequests) {
-    return res.status(429).json({ error: isChat ? 'AI usage limit reached. Please wait a minute before trying again.' : 'Market data request limit reached. Please wait a minute.' });
+    return res.status(429).json({ error: 'AI usage limit reached. Please wait a minute before trying again.' });
   }
   windowRequests.push({ time: now });
   requestCounts.set(key, windowRequests);
@@ -156,61 +155,6 @@ async function getMarketCandles(symbol, interval = '1h', limit = 100) {
 
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true, aiConfigured: Boolean(process.env.GEMINI_API_KEY), marketDataConfigured: true, marketDataProvider: 'biquote', model: MODEL });
-});
-
-app.get('/api/market/candles', async (req, res) => {
-  const symbol = typeof req.query.symbol === 'string' ? req.query.symbol : 'EUR/USD';
-  const interval = typeof req.query.interval === 'string' ? req.query.interval : '1h';
-  const limit = Number(req.query.limit || 100);
-  try {
-    const data = await getMarketCandles(symbol, interval, limit);
-    return res.json(data);
-  } catch (error) {
-    console.error('Market data request failed:', error.message || 'provider_error');
-    return res.status(error.status === 404 ? 404 : error.message?.startsWith('Unsupported') ? 400 : 502)
-      .json({ error: error.message || 'Market data is temporarily unavailable.' });
-  }
-});
-
-
-app.get('/api/market/watchlist', async (req, res) => {
-  const requested = typeof req.query.symbols === 'string'
-    ? req.query.symbols.split(',').map(value => value.trim()).filter(Boolean).slice(0, 30)
-    : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT'];
-  const providerSymbols = requested.map(symbol => ({ symbol, providerSymbol: resolveProviderSymbol(symbol) }));
-  const url = new URL(`${BIQUOTE_URL}/latest`);
-  providerSymbols.forEach(item => { if (item.providerSymbol) url.searchParams.append('symbols', item.providerSymbol); });
-  try {
-    const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12_000) });
-    const payload = await response.json().catch(() => ({}));
-    if (!response.ok) return res.status(response.status).json({ error: payload?.message || payload?.error || 'Live quote service unavailable.' });
-    const markets = providerSymbols.map(({ symbol, providerSymbol }) => {
-      const tick = providerSymbol ? (Array.isArray(payload) ? payload.find(item => item?.symbol === providerSymbol) : payload?.[providerSymbol] || payload?.items?.find(item => item?.symbol === providerSymbol)) : null;
-      const mid = tick?.mid != null && Number.isFinite(Number(tick.mid))
-        ? Number(tick.mid)
-        : tick?.bid != null && tick?.ask != null && Number.isFinite(Number(tick.bid)) && Number.isFinite(Number(tick.ask))
-          ? (Number(tick.bid) + Number(tick.ask)) / 2
-          : null;
-      if (mid == null) return { symbol, status: 'unavailable' };
-      const closed = String(tick.marketState || '').toLowerCase() === 'closed';
-      const stale = Boolean(tick.stale) || Number(tick.quoteAgeSeconds) > 300;
-      return {
-        symbol,
-        price: mid,
-        changePct: closed || stale || tick.dayDiffPercent == null ? null : Number.isFinite(Number(tick.dayDiffPercent)) ? Number(tick.dayDiffPercent) : null,
-        timestamp: tick.timestamp || tick.lastQuoteAt || null,
-        quoteAgeSeconds: Number(tick.quoteAgeSeconds || 0),
-        marketState: tick.marketState || 'unknown',
-        stale,
-        source: tick.source || 'BiQuote',
-        status: closed ? 'closed' : stale ? 'stale' : 'live'
-      };
-    });
-    return res.json({ source: 'BiQuote', refreshedAt: new Date().toISOString(), markets });
-  } catch (error) {
-    console.error('Live watchlist request failed:', error.name || 'network_error');
-    return res.status(502).json({ error: 'Could not retrieve live market quotes.' });
-  }
 });
 
 app.post('/api/chat', async (req, res) => {
