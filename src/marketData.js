@@ -19,9 +19,9 @@ export const PROVIDER_POLICY = {
     name: 'BiQuote',
     status: 'connected',
     authentication: 'none-required',
-    publicDisplay: 'verify-provider-terms-before-public-launch',
+    publicDisplay: 'permitted-with-restrictions',
     suppliesPrices: true,
-    note: 'BiQuote provides live indicative bid/ask/mid quotes and OHLC candles. Quotes can become stale, market hours apply, and prices may differ from a broker; this feed is not an execution-price guarantee.',
+    note: 'Current provider terms permit displaying market prices in a product but prohibit reselling or proxying the raw feed as a separate data service. The app reads the provider feed directly. Quotes are indicative, can become stale, and are not execution-price guarantees.',
   },
 };
 
