@@ -73,7 +73,7 @@ function MarketTable() {
       {markets.map(m => <div className="market-row live-market-row" key={m.symbol}>
         <div><b>{m.symbol}</b><small>{MARKET_NAMES[m.symbol] || 'Market'}</small></div>
         <span className="live-price">{m.status !== 'unavailable' ? formatPrice(m.price) : 'Unavailable'}</span>
-        <span className={m.changePct == null ? 'market-change muted' : m.changePct >= 0 ? 'positive market-change' : 'negative market-change'}>{m.changePct == null ? (m.status === 'closed' ? 'Closed' : m.status === 'stale' ? 'Stale' : '—') : (m.changePct > 0 ? '+' : '') + m.changePct.toFixed(2) + '%'}</span>
+        <span className={m.changePct == null ? 'market-change muted' : m.changePct >= 0 ? 'positive market-change' : 'negative market-change'}>{m.changePct == null ? (m.status === 'closed' ? 'Market closed' : m.status === 'stale' ? 'Stale quote' : '—') : (m.changePct > 0 ? '+' : '') + m.changePct.toFixed(2) + '%'}</span>
       </div>)}
       {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market quotes…</p>}
       {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
@@ -104,7 +104,6 @@ function Overview({ onNavigate, trades }) {
       <button className="quick-card" onClick={() => onNavigate('journal')}><span className="quick-icon"><BookOpen /></span><b>Trading journal</b><small>Record trades and review your process.</small><ChevronRight className="quick-arrow" size={18} /></button>
     </div>
     <section className="panel"><SectionTitle eyebrow="WATCHLIST" title="Markets to follow"><button className="text-button" onClick={() => onNavigate('markets')}>View all <ChevronRight size={15} /></button></SectionTitle><MarketTable /></section>
-    <p className="muted data-note">Market movements shown here are illustrative placeholders, not live prices.</p>
   </>
 }
 
