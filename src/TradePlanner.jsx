@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react'
-import { ClipboardCheck, Save, Trash2, Target, ShieldCheck } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { ClipboardCheck, Save, Trash2, ShieldCheck, Cloud, CloudOff } from 'lucide-react'
+import { supabase } from './lib/supabase.js'
 
 const STORAGE_KEY = 'yujay-trade-plans-v1'
 const checks = [
@@ -19,8 +20,11 @@ function readPlans() {
   } catch { return [] }
 }
 
-export default function TradePlanner() {
-  const [plans, setPlans] = useState(readPlans)
+export default function TradePlanner({ userId }) {
+  const [plans, setPlans] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [syncStatus, setSyncStatus] = useState('connecting')
   const [symbol, setSymbol] = useState('XAU/USD')
   const [direction, setDirection] = useState('Buy')
   const [timeframe, setTimeframe] = useState('1H')
@@ -33,6 +37,45 @@ export default function TradePlanner() {
   const [checked, setChecked] = useState([])
   const [notice, setNotice] = useState('')
 
+  useEffect(() => {
+    let active = true
+    async function loadPlans() {
+      if (!userId) { setLoading(false); setSyncStatus('offline'); return }
+      setLoading(true)
+      try {
+        const { data, error } = await supabase.from('trade_plans')
+          .select('id, plan_data, created_at').eq('user_id', userId)
+          .order('created_at', { ascending: false }).limit(100)
+        if (error) throw error
+        let rows = data || []
+        // One-time migration of plans previously saved only in this browser.
+        if (rows.length === 0) {
+          const legacy = readPlans()
+          if (legacy.length) {
+            const payload = legacy.map(plan => ({ user_id: userId, plan_data: plan }))
+            const { data: migrated, error: migrationError } = await supabase.from('trade_plans')
+              .insert(payload).select('id, plan_data, created_at')
+            if (migrationError) throw migrationError
+            rows = migrated || []
+            localStorage.removeItem(STORAGE_KEY)
+          }
+        }
+        if (!active) return
+        setPlans(rows.map(row => ({ ...row.plan_data, cloudId: row.id, createdAt: row.plan_data.createdAt || row.created_at })))
+        setSyncStatus('synced')
+      } catch (error) {
+        if (!active) return
+        setSyncStatus('error')
+        setNotice('Cloud sync is unavailable: ' + (error.message || 'Please try again later.'))
+        setPlans(readPlans())
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    loadPlans()
+    return () => { active = false }
+  }, [userId])
+
   const metrics = useMemo(() => {
     const e = Number(entry), s = Number(stop), t = Number(target)
     if (![e, s, t].every(Number.isFinite) || e <= 0 || s <= 0 || t <= 0) return null
@@ -43,12 +86,7 @@ export default function TradePlanner() {
     return { risk, reward, rr: reward / risk }
   }, [entry, stop, target, direction])
 
-  function persist(next) {
-    setPlans(next)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-  }
-
-  function savePlan(event) {
+  async function savePlan(event) {
     event.preventDefault()
     if (!metrics || metrics.invalid) {
       setNotice('Check your entry, stop-loss and target. Their order must match your trade direction.')
@@ -60,18 +98,43 @@ export default function TradePlanner() {
       invalidation: invalidation.trim(), rr: metrics.rr, checked,
       createdAt: new Date().toISOString()
     }
-    persist([plan, ...plans].slice(0, 50))
-    setNotice('Trade plan saved on this device.')
+    setSaving(true)
+    setNotice('')
+    try {
+      if (!userId) throw new Error('Please sign in again to save plans to your account.')
+      const { data, error } = await supabase.from('trade_plans')
+        .insert({ user_id: userId, plan_data: plan }).select('id').single()
+      if (error) throw error
+      setPlans(current => [{ ...plan, cloudId: data.id }, ...current].slice(0, 100))
+      setSyncStatus('synced')
+      setNotice('Trade plan saved securely to your account.')
+    } catch (error) {
+      const next = [{ ...plan, localOnly: true }, ...plans].slice(0, 50)
+      setPlans(next)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next.filter(item => item.localOnly)))
+      setSyncStatus('error')
+      setNotice('Could not sync to your account. A local copy was kept on this device. ' + (error.message || ''))
+    } finally { setSaving(false) }
   }
 
-  function removePlan(id) {
-    persist(plans.filter(plan => plan.id !== id))
+  async function removePlan(plan) {
+    if (plan.cloudId) {
+      const { error } = await supabase.from('trade_plans').delete().eq('id', plan.cloudId).eq('user_id', userId)
+      if (error) { setNotice('Could not delete this cloud plan: ' + error.message); return }
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(plans.filter(item => item.id !== plan.id && item.localOnly)))
+    }
+    setPlans(current => current.filter(item => item.id !== plan.id))
+    setNotice('Trade plan deleted.')
   }
 
   return <section className="panel trade-planner">
     <span className="eyebrow">NEXUS LABS / PRE-TRADE WORKFLOW</span>
     <h2>Trade planner</h2>
-    <p className="muted">Build a written plan before entering a position. Plans are stored locally on this device and are not yet synced to your account.</p>
+    <p className="muted">Create a written plan before entering a position. Saved plans sync to your signed-in account and can be opened on another device.</p>
+    <div className="planner-sync-status" role="status">
+      {syncStatus === 'synced' ? <><Cloud size={16} /> Cloud sync connected</> : syncStatus === 'connecting' ? <><Cloud size={16} /> Connecting to your account…</> : <><CloudOff size={16} /> Local backup mode · cloud sync needs attention</>}
+    </div>
     <form className="planner-form" onSubmit={savePlan}>
       <div className="planner-grid">
         <label>Instrument<input value={symbol} onChange={e => setSymbol(e.target.value.toUpperCase())} maxLength={20} required /></label>
@@ -95,17 +158,17 @@ export default function TradePlanner() {
         <div className="planner-checks">{checks.map((item, index) => <label key={item}><input type="checkbox" checked={checked.includes(index)} onChange={e => setChecked(current => e.target.checked ? [...current, index] : current.filter(x => x !== index))} /><span>{item}</span></label>)}</div>
       </div>
       {notice && <p className="planner-notice" role="status">{notice}</p>}
-      <button className="primary-button" type="submit" disabled={!metrics || metrics.invalid}><Save size={16} /> Save trade plan</button>
+      <button className="primary-button" type="submit" disabled={!metrics || metrics.invalid || saving || loading}><Save size={16} /> {saving ? 'Saving…' : 'Save trade plan'}</button>
     </form>
     <div className="planner-saved">
-      <div className="module-section-title"><h3>Saved plans</h3><span>{plans.length} saved on this device</span></div>
-      {plans.length ? plans.map(plan => <article className="planner-plan" key={plan.id}>
+      <div className="module-section-title"><h3>Saved plans</h3><span>{plans.length} saved · {loading ? 'loading' : 'account'}</span></div>
+      {plans.length ? plans.map(plan => <article className="planner-plan" key={plan.cloudId || plan.id}>
         <div><b>{plan.symbol} · {plan.direction}</b><small>{plan.timeframe} · {plan.setup} · {new Date(plan.createdAt).toLocaleString()}</small></div>
         <strong>{Number(plan.rr).toFixed(2)}R</strong>
-        <button type="button" className="icon-button" aria-label={'Delete ' + plan.symbol + ' plan'} onClick={() => removePlan(plan.id)}><Trash2 size={16} /></button>
+        <button type="button" className="icon-button" aria-label={'Delete ' + plan.symbol + ' plan'} onClick={() => removePlan(plan)}><Trash2 size={16} /></button>
         {plan.thesis && <p>{plan.thesis}</p>}
         <small className="planner-prices">Entry {plan.entry} · Stop {plan.stop} · Target {plan.target}</small>
-      </article>) : <div className="empty-state">Your saved trade plans will appear here.</div>}
+      </article>) : <div className="empty-state">{loading ? 'Loading your saved plans…' : 'Your saved trade plans will appear here.'}</div>}
     </div>
     <p className="disclaimer"><ShieldCheck size={16} /> A checklist does not make a trade safe or profitable. This tool is for planning and discipline, not a trade signal or guarantee.</p>
   </section>
