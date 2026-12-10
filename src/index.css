@@ -44,7 +44,7 @@
 .assistant-tool-button.clear{border-color:#633b43;color:#ff9ba3;background:#2c1c25}
 .assistant-controls{display:flex;gap:14px;flex-wrap:wrap}
 .assistant-controls .assistant-instrument{margin:18px 0 0}
-.assistant-conversation{overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-gutter:stable; min-height:240px}
+.assistant-conversation{overscroll-behavior:auto; -webkit-overflow-scrolling:touch; scrollbar-gutter:stable; min-height:240px}
 .assistant-message{min-width:0}
 .assistant-decision{display:inline-flex;margin:10px 0 2px;padding:7px 11px;border-radius:7px;font-size:10px;font-weight:800;letter-spacing:.8px}
 .decision-buy{background:#123d31;border:1px solid #258765;color:#58e0ae}
