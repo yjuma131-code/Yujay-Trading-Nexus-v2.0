@@ -101,6 +101,7 @@ app.post('/api/chat', async (req, res) => {
 
   const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
   const instrument = typeof req.body?.instrument === 'string' ? req.body.instrument.slice(0, 30) : 'EUR/USD';
+  const interval = typeof req.body?.interval === 'string' && MARKET_INTERVALS.has(req.body.interval) ? req.body.interval : '1h';
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
 
   if (!message) return res.status(400).json({ error: 'Please enter a question.' });
@@ -112,19 +113,19 @@ app.post('/api/chat', async (req, res) => {
 
   let marketContext = 'Live market candles could not be retrieved for this instrument. Do not invent current prices or technical levels; explain the limitation.';
   try {
-    const market = await getMarketCandles(instrument, '1h', 80);
+    const market = await getMarketCandles(instrument, interval, 80);
     const recent = market.candles.slice(-40).map(c => ({
       time: new Date(c.time * 1000).toISOString(),
       open: c.open, high: c.high, low: c.low, close: c.close, isOpen: c.isOpen
     }));
-    marketContext = `Market data source: BiQuote. Instrument: ${market.symbol}. Timeframe: 1h. Retrieved at: ${new Date().toISOString()}. These are indicative mid-price candles, not guaranteed executable broker prices. Candle data (oldest to newest): ${JSON.stringify(recent)}`;
+    marketContext = `Market data source: BiQuote. Instrument: ${market.symbol}. Timeframe: ${interval}. Retrieved at: ${new Date().toISOString()}. These are indicative mid-price candles, not guaranteed executable broker prices. Candle data (oldest to newest): ${JSON.stringify(recent)}`;
   } catch (error) {
     console.error('AI market context unavailable:', error.message || 'provider_error');
   }
 
   const body = {
     systemInstruction: {
-      parts: [{ text: `You are YUJAY Trading Nexus AI, an educational trading assistant. Current selected instrument: ${instrument}. Use the supplied market data when answering current-market questions. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
+      parts: [{ text: `You are YUJAY Trading Nexus AI, an educational trading assistant. The user's selected instrument is ${instrument} and the selected timeframe is ${interval}. Treat these selections as authoritative. If the user's message asks about a different instrument or timeframe, do not analyse the other market or silently substitute data; clearly state the mismatch and ask the user to change the selector. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
     },
     contents: [...safeHistory, { role: 'user', parts: [{ text: message }] }],
     generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
