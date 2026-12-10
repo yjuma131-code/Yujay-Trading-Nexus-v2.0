@@ -201,8 +201,17 @@ function App() {
           history: previous.map(item => ({ role: item.role === 'assistant' ? 'model' : 'user', text: item.text }))
         })
       })
-      const data = await response.json()
-      if (!response.ok) throw new Error(data.error || 'The AI request failed.')
+      const responseText = await response.text()
+      let data = {}
+      if (responseText.trim()) {
+        try {
+          data = JSON.parse(responseText)
+        } catch {
+          throw new Error(`The AI server returned an unreadable response (HTTP ${response.status}). Please check the server terminal for details.`)
+        }
+      }
+      if (!response.ok) throw new Error(data.error || `The AI request failed (HTTP ${response.status}).`)
+      if (!data.answer) throw new Error(data.error || 'The AI server returned an empty answer. Please check the server terminal for details.')
       setAssistantMessages(current => [...current, { role: 'assistant', text: data.answer }])
     } catch (error) {
       setAssistantError(error.message || 'Could not connect to the AI service.')
