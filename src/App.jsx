@@ -5,7 +5,8 @@ import { supabase } from './lib/supabase.js'
 import {
   Activity, BarChart3, BookOpen, Calculator, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
-  Bot, CandlestickChart, Trash2, Target, GraduationCap
+  Bot, CandlestickChart, Trash2, Target, GraduationCap,
+  UserRound, ChevronDown, LogOut, Mail
 } from 'lucide-react'
 
 const navigation = [
@@ -250,6 +251,7 @@ function App() {
   const [active, setActive] = useState('overview')
   const [selectedMarket, setSelectedMarket] = useState('EUR/USD')
   const [menuOpen, setMenuOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const [trades, setTrades] = useState([])
   const [user, setUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
@@ -417,7 +419,27 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="account-actions"><span>{user.email}</span><button className="text-button" onClick={async () => { try { const { error } = await supabase.auth.signOut(); if (error) throw error; setTrades([]); } catch (error) { setAccountMessage("Sign out failed: " + (error.message || "Please try again.")); } }}>Sign out</button></div></header>
+      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="account-actions">
+        <button type="button" className="profile-trigger" aria-label="Open account menu" aria-expanded={profileOpen} onClick={() => setProfileOpen(open => !open)}>
+          {user.user_metadata?.avatar_url || user.user_metadata?.picture
+            ? <img className="profile-avatar" src={user.user_metadata.avatar_url || user.user_metadata.picture} alt="" referrerPolicy="no-referrer" />
+            : <span className="profile-avatar profile-avatar-fallback"><UserRound size={19} /></span>}
+          <span className="profile-trigger-label">My account</span><ChevronDown size={15} />
+        </button>
+        {profileOpen && <div className="profile-menu" role="dialog" aria-label="Account information">
+          <div className="profile-menu-heading">
+            {user.user_metadata?.avatar_url || user.user_metadata?.picture
+              ? <img className="profile-avatar profile-avatar-large" src={user.user_metadata.avatar_url || user.user_metadata.picture} alt="" referrerPolicy="no-referrer" />
+              : <span className="profile-avatar profile-avatar-large profile-avatar-fallback"><UserRound size={23} /></span>}
+            <div><b>{user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.display_name || 'Your account'}</b><small>Signed-in account</small></div>
+          </div>
+          <div className="profile-details">
+            <div><UserRound size={15} /><span><small>Name</small><b>{user.user_metadata?.full_name || user.user_metadata?.name || user.user_metadata?.display_name || 'Not provided'}</b></span></div>
+            <div><Mail size={15} /><span><small>Email address</small><b>{user.email || 'Not available'}</b></span></div>
+          </div>
+          <button type="button" className="profile-signout" onClick={async () => { setProfileOpen(false); try { const { error } = await supabase.auth.signOut(); if (error) throw error; setTrades([]); } catch (error) { setAccountMessage("Sign out failed: " + (error.message || "Please try again.")); } }}><LogOut size={16} /> Sign out</button>
+        </div>}
+      </div></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
         {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} />}
