@@ -1,23 +1,31 @@
 import { useEffect, useMemo, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
 import Auth from './Auth.jsx'
+import { PerformanceCentre, EconomicCalendar, BrokerDirectory, CommunityHub, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
 import { supabase } from './lib/supabase.js'
 import * as signalR from '@microsoft/signalr'
 import {
   Activity, BarChart3, BookOpen, Calculator, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
   Bot, CandlestickChart, Trash2, Target, GraduationCap,
-  UserRound, ChevronDown, LogOut, Mail
+  UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart
 } from 'lucide-react'
 
 const navigation = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'analysis', label: 'Market analysis', icon: CandlestickChart },
+  { id: 'markets', label: 'Nexus Terminal', icon: CandlestickChart },
+  { id: 'analysis', label: 'Nexus Labs', icon: Activity },
   { id: 'risk', label: 'Risk calculator', icon: Calculator },
-  { id: 'journal', label: 'Trading journal', icon: BookOpen },
-  { id: 'markets', label: 'Market watch', icon: BarChart3 },
-  { id: 'assistant', label: 'AI assistant', icon: Bot },
-  { id: 'academy', label: 'Academy', icon: GraduationCap },
+  { id: 'journal', label: 'Nexus Journal', icon: BookOpen },
+  { id: 'performance', label: 'Nexus Insights', icon: LineChart },
+  { id: 'assistant', label: 'Nexus Intelligence', icon: Bot },
+  { id: 'academy', label: 'Nexus Academy', icon: GraduationCap },
+  { id: 'calendar', label: 'Economic calendar', icon: CalendarDays },
+  { id: 'brokers', label: 'Broker directory', icon: Building2 },
+  { id: 'community', label: 'Community', icon: Users },
+  { id: 'security', label: 'Nexus Shield', icon: Shield },
+  { id: 'settings', label: 'Settings', icon: Settings },
+  { id: 'help', label: 'Help & legal', icon: LifeBuoy },
 ]
 
 const instruments = ['XAU/USD', 'XAG/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'US30', 'US500', 'US100', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA']
@@ -590,6 +598,13 @@ function App() {
           <p className="disclaimer"><ShieldCheck size={16} /> Educational use only. Market data is indicative and may differ from your broker. Verify prices before trading. Trading involves risk.</p>
         </section>}
         {active === 'academy' && <section className="panel"><span className="eyebrow">LEARN & IMPROVE</span><h2>Trading academy</h2><p className="muted">A learning area for building consistent trading habits.</p><div className="lesson-list"><article><b>01 · Risk management</b><p>Understand percentage risk, stop-loss distance and position sizing before entering a trade.</p></article><article><b>02 · Market structure</b><p>Learn to identify trends, ranges, support and resistance, and invalidation levels.</p></article><article><b>03 · Trading plan</b><p>Define your setup, entry conditions, invalidation level and exit plan in advance.</p></article><article><b>04 · Journal and review</b><p>Record decisions and review a meaningful sample of trades instead of judging one result.</p></article></div></section>}
+        {active === 'performance' && <PerformanceCentre trades={trades} />}
+        {active === 'calendar' && <EconomicCalendar />}
+        {active === 'brokers' && <BrokerDirectory />}
+        {active === 'community' && <CommunityHub />}
+        {active === 'security' && <SecurityCentre user={user} />}
+        {active === 'settings' && <SettingsCentre user={user} />}
+        {active === 'help' && <HelpLegal />}
         <footer className="page-footer">YUJAY Trading Nexus 2.0 <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
       </div>
     </main>
