@@ -554,7 +554,7 @@ function App() {
       <div className="page-content">
         {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} />}
         {active === 'risk' && <RiskCalculator />}
-        {active === 'planner' && <TradePlanner />}
+        {active === 'planner' && <TradePlanner userId={user.id} />}
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
         {active === 'analysis' && <Analysis />}
         {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} />}
