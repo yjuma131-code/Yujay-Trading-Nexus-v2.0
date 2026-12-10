@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, CheckCircle2, ChevronRight, GraduationCap, PlayCircle, ShieldCheck } from 'lucide-react'
+import { ArrowLeft, BookOpen, CheckCircle2, ChevronRight, GraduationCap, PlayCircle, ShieldCheck } from 'lucide-react'
 
 const levels = [
   {
@@ -460,80 +460,114 @@ const industryCourses = [
 ]
 
 export default function Academy() {
-  const [industryCourseId, setIndustryCourseId] = useState('foundations')
-  const [industryLessonId, setIndustryLessonId] = useState('market-ecosystem')
-  const industryCourse = industryCourses.find(item => item.id === industryCourseId) || industryCourses[0]
-  const industryLesson = industryCourse.lessons.find(item => item.id === industryLessonId) || industryCourse.lessons[0]
+  const [industryCourseId, setIndustryCourseId] = useState(null)
   const [levelId, setLevelId] = useState('beginner')
-  const [lessonId, setLessonId] = useState('candlesticks')
-  const level = levels.find(item => item.id === levelId) || levels[0]
-  const lesson = useMemo(() => level.lessons.find(item => item.id === lessonId) || level.lessons[0], [level, lessonId])
+  const [industryLessonId, setIndustryLessonId] = useState(null)
   const [completed, setCompleted] = useState(() => {
     try { return JSON.parse(localStorage.getItem('yujay-academy-completed-v1') || '[]') } catch { return [] }
   })
-  const chooseLevel = next => { setLevelId(next.id); setLessonId(next.lessons[0].id) }
-  const chooseLesson = id => {
-    setLessonId(id)
-    requestAnimationFrame(() => document.getElementById('academy-lesson-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+
+  const industryCourse = industryCourses.find(item => item.id === industryCourseId)
+  const phases = [
+    { id: 'beginner', label: 'Beginner', subtitle: 'Build your foundations', description: 'Start with essential concepts, terminology and simple examples.' },
+    { id: 'intermediate', label: 'Intermediate', subtitle: 'Build practical understanding', description: 'Connect concepts, compare approaches and practise applying what you have learned.' },
+    { id: 'expert', label: 'Expert', subtitle: 'Develop deeper analysis', description: 'Explore advanced considerations, evaluate evidence and understand limitations and risk.' }
+  ]
+  const phaseIndex = phases.findIndex(item => item.id === levelId)
+  const phase = phases[phaseIndex] || phases[0]
+  const phaseLessons = industryCourse ? industryCourse.lessons.filter((_, index) => index % 3 === phaseIndex) : []
+  const activeLesson = phaseLessons.find(item => item.id === industryLessonId) || phaseLessons[0] || null
+  const totalLessons = industryCourses.reduce((sum, item) => sum + item.lessons.length, 0)
+  const openCourse = course => {
+    setIndustryCourseId(course.id)
+    setLevelId('beginner')
+    setIndustryLessonId(course.lessons[0]?.id || null)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
   }
-  const toggleComplete = () => {
+  const changePhase = next => {
+    setLevelId(next)
+    const nextIndex = phases.findIndex(item => item.id === next)
+    const nextLesson = industryCourse?.lessons.filter((_, index) => index % 3 === nextIndex)[0]
+    setIndustryLessonId(nextLesson?.id || null)
+  }
+  const toggleComplete = lesson => {
     const next = completed.includes(lesson.id) ? completed.filter(id => id !== lesson.id) : [...completed, lesson.id]
     setCompleted(next)
     try { localStorage.setItem('yujay-academy-completed-v1', JSON.stringify(next)) } catch { /* Progress remains available for this session. */ }
   }
+
   return <section className="panel academy-panel">
     <span className="eyebrow">YUJAY LEARNING / TRADING EDUCATION</span>
     <h2>Nexus Academy</h2>
-    <p className="muted">A structured learning path from market basics to strategy testing, execution and performance review. Learn at your own pace.</p>
-    <section className="academy-curriculum">
-      <div className="academy-curriculum-heading"><div><span className="eyebrow">COMPLETE MARKET EDUCATION</span><h3>Explore the trading industry</h3><p>Choose a course to understand the markets, the institutions behind them and how traders access them.</p></div><span className="academy-course-count">{industryCourses.length} courses · {industryCourses.reduce((sum,item)=>sum+item.lessons.length,0)} lessons</span></div>
-      <div className="academy-course-grid" role="tablist" aria-label="Market education courses">
-        {industryCourses.map(course=><button key={course.id} type="button" role="tab" aria-selected={industryCourseId===course.id} className={industryCourseId===course.id?'active':''} onClick={()=>{setIndustryCourseId(course.id);setIndustryLessonId(course.lessons[0].id)}}><span>{course.label}</span><b>{course.title}</b><small>{course.lessons.length} lessons</small></button>)}
+    <p className="muted">A structured learning library covering markets, trading tools, economic education, strategy, professional development and financial protection.</p>
+
+    {!industryCourse ? <section className="academy-curriculum">
+      <div className="academy-curriculum-heading"><div><span className="eyebrow">COMPLETE MARKET EDUCATION</span><h3>Explore the trading industry</h3><p>Choose a course to open its own learning space, with Beginner, Intermediate and Expert stages.</p></div><span className="academy-course-count">{industryCourses.length} courses · {totalLessons} lessons</span></div>
+      <div className="academy-course-grid" aria-label="Market education courses">
+        {industryCourses.map(course=><button key={course.id} type="button" onClick={()=>openCourse(course)}><span>{course.label}</span><b>{course.title}</b><small>{course.lessons.length} lessons · View course <ChevronRight size={13}/></small></button>)}
       </div>
-      <div className="academy-course-description"><div><span className="eyebrow">{industryCourse.title.toUpperCase()}</span><p>{industryCourse.description}</p></div></div>
-      <div className="academy-layout academy-industry-layout">
-        <nav className="academy-topic-nav" aria-label={industryCourse.title + ' lessons'}>
-          <div className="academy-nav-title"><BookOpen size={16}/> Course lessons</div>
-          {industryCourse.lessons.map((item,index)=><button key={item.id} type="button" className={industryLesson.id===item.id?'selected':''} onClick={()=>{setIndustryLessonId(item.id);requestAnimationFrame(()=>document.getElementById('academy-industry-detail')?.scrollIntoView({behavior:'smooth',block:'start'}))}}><span className="academy-topic-number">{String(index+1).padStart(2,'0')}</span><span className="academy-topic-name">{item.title}</span><ChevronRight size={15}/></button>)}
-        </nav>
-        <article className="academy-lesson" id="academy-industry-detail" key={industryLesson.id}>
-          <div className="academy-lesson-top"><span className="eyebrow">MARKET EDUCATION / LESSON {String(industryCourse.lessons.findIndex(item=>item.id===industryLesson.id)+1).padStart(2,'0')}</span><span className="academy-duration">Written course</span></div>
-          <h3>{industryLesson.title}</h3><p className="academy-summary">{industryLesson.summary}</p>
-          <div className="academy-reading">{industryLesson.sections.map(([heading,body],index)=><section key={heading}><h4>{index+1}. {heading}</h4><p>{body}</p></section>)}</div>
-          <div className="academy-takeaways"><b>Key points to remember</b><ul>{industryLesson.takeaways.map(item=><li key={item}>{item}</li>)}</ul></div>
-          {industryLesson.resources?.length > 0 && <section className="academy-resources">
-            <div className="academy-resources-heading"><div><span className="eyebrow">GO FURTHER</span><h4>Learning resources & references</h4><p>Explore trusted external materials to understand this topic in more depth.</p></div><span className="academy-resource-count">{industryLesson.resources.length} resources</span></div>
-            {industryLesson.resources.map(resource=><div className="academy-resource-card" key={resource.title}>
+      <div className="academy-footer"><GraduationCap size={18}/><span>Choose a subject to enter its dedicated learning area. Your completed lessons remain saved on this device.</span></div>
+    </section> : <>
+      <div className="academy-course-page-heading">
+        <button type="button" className="academy-back-button" onClick={()=>{setIndustryCourseId(null);setIndustryLessonId(null)}}><ArrowLeft size={16}/> All courses</button>
+        <span className="eyebrow">{industryCourse.label.toUpperCase()} / COURSE</span>
+        <h2>{industryCourse.title}</h2>
+        <p>{industryCourse.description}</p>
+      </div>
+
+      <div className="academy-learning-map" aria-label="Learning journey: foundations, practical understanding, advanced analysis">
+        <div className="academy-learning-map-step"><span>01</span><b>Foundations</b><small>Understand the basics</small></div>
+        <div className="academy-learning-map-line"/>
+        <div className="academy-learning-map-step"><span>02</span><b>Application</b><small>Practise the concepts</small></div>
+        <div className="academy-learning-map-line"/>
+        <div className="academy-learning-map-step"><span>03</span><b>Advanced</b><small>Analyse with care</small></div>
+      </div>
+
+      <div className="academy-level-tabs" role="tablist" aria-label="Course learning levels">
+        {phases.map((item,index)=><button key={item.id} type="button" role="tab" aria-selected={levelId===item.id} className={levelId===item.id?'active':''} onClick={()=>changePhase(item.id)}><span>{item.label}</span><small>Stage 0{index+1}</small></button>)}
+      </div>
+      <div className="academy-level-intro"><div><span className="eyebrow">{phase.label.toUpperCase()} LEVEL</span><h3>{phase.subtitle}</h3><p>{phase.description}</p></div><div className="academy-progress"><strong>{industryCourse.lessons.filter(item=>completed.includes(item.id)).length}/{industryCourse.lessons.length}</strong><span>course lessons completed</span></div></div>
+
+      {activeLesson ? <>
+        <div className="academy-topic-picker">
+          <label htmlFor="academy-topic-select"><BookOpen size={16}/> Choose a {phase.label.toLowerCase()} topic</label>
+          <select id="academy-topic-select" value={activeLesson.id} onChange={event=>setIndustryLessonId(event.target.value)}>
+            {phaseLessons.map((item,index)=><option key={item.id} value={item.id}>Topic {String(index+1).padStart(2,'0')} — {item.title}</option>)}
+          </select>
+          <small>{phaseLessons.length} topic{phaseLessons.length===1?'':'s'} in this stage. Choose one to open its lesson.</small>
+        </div>
+
+        <article className="academy-lesson academy-course-lesson" id="academy-industry-detail" key={activeLesson.id}>
+          <div className="academy-lesson-top"><span className="eyebrow">{phase.label.toUpperCase()} / TOPIC {String(phaseLessons.findIndex(item=>item.id===activeLesson.id)+1).padStart(2,'0')}</span><span className="academy-duration">Written lesson</span></div>
+          <h3>{activeLesson.title}</h3>
+          <p className="academy-summary">{activeLesson.summary}</p>
+          <div className="academy-visual-guide academy-course-diagram">
+            <div className="academy-visual-heading"><BookOpen size={17}/><div><b>How to approach this topic</b><span>A simple learning framework</span></div></div>
+            <div className="academy-concept-flow"><div><b>Learn</b><small>Understand the idea</small></div><span>→</span><div><b>Connect</b><small>Relate it to the market</small></div><span>→</span><div><b>Apply</b><small>Practise and review risk</small></div></div>
+            <small>Use this sequence as you work through the explanations below.</small>
+          </div>
+          <div className="academy-reading">{activeLesson.sections.map(([heading,body],index)=><section key={heading}><h4>{index+1}. {heading}</h4><p>{body}</p></section>)}</div>
+          <AcademyVisualGuide guide={visualGuides[activeLesson.id]}/>
+          {activeLesson.videos?.length>0 && <div className="academy-videos">{activeLesson.videos.map(video=><div className="academy-video-card" key={video.id}><div className="academy-video-heading"><PlayCircle size={18}/><div><b>{video.title}</b><small>{video.channel} · Embedded YouTube player</small></div></div><div className="academy-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/'+video.id+'?rel=0&playsinline=1&modestbranding=1'} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/></div><p>{video.note}</p></div>)}</div>}
+          <div className="academy-takeaways"><b>Key points to remember</b><ul>{activeLesson.takeaways.map(item=><li key={item}>{item}</li>)}</ul></div>
+          {activeLesson.resources?.length>0 && <section className="academy-resources">
+            <div className="academy-resources-heading"><div><span className="eyebrow">GO FURTHER</span><h4>Learning resources & references</h4><p>Explore trusted external materials to understand this topic in more depth.</p></div><span className="academy-resource-count">{activeLesson.resources.length} resources</span></div>
+            {activeLesson.resources.map(resource=><div className="academy-resource-card" key={resource.title}>
               <div className="academy-resource-meta"><span>{resource.type==='video'?'VIDEO':resource.type==='official'?'OFFICIAL REFERENCE':'FURTHER READING'}</span><small>{resource.source}</small></div>
               <b>{resource.title}</b><p>{resource.note}</p>
               {resource.videoId && <div className="academy-resource-video"><iframe src={'https://www.youtube-nocookie.com/embed/'+resource.videoId+'?rel=0&playsinline=1'} title={resource.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/><a href={resource.url} target="_blank" rel="noreferrer">If the player does not load, watch on YouTube</a></div>}
               {!resource.videoId && <a className="academy-resource-link" href={resource.url} target="_blank" rel="noreferrer">Open learning resource ↗</a>}
             </div>)}
           </section>}
-
+          <button type="button" className={'academy-complete-button '+(completed.includes(activeLesson.id)?'completed':'')} onClick={()=>toggleComplete(activeLesson)}>{completed.includes(activeLesson.id)?<><CheckCircle2 size={17}/> Mark lesson as not completed</>:<><CheckCircle2 size={17}/> Mark lesson as completed</>}</button>
         </article>
-      </div>
-    </section>
-    <div className="academy-level-tabs" role="tablist" aria-label="Academy learning levels">
-      {levels.map(item => <button key={item.id} type="button" role="tab" aria-selected={levelId === item.id} className={levelId === item.id ? 'active' : ''} onClick={() => chooseLevel(item)}><span>{item.label}</span><small>{item.lessons.length} lessons</small></button>)}
-    </div>
-    <div className="academy-level-intro"><div><span className="eyebrow">{level.label.toUpperCase()} LEVEL</span><h3>{level.subtitle}</h3><p>{level.description}</p></div><div className="academy-progress"><strong>{level.lessons.filter(item => completed.includes(item.id)).length}/{level.lessons.length}</strong><span>lessons completed</span></div></div>
-    <div className="academy-layout">
-      <nav className="academy-topic-nav" aria-label={level.label + ' topics'}>
-        <div className="academy-nav-title"><BookOpen size={16} /> Course topics</div>
-        {level.lessons.map((item, index) => <button key={item.id} type="button" className={lesson.id === item.id ? 'selected' : ''} onClick={() => chooseLesson(item.id)}><span className="academy-topic-number">{String(index + 1).padStart(2, '0')}</span><span className="academy-topic-name">{item.title}</span>{completed.includes(item.id) ? <CheckCircle2 size={16} className="academy-done-icon" /> : <ChevronRight size={15} />}</button>)}
-      </nav>
-      <article className="academy-lesson" id="academy-lesson-detail" key={lesson.id}>
-        <div className="academy-lesson-top"><span className="eyebrow">{level.label.toUpperCase()} / LESSON {String(level.lessons.findIndex(item => item.id === lesson.id) + 1).padStart(2, '0')}</span><span className="academy-duration">{lesson.duration}</span></div>
-        <h3>{lesson.title}</h3><p className="academy-summary">{lesson.summary}</p>
-        <AcademyVisualGuide guide={visualGuides[lesson.id]} />
-        {lesson.videos.length > 0 && <div className="academy-videos">{lesson.videos.map(video => <div className="academy-video-card" key={video.id}><div className="academy-video-heading"><PlayCircle size={18} /><div><b>{video.title}</b><small>{video.channel} · Embedded YouTube player</small></div></div><div className="academy-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/' + video.id + '?rel=0&playsinline=1&modestbranding=1'} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen /></div><p>{video.note}</p></div>)}</div>}
-        <div className="academy-reading">{lesson.sections.map(([heading, body], index) => <section key={heading}><h4>{index + 1}. {heading}</h4><p>{body}</p></section>)}</div>
-        <div className="academy-takeaways"><b>Key points to remember</b><ul>{lesson.takeaways.map(item => <li key={item}>{item}</li>)}</ul></div>
-        <button type="button" className={'academy-complete-button ' + (completed.includes(lesson.id) ? 'completed' : '')} onClick={toggleComplete}>{completed.includes(lesson.id) ? <><CheckCircle2 size={17} /> Mark as not completed</> : <><CheckCircle2 size={17} /> Mark lesson as completed</>}</button>
-      </article>
-    </div>
-    <div className="academy-footer"><GraduationCap size={18} /><span>Your progress is saved in this browser on this device. Account-wide progress sync can be added separately.</span></div>
-    <p className="disclaimer"><ShieldCheck size={16} /> Education only, not financial advice. No indicator, pattern or strategy guarantees a profitable outcome. Trading leveraged products involves substantial risk. Video playback is provided by YouTube’s embedded player; some videos may be unavailable if the creator or YouTube restricts embedding.</p>
+        <div className="academy-lesson-switcher">
+          <button type="button" disabled={phaseLessons.findIndex(item=>item.id===activeLesson.id)===0} onClick={()=>setIndustryLessonId(phaseLessons[phaseLessons.findIndex(item=>item.id===activeLesson.id)-1].id)}>Previous topic</button>
+          <button type="button" disabled={phaseLessons.findIndex(item=>item.id===activeLesson.id)===phaseLessons.length-1} onClick={()=>setIndustryLessonId(phaseLessons[phaseLessons.findIndex(item=>item.id===activeLesson.id)+1].id)}>Next topic <ChevronRight size={14}/></button>
+        </div>
+      </> : <div className="academy-empty-phase"><BookOpen size={22}/><b>This stage is being expanded</b><p>There are no lessons assigned to this stage yet. Choose another level to continue.</p></div>}
+      <div className="academy-footer"><GraduationCap size={18}/><span>Progress is saved in this browser on this device. Account-wide progress sync can be added separately.</span></div>
+      <p className="disclaimer"><ShieldCheck size={16}/> Education only, not financial advice. No indicator, pattern or strategy guarantees a profitable outcome. Trading leveraged products involves substantial risk.</p>
+    </>}
   </section>
 }
