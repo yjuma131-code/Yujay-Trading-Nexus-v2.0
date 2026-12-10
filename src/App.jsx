@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
 import TradePlanner from './TradePlanner.jsx'
+import Academy from './Academy.jsx'
 import Auth from './Auth.jsx'
 import { PerformanceCentre, EconomicCalendar, BrokerDirectory, CommunityHub, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
 import { supabase } from './lib/supabase.js'
@@ -600,7 +601,7 @@ function App() {
           </form>
           <p className="disclaimer"><ShieldCheck size={16} /> Educational use only. Market data is indicative and may differ from your broker. Verify prices before trading. Trading involves risk.</p>
         </section>}
-        {active === 'academy' && <section className="panel"><span className="eyebrow">LEARN & IMPROVE</span><h2>Trading academy</h2><p className="muted">A learning area for building consistent trading habits.</p><div className="lesson-list"><article><b>01 · Risk management</b><p>Understand percentage risk, stop-loss distance and position sizing before entering a trade.</p></article><article><b>02 · Market structure</b><p>Learn to identify trends, ranges, support and resistance, and invalidation levels.</p></article><article><b>03 · Trading plan</b><p>Define your setup, entry conditions, invalidation level and exit plan in advance.</p></article><article><b>04 · Journal and review</b><p>Record decisions and review a meaningful sample of trades instead of judging one result.</p></article></div></section>}
+        {active === 'academy' && <Academy />}
         {active === 'performance' && <PerformanceCentre trades={trades} />}
         {active === 'calendar' && <EconomicCalendar />}
         {active === 'brokers' && <BrokerDirectory />}
