@@ -1,10 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import { MARKET_GROUPS, getMarketSymbols } from './marketData.js';
 import MarketChart from './MarketChart.jsx';
+import { Star, Plus, X } from 'lucide-react';
 
 const BIQUOTE_SYMBOLS = { 'BTC/USDT':'BTCUSD', 'ETH/USDT':'ETHUSD', 'SOL/USDT':'SOLUSD' };
 const candleCache = new Map();
 const CANDLE_CACHE_TTL = 30_000;
+const WATCHLIST_KEY = 'yujay-nexus-watchlist-v1';
+const ALL_SYMBOLS = Object.values(MARKET_GROUPS).flat();
+const DEFAULT_WATCHLIST = ['EUR/USD', 'GBP/USD', 'XAU/USD', 'BTC/USDT'];
+
+function readWatchlist() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(WATCHLIST_KEY) || 'null');
+    return Array.isArray(saved) ? saved.filter(item => ALL_SYMBOLS.includes(item)).slice(0, 20) : DEFAULT_WATCHLIST;
+  } catch { return DEFAULT_WATCHLIST; }
+}
 
 const TRADINGVIEW_SYMBOLS = {
   Forex: {
@@ -51,6 +62,8 @@ export default function MarketWorkspace({ selectedSymbol }) {
   const [dataStatus, setDataStatus] = useState('checking');
   const [candleInfo, setCandleInfo] = useState(null);
   const [chartExpanded, setChartExpanded] = useState(false);
+  const [watchlist, setWatchlist] = useState(readWatchlist);
+  const [watchlistChoice, setWatchlistChoice] = useState('');
   const symbols = useMemo(() => getMarketSymbols(group), [group]);
   const tradingViewSymbol = TRADINGVIEW_SYMBOLS[group]?.[symbol] || null;
 
@@ -109,6 +122,23 @@ export default function MarketWorkspace({ selectedSymbol }) {
     return () => controller.abort();
   }, [symbol]);
 
+  function saveWatchlist(next) {
+    setWatchlist(next);
+    try { localStorage.setItem(WATCHLIST_KEY, JSON.stringify(next)); } catch { /* Browser storage may be unavailable. */ }
+  }
+
+  function addToWatchlist() {
+    const candidate = watchlistChoice || symbol;
+    if (!ALL_SYMBOLS.includes(candidate) || watchlist.includes(candidate) || watchlist.length >= 20) return;
+    saveWatchlist([...watchlist, candidate]);
+    setWatchlistChoice('');
+  }
+
+  function selectWatchlistSymbol(item) {
+    const matchingGroup = Object.keys(MARKET_GROUPS).find(name => MARKET_GROUPS[name].includes(item));
+    if (matchingGroup) { setGroup(matchingGroup); setSymbol(item); }
+  }
+
   function chooseGroup(next) {
     setGroup(next);
     setSymbol(MARKET_GROUPS[next][0]);
@@ -131,6 +161,18 @@ export default function MarketWorkspace({ selectedSymbol }) {
     </div>
     {!chartExpanded && (tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' candlestick chart'} /> : <div className="chart-shell chart-empty"><b>Chart mapping unavailable</b><span>TradingView does not currently have a configured chart symbol for {symbol} in this workspace.</span></div>)}
     <div className="chart-expand-row"><button type="button" className="chart-expand-button" onClick={() => setChartExpanded(true)} aria-label="Expand TradingView chart" title="Expand chart">⛶ Full screen</button></div>
+    <div className="nexus-watchlist">
+      <div className="nexus-watchlist-heading"><div><span className="eyebrow">YOUR MARKETS</span><h3><Star size={16} /> My watchlist</h3></div><span>{watchlist.length}/20 saved on this device</span></div>
+      <div className="nexus-watchlist-items">
+        {watchlist.map(item => <div className={'nexus-watchlist-item' + (item === symbol ? ' active' : '')} key={item}>
+          <button type="button" className="nexus-watchlist-symbol" onClick={() => selectWatchlistSymbol(item)}>{item}</button>
+          <button type="button" className="nexus-watchlist-remove" aria-label={'Remove ' + item + ' from watchlist'} onClick={() => saveWatchlist(watchlist.filter(value => value !== item))}><X size={14} /></button>
+        </div>)}
+        {!watchlist.length && <span className="muted">Your watchlist is empty. Add a market below.</span>}
+      </div>
+      <div className="nexus-watchlist-add"><select aria-label="Choose market to add" value={watchlistChoice} onChange={e => setWatchlistChoice(e.target.value)}><option value="">Choose a market…</option>{Object.entries(MARKET_GROUPS).map(([name, items]) => <optgroup key={name} label={name}>{items.filter(item => !watchlist.includes(item)).map(item => <option key={item} value={item}>{item}</option>)}</optgroup>)}</select><button type="button" onClick={addToWatchlist} disabled={watchlist.length >= 20 || (!watchlistChoice && watchlist.includes(symbol))}><Plus size={15} /> Add market</button></div>
+      <small className="market-footnote">Your watchlist is stored in this browser only. It does not sync between devices yet.</small>
+    </div>
     <div className="market-data-status" aria-live="polite">
       <b>YUJAY AI MARKET DATA:</b>{' '}
       {dataStatus === 'checking' && 'Checking BiQuote connection…'}
