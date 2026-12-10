@@ -70,6 +70,7 @@ function MarketTable() {
   };
   return <>
     <div className="market-list">
+      <div className="market-list-header"><span>Instrument</span><span>Live price</span><span>Daily change</span></div>
       {markets.map(m => <div className="market-row live-market-row" key={m.symbol}>
         <div><b>{m.symbol}</b><small>{MARKET_NAMES[m.symbol] || 'Market'}</small></div>
         <span className="live-price">{m.status !== 'unavailable' ? formatPrice(m.price) : 'Unavailable'}</span>
