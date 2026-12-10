@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
+import Auth from './Auth.jsx'
+import { supabase } from './lib/supabase.js'
 import {
   Activity, BarChart3, BookOpen, Calculator, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
@@ -240,7 +242,11 @@ function Analysis() {
 function App() {
   const [active, setActive] = useState('overview')
   const [menuOpen, setMenuOpen] = useState(false)
-  const [trades, setTrades] = useState(readTrades)
+  const [trades, setTrades] = useState([])
+  const [user, setUser] = useState(null)
+  const [authReady, setAuthReady] = useState(false)
+  const [journalReady, setJournalReady] = useState(false)
+  const [accountMessage, setAccountMessage] = useState('')
   const [assistantQuestion, setAssistantQuestion] = useState('')
   const [assistantInstrument, setAssistantInstrument] = useState('XAU/USD')
   const [assistantInterval, setAssistantInterval] = useState('1h')
@@ -249,8 +255,103 @@ function App() {
   const [assistantError, setAssistantError] = useState('')
   const [assistantExpanded, setAssistantExpanded] = useState(false)
   useEffect(() => {
-    try { localStorage.setItem('yujay-trading-journal-v1', JSON.stringify(trades)) } catch { /* storage may be unavailable */ }
-  }, [trades])
+    let alive = true
+    supabase.auth.getSession().then(({ data, error }) => {
+      if (!alive) return
+      if (error) setAccountMessage(error.message)
+      setUser(data?.session?.user ?? null)
+      setAuthReady(true)
+    })
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null)
+      setAuthReady(true)
+    })
+    return () => { alive = false; listener.subscription.unsubscribe() }
+  }, [])
+
+  useEffect(() => {
+    if (!user) {
+      setTrades([])
+      setJournalReady(false)
+      return
+    }
+    let alive = true
+    setJournalReady(false)
+    setAccountMessage('')
+    ;(async () => {
+      const { data, error } = await supabase.from('journal_entries')
+        .select('*').eq('user_id', user.id).order('trade_date', { ascending: false }).order('created_at', { ascending: false })
+      if (error) throw error
+      let rows = data || []
+      if (rows.length === 0) {
+        let legacy = []
+        try { legacy = JSON.parse(localStorage.getItem('yujay-trading-journal-v1') || '[]') } catch { legacy = [] }
+        if (Array.isArray(legacy) && legacy.length) {
+          const migrated = legacy.map(item => ({
+            user_id: user.id,
+            client_entry_id: Number(item.id),
+            trade_date: item.dateISO || new Date(item.date || Date.now()).toISOString().slice(0, 10),
+            symbol: item.symbol || 'XAU/USD',
+            direction: item.direction || 'Buy',
+            outcome: item.result || 'Open',
+            entry_price: item.entry ?? null,
+            exit_price: item.exit ?? null,
+            notes: item.notes || '',
+            profit_loss: item.profitLoss === '' ? null : item.profitLoss,
+            account_balance: item.accountBalance === '' ? null : item.accountBalance
+          }))
+          const { error: migrateError } = await supabase.from('journal_entries').upsert(migrated, { onConflict: 'user_id,client_entry_id' })
+          if (migrateError) throw migrateError
+          const { data: refreshed, error: refreshError } = await supabase.from('journal_entries')
+            .select('*').eq('user_id', user.id).order('trade_date', { ascending: false }).order('created_at', { ascending: false })
+          if (refreshError) throw refreshError
+          rows = refreshed || []
+          localStorage.removeItem('yujay-trading-journal-v1')
+        }
+      }
+      if (!alive) return
+      const mapped = rows.map(row => ({
+        id: Number(row.client_entry_id || new Date(row.created_at).getTime()),
+        symbol: row.symbol, direction: row.direction, result: row.outcome,
+        entry: row.entry_price || '', exit: row.exit_price || '', notes: row.notes || '',
+        dateISO: row.trade_date,
+        date: new Date(row.trade_date + 'T12:00:00').toLocaleDateString(),
+        profitLoss: row.profit_loss == null ? null : Number(row.profit_loss),
+        accountBalance: row.account_balance == null ? null : Number(row.account_balance)
+      }))
+      setTrades(mapped)
+      setJournalReady(true)
+    })().catch(error => {
+      if (alive) {
+        setAccountMessage('Could not load your online trading journal: ' + error.message)
+        setJournalReady(true)
+      }
+    })
+    return () => { alive = false }
+  }, [user?.id])
+
+  useEffect(() => {
+    if (!user || !journalReady) return
+    try { localStorage.setItem('yujay-trading-journal-v1:' + user.id, JSON.stringify(trades)) } catch { /* storage may be unavailable */ }
+    const records = trades.map(item => ({
+      user_id: user.id,
+      client_entry_id: Number(item.id),
+      trade_date: item.dateISO || new Date(item.date || Date.now()).toISOString().slice(0, 10),
+      symbol: item.symbol || 'XAU/USD',
+      direction: item.direction || 'Buy',
+      outcome: item.result || 'Open',
+      entry_price: item.entry || null,
+      exit_price: item.exit || null,
+      notes: item.notes || '',
+      profit_loss: item.profitLoss === '' ? null : item.profitLoss,
+      account_balance: item.accountBalance === '' ? null : item.accountBalance,
+      updated_at: new Date().toISOString()
+    }))
+    if (records.length) {
+      supabase.from('journal_entries').upsert(records, { onConflict: 'user_id,client_entry_id' })
+        .then(({ error }) => { if (error) setAccountMessage('Journal sync issue: ' + error.message) })
+    }
+  }, [trades, user?.id, journalReady])
   const current = navigation.find(n => n.id === active)
   function navigate(id) { setActive(id); setMenuOpen(false) }
   async function sendAssistantMessage(event) {
@@ -291,6 +392,9 @@ function App() {
       setAssistantLoading(false)
     }
   }
+  if (!authReady) return <div className="auth-loading">Loading YUJAY Trading Nexus…</div>
+  if (!user) return <Auth message={accountMessage} />
+
   return <div className="app-shell">
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><div className="brand-symbol">Y</div><div><b>YUJAY</b><small>TRADING NEXUS <span>2.0</span></small></div><button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
@@ -300,7 +404,8 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div></header>
+      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="account-actions"><span>{user.email}</span><button className="text-button" onClick={async () => { await supabase.auth.signOut(); setTrades([]); }}>Sign out</button></div></header>
+      {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
         {active === 'overview' && <Overview onNavigate={navigate} trades={trades} />}
         {active === 'risk' && <RiskCalculator />}
