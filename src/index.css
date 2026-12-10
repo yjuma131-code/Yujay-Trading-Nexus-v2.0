@@ -168,3 +168,29 @@
   height:100%!important;
   min-height:0!important;
 }
+
+
+/* Signed-in user profile menu in the application header. */
+.topbar{position:relative;z-index:20}
+.account-actions{position:relative;display:flex;align-items:center;justify-content:flex-end;margin-left:auto}
+.profile-trigger{display:flex;align-items:center;gap:9px;border:1px solid #26394e;border-radius:24px;padding:5px 10px 5px 6px;background:#101d2c;color:#dce7f2;font-size:11px;font-weight:600}
+.profile-trigger:hover,.profile-trigger[aria-expanded="true"]{border-color:#35c9a8;background:#142a35}
+.profile-avatar{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;object-fit:cover;border-radius:50%;border:1px solid #2d7568;background:#173b3c;color:#55dfbd}
+.profile-avatar-fallback{display:grid;place-items:center}
+.profile-menu{position:absolute;right:0;top:calc(100% + 12px);z-index:100;width:min(320px,calc(100vw - 24px));padding:16px;border:1px solid #2a4055;border-radius:14px;background:#0e1928;box-shadow:0 18px 55px #000b;color:#e7eef8}
+.profile-menu-heading{display:flex;align-items:center;gap:11px;padding-bottom:14px;border-bottom:1px solid #243449}
+.profile-avatar-large{width:42px;height:42px;flex-basis:42px}
+.profile-menu-heading>div{display:grid;gap:4px;min-width:0}
+.profile-menu-heading b{font-size:13px;overflow-wrap:anywhere}
+.profile-menu-heading small,.profile-details small{font-size:10px;color:#8498ad}
+.profile-details{display:grid;gap:14px;padding:15px 0}
+.profile-details>div{display:flex;align-items:flex-start;gap:10px;color:#54cdb0}
+.profile-details>div>span{display:grid;gap:4px;min-width:0}
+.profile-details b{font-size:11px;color:#dce7f2;overflow-wrap:anywhere;font-weight:500}
+.profile-signout{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:10px;border:1px solid #633b43;border-radius:8px;background:#2b1d27;color:#ff9ba3;font-size:11px;font-weight:700}
+.profile-signout:hover{background:#43232e;border-color:#a44958}
+@media(max-width:640px){
+ .profile-trigger{padding:4px}
+ .profile-trigger-label{display:none}
+ .profile-menu{right:0;top:calc(100% + 9px)}
+}
