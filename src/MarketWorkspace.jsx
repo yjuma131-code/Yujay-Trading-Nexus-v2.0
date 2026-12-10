@@ -41,7 +41,7 @@ const TRADINGVIEW_SYMBOLS = {
   },
 };
 
-export default function MarketWorkspace({ selectedSymbol }) {
+export default function MarketWorkspace({ selectedSymbol, accessToken }) {
   const [group, setGroup] = useState('Forex');
   const [symbol, setSymbol] = useState('EUR/USD');
   const [dataStatus, setDataStatus] = useState('checking');
@@ -78,7 +78,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
     setDataStatus('checking');
     setCandleInfo(null);
     const params = new URLSearchParams({ symbol, interval: '1h', limit: '100' });
-    fetch('/api/market/candles?' + params.toString(), { signal: controller.signal })
+    fetch('/api/market/candles?' + params.toString(), { signal: controller.signal, headers: { Authorization: 'Bearer ' + accessToken } })
       .then(async response => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || 'Market data unavailable');
@@ -92,7 +92,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
         if (error.name !== 'AbortError') setDataStatus('unavailable');
       });
     return () => controller.abort();
-  }, [symbol]);
+  }, [symbol, accessToken]);
 
   function chooseGroup(next) {
     setGroup(next);
