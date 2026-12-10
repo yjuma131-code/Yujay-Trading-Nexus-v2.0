@@ -106,11 +106,17 @@
 .clickable-market-row{cursor:pointer;transition:background .15s ease,box-shadow .15s ease;border-radius:7px;outline:none}.clickable-market-row:hover,.clickable-market-row:focus-visible{background:#132638;box-shadow:inset 3px 0 #29c6a4}.clickable-market-row:active{background:#173344}
 
 
-/* Compact, theme-matched assistant status text and floating full-screen control. */
-.assistant-intro{margin:8px 0 12px;color:#8298ad;font-size:10px;line-height:1.5}
-.assistant-floating-expand{position:fixed;right:22px;bottom:22px;z-index:31;width:48px;height:48px;display:grid;place-items:center;border:1px solid #287d70;border-radius:50%;background:#123b3b;color:#55dfbd;font-size:25px;box-shadow:0 8px 28px #0008;cursor:pointer;transition:background .15s ease,transform .15s ease}
-.assistant-floating-expand:hover{background:#18514b;transform:translateY(-2px)}
-.assistant-expanded{inset:0!important;border-radius:0!important;width:100%;height:100dvh;max-height:100dvh!important;padding:20px 24px!important}
-.assistant-expanded .assistant-heading{flex:none}
-.assistant-expanded .assistant-intro{flex:none}
-@media(max-width:640px){.assistant-floating-expand{right:16px;bottom:16px;width:46px;height:46px}.assistant-expanded{padding:15px!important}}
+
+/* TradingView chart notes stay compact and use the terminal's muted teal palette. */
+.market-workspace .market-data-status{margin-top:8px;color:#8298ad;font-size:10px;line-height:1.5}
+.market-workspace .market-data-status b{color:#54cdb0;font-size:9px;letter-spacing:.6px}
+.market-workspace .market-footnote{margin-top:7px;color:#71899b;font-size:9px;line-height:1.5}
+.chart-expand-row{display:flex;justify-content:flex-end;margin:8px 0 2px}
+.chart-expand-button,.chart-back-button{border:1px solid #287d70;border-radius:8px;background:#123b3b;color:#55dfbd;padding:9px 13px;font-size:11px;font-weight:600}
+.chart-expand-button:hover,.chart-back-button:hover{background:#18514b;border-color:#45c9a9}
+.chart-fullscreen{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;gap:10px;padding:14px 18px 18px;background:#080d18}
+.chart-fullscreen-toolbar{display:flex;align-items:center;gap:16px;flex:none;min-height:38px}
+.chart-fullscreen-toolbar strong{color:#b8c9d6;font-size:12px}
+.chart-fullscreen .chart-shell{flex:1;width:100%;height:auto;min-height:0;margin:0;border-radius:8px}
+.chart-fullscreen .chart-shell>div{min-height:0!important}
+@media(max-width:640px){.chart-fullscreen{padding:10px}.chart-fullscreen-toolbar{gap:12px}.chart-fullscreen .chart-shell{height:auto;min-height:0}}
