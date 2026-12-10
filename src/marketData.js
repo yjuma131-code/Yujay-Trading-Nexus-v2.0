@@ -1,6 +1,5 @@
 // Market coverage and provider policy for YUJAY Trading Nexus.
-// Do not mark a feed as production-ready until its provider terms explicitly
-// permit the intended public display/redistribution and the plan covers it.
+// BiQuote is used as an indicative analysis input; it is not an execution-price guarantee.
 export const MARKET_GROUPS = {
   Forex: ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD'],
   Crypto: ['BTC/USDT', 'ETH/USDT', 'SOL/USDT'],
@@ -11,15 +10,18 @@ export const MARKET_GROUPS = {
 
 export const PROVIDER_POLICY = {
   charting: {
-    name: 'TradingView Lightweight Charts',
+    name: 'TradingView Advanced Chart Widget',
     status: 'ready',
-    license: 'Apache-2.0',
-    suppliesPrices: false,
-    note: 'Chart renderer only; YUJAY must supply properly licensed OHLC data.',
+    suppliesPrices: true,
+    note: 'TradingView provides the visible embedded chart and its own displayed market data.',
   },
   feeds: {
-    status: 'not-configured',
-    note: 'No external market feed is enabled for public display until commercial/public redistribution rights are confirmed.',
+    name: 'BiQuote',
+    status: 'connected',
+    authentication: 'none-required',
+    publicDisplay: 'permitted-under-published-terms',
+    suppliesPrices: true,
+    note: 'BiQuote provides indicative OHLC candles to YUJAY for analysis. Data can be delayed, incomplete, interrupted, or differ from broker prices; it is not an execution-price guarantee.',
   },
 };
 
