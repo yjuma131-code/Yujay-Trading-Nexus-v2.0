@@ -34,17 +34,17 @@ app.use('/api/', (req, res, next) => {
 const MARKET_INTERVALS = new Set(['1m', '5m', '15m', '30m', '1h', '4h', '1d']);
 
 const MARKET_NAME_PATTERNS = [
-  [/\\b(?:gold|xau\\s*[/_-]?\\s*usd|xauusd)\\b/i, 'XAU/USD'],
-  [/\\b(?:silver|xag\\s*[/_-]?\\s*usd|xagusd)\\b/i, 'XAG/USD'],
-  [/\\b(?:eur\\s*[/_-]?\\s*usd|eurusd|euro\\s*(?:dollar|usd))\\b/i, 'EUR/USD'],
-  [/\\b(?:gbp\\s*[/_-]?\\s*usd|gbpusd|cable)\\b/i, 'GBP/USD'],
-  [/\\b(?:usd\\s*[/_-]?\\s*jpy|usdjpy)\\b/i, 'USD/JPY'],
-  [/\\b(?:aud\\s*[/_-]?\\s*usd|audusd)\\b/i, 'AUD/USD'],
-  [/\\b(?:usd\\s*[/_-]?\\s*chf|usdchf)\\b/i, 'USD/CHF'],
-  [/\\b(?:usd\\s*[/_-]?\\s*cad|usdcad)\\b/i, 'USD/CAD'],
-  [/\\b(?:btc\\s*[/_-]?\\s*(?:usd|usdt)|bitcoin)\\b/i, 'BTC/USDT'],
-  [/\\b(?:eth\\s*[/_-]?\\s*(?:usd|usdt)|ethereum)\\b/i, 'ETH/USDT'],
-  [/\\b(?:sol\\s*[/_-]?\\s*(?:usd|usdt)|solana)\\b/i, 'SOL/USDT']
+  [/\b(?:gold|xau\s*[/_-]?\s*usd|xauusd)\b/i, 'XAU/USD'],
+  [/\b(?:silver|xag\s*[/_-]?\s*usd|xagusd)\b/i, 'XAG/USD'],
+  [/\b(?:eur\s*[/_-]?\s*usd|eurusd|euro\s*(?:dollar|usd))\b/i, 'EUR/USD'],
+  [/\b(?:gbp\s*[/_-]?\s*usd|gbpusd|cable)\b/i, 'GBP/USD'],
+  [/\b(?:usd\s*[/_-]?\s*jpy|usdjpy)\b/i, 'USD/JPY'],
+  [/\b(?:aud\s*[/_-]?\s*usd|audusd)\b/i, 'AUD/USD'],
+  [/\b(?:usd\s*[/_-]?\s*chf|usdchf)\b/i, 'USD/CHF'],
+  [/\b(?:usd\s*[/_-]?\s*cad|usdcad)\b/i, 'USD/CAD'],
+  [/\b(?:btc\s*[/_-]?\s*(?:usd|usdt)|bitcoin)\b/i, 'BTC/USDT'],
+  [/\b(?:eth\s*[/_-]?\s*(?:usd|usdt)|ethereum)\b/i, 'ETH/USDT'],
+  [/\b(?:sol\s*[/_-]?\s*(?:usd|usdt)|solana)\b/i, 'SOL/USDT']
 ];
 function resolveRequestedMarket(message, fallback) {
   for (const [pattern, symbol] of MARKET_NAME_PATTERNS) if (pattern.test(message)) return symbol;
@@ -52,7 +52,7 @@ function resolveRequestedMarket(message, fallback) {
 }
 function resolveRequestedInterval(message, fallback) {
   const text = message.toLowerCase();
-  const match = text.match(/\\b(1|5|15|30)\\s*(?:-| )?min(?:ute)?s?\\b|\\b(1|4)\\s*(?:-| )?hours?\\b|\\b(1)\\s*(?:-| )?day\\b/);
+  const match = text.match(/\b(1|5|15|30)\s*(?:-| )?min(?:ute)?s?\b|\b(1|4)\s*(?:-| )?hours?\b|\b(1)\s*(?:-| )?day\b/);
   if (!match) return fallback;
   if (match[1]) return match[1] + 'm';
   if (match[2]) return match[2] + 'h';
