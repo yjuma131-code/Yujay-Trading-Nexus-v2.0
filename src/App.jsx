@@ -61,7 +61,7 @@ function MarketTable() {
       }
     };
     refresh();
-    const timer = setInterval(refresh, 5000);
+    const timer = setInterval(refresh, 10000);
     return () => { active = false; clearInterval(timer); };
   }, []);
   const formatPrice = value => {
@@ -79,7 +79,7 @@ function MarketTable() {
       {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market quotes…</p>}
       {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
     </div>
-    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote live quotes · Refreshes every 5 seconds</p>
+    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote live quotes · Refreshes every 10 seconds</p>
   </>;
 }
 
