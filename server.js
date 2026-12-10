@@ -147,12 +147,17 @@ app.get('/api/market/watchlist', async (req, res) => {
     if (!response.ok) return res.status(response.status).json({ error: payload?.message || payload?.error || 'Live quote service unavailable.' });
     const markets = providerSymbols.map(({ symbol, providerSymbol }) => {
       const tick = providerSymbol ? (Array.isArray(payload) ? payload.find(item => item?.symbol === providerSymbol) : payload?.[providerSymbol] || payload?.items?.find(item => item?.symbol === providerSymbol)) : null;
-      if (!tick || !Number.isFinite(Number(tick.mid))) return { symbol, status: 'unavailable' };
+      const mid = tick?.mid != null && Number.isFinite(Number(tick.mid))
+        ? Number(tick.mid)
+        : tick?.bid != null && tick?.ask != null && Number.isFinite(Number(tick.bid)) && Number.isFinite(Number(tick.ask))
+          ? (Number(tick.bid) + Number(tick.ask)) / 2
+          : null;
+      if (mid == null) return { symbol, status: 'unavailable' };
       const closed = String(tick.marketState || '').toLowerCase() === 'closed';
       const stale = Boolean(tick.stale) || Number(tick.quoteAgeSeconds) > 300;
       return {
         symbol,
-        price: Number(tick.mid),
+        price: mid,
         changePct: closed || stale ? null : Number.isFinite(Number(tick.dayDiffPercent)) ? Number(tick.dayDiffPercent) : null,
         timestamp: tick.timestamp || tick.lastQuoteAt || null,
         quoteAgeSeconds: Number(tick.quoteAgeSeconds || 0),
