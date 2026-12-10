@@ -175,7 +175,7 @@ function Journal({ trades, setTrades }) {
   function addTrade(e) {
     e.preventDefault()
     const now = new Date()
-    const item = { id: Date.now(), symbol, direction, result, entry, exit, notes: notes.trim(), date: now.toLocaleDateString(), dateISO: [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'), profitLoss: profitLoss === '' ? null : Number(profitLoss), accountBalance: accountBalance === '' ? null : Number(accountBalance) }
+    const item = { id: Date.now(), symbol, direction, result, entry, exit, notes: notes.trim(), date: now.toLocaleDateString(), dateISO: [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'), profitLoss: profitLoss === '' ? null : result === 'Loss' ? -Math.abs(Number(profitLoss)) : result === 'Win' ? Math.abs(Number(profitLoss)) : Number(profitLoss), accountBalance: accountBalance === '' ? null : Number(accountBalance) }
     setTrades(current => [item, ...current])
     setNotes(''); setEntry(''); setExit(''); setProfitLoss(''); setAccountBalance('')
   }
@@ -331,11 +331,13 @@ function App() {
             {assistantMessages.length === 0 && <div className="assistant-empty"><Bot size={25} /><b>What would you like to learn or analyse?</b><span>Try: “Explain how to identify a false breakout on XAU/USD.”</span></div>}
             {assistantMessages.map((item, index) => {
               const decision = item.role === 'assistant' ? item.text.match(/TRADE DECISION:\s*(BUY|SELL|WAIT|NO TRADE)/i) : null;
-              return <article key={index} className={'assistant-message ' + item.role}>
-                <b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b>
+              return <div key={index} className={'assistant-message-row ' + item.role}>
+                <article className={'assistant-message ' + item.role}>
+                  <b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b>
+                  <p>{item.text}</p>
+                </article>
                 {decision && <div className={'assistant-decision decision-' + decision[1].toLowerCase().replace(' ', '-')}>TRADE DECISION · {decision[1].toUpperCase()}</div>}
-                <p>{item.text}</p>
-              </article>;
+              </div>;
             })}
             {assistantLoading && <div className="assistant-thinking">YUJAY AI is thinking…</div>}
           </div>
