@@ -17,8 +17,8 @@ const navigation = [
 ]
 
 const instruments = ['XAU/USD', 'XAG/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'US30', 'US500', 'US100', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA']
-const WATCHLIST_SYMBOLS = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT'];
-const MARKET_NAMES = { 'EUR/USD':'Euro / US Dollar', 'GBP/USD':'British Pound / US Dollar', 'USD/JPY':'US Dollar / Japanese Yen', 'AUD/USD':'Australian Dollar / US Dollar', 'USD/CHF':'US Dollar / Swiss Franc', 'USD/CAD':'US Dollar / Canadian Dollar', 'NZD/USD':'New Zealand Dollar / US Dollar', 'EUR/GBP':'Euro / British Pound', 'EUR/JPY':'Euro / Japanese Yen', 'GBP/JPY':'British Pound / Japanese Yen', 'XAU/USD':'Gold / US Dollar', 'XAG/USD':'Silver / US Dollar', 'BTC/USDT':'Bitcoin / USDT', 'ETH/USDT':'Ethereum / USDT', 'SOL/USDT':'Solana / USDT' };
+const WATCHLIST_SYMBOLS = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'US500', 'US100', 'US30', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA'];
+const MARKET_NAMES = { 'EUR/USD':'Euro / US Dollar', 'GBP/USD':'British Pound / US Dollar', 'USD/JPY':'US Dollar / Japanese Yen', 'AUD/USD':'Australian Dollar / US Dollar', 'USD/CHF':'US Dollar / Swiss Franc', 'USD/CAD':'US Dollar / Canadian Dollar', 'NZD/USD':'New Zealand Dollar / US Dollar', 'EUR/GBP':'Euro / British Pound', 'EUR/JPY':'Euro / Japanese Yen', 'GBP/JPY':'British Pound / Japanese Yen', 'XAU/USD':'Gold / US Dollar', 'XAG/USD':'Silver / US Dollar', 'BTC/USDT':'Bitcoin / USDT', 'ETH/USDT':'Ethereum / USDT', 'SOL/USDT':'Solana / USDT', 'US500':'S&P 500 Index', 'US100':'Nasdaq 100 Index', 'US30':'Dow Jones Index', 'UK100':'FTSE 100 Index', 'GER40':'DAX 40 Index', 'AAPL':'Apple', 'MSFT':'Microsoft', 'NVDA':'NVIDIA', 'AMZN':'Amazon', 'TSLA':'Tesla' };
 
 function readTrades() {
   try {
@@ -75,7 +75,7 @@ function MarketTable() {
         <span className="live-price">{m.status !== 'unavailable' ? formatPrice(m.price) : 'Unavailable'}</span>
         <span className={m.changePct == null ? 'market-change muted' : m.changePct >= 0 ? 'positive market-change' : 'negative market-change'}>{m.changePct == null ? (m.status === 'closed' ? 'Closed' : m.status === 'stale' ? 'Stale' : '—') : (m.changePct > 0 ? '+' : '') + m.changePct.toFixed(2) + '%'}</span>
       </div>)}
-      {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market candles…</p>}
+      {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market quotes…</p>}
       {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
     </div>
     <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote live quotes · Refreshes every 5 seconds</p>
