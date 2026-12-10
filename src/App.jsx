@@ -16,13 +16,9 @@ const navigation = [
   { id: 'academy', label: 'Academy', icon: GraduationCap },
 ]
 
-const instruments = ['XAU/USD', 'XAG/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'EUR/JPY', 'GBP/JPY', 'BTC/USD', 'ETH/USD', 'SOL/USD', 'US30', 'US500', 'US100', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA']
-const demoMarkets = [
-  { symbol: 'XAU/USD', name: 'Gold / US Dollar', price: 'DEMO DATA', change: '+0.42%', positive: true },
-  { symbol: 'EUR/USD', name: 'Euro / US Dollar', price: 'DEMO DATA', change: '+0.18%', positive: true },
-  { symbol: 'GBP/USD', name: 'British Pound / US Dollar', price: 'DEMO DATA', change: '-0.11%', positive: false },
-  { symbol: 'USD/JPY', name: 'US Dollar / Japanese Yen', price: 'DEMO DATA', change: '+0.07%', positive: true },
-]
+const instruments = ['XAU/USD', 'XAG/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'US30', 'US500', 'US100', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA']
+const WATCHLIST_SYMBOLS = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT'];
+const MARKET_NAMES = { 'EUR/USD':'Euro / US Dollar', 'GBP/USD':'British Pound / US Dollar', 'USD/JPY':'US Dollar / Japanese Yen', 'AUD/USD':'Australian Dollar / US Dollar', 'USD/CHF':'US Dollar / Swiss Franc', 'USD/CAD':'US Dollar / Canadian Dollar', 'NZD/USD':'New Zealand Dollar / US Dollar', 'EUR/GBP':'Euro / British Pound', 'EUR/JPY':'Euro / Japanese Yen', 'GBP/JPY':'British Pound / Japanese Yen', 'XAU/USD':'Gold / US Dollar', 'XAG/USD':'Silver / US Dollar', 'BTC/USDT':'Bitcoin / USDT', 'ETH/USDT':'Ethereum / USDT', 'SOL/USDT':'Solana / USDT' };
 
 function readTrades() {
   try {
@@ -45,9 +41,45 @@ function SectionTitle({ eyebrow, title, children }) {
 }
 
 function MarketTable() {
-  return <div className="market-list">{demoMarkets.map(m => <div className="market-row" key={m.symbol}>
-    <div><b>{m.symbol}</b><small>{m.name}</small></div><span className="demo-price">{m.price}</span><span className={m.positive ? 'positive' : 'negative'}>{m.change}</span>
-  </div>)}</div>
+  const [markets, setMarkets] = useState([]);
+  const [updatedAt, setUpdatedAt] = useState(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    const refresh = async () => {
+      try {
+        const response = await fetch('/api/market/watchlist?symbols=' + encodeURIComponent(WATCHLIST_SYMBOLS.join(',')));
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Market watchlist unavailable');
+        if (active) {
+          setMarkets(payload.markets || []);
+          setUpdatedAt(payload.refreshedAt || new Date().toISOString());
+          setLoading(false);
+        }
+      } catch {
+        if (active) setLoading(false);
+      }
+    };
+    refresh();
+    const timer = setInterval(refresh, 60000);
+    return () => { active = false; clearInterval(timer); };
+  }, []);
+  const formatPrice = value => {
+    if (!Number.isFinite(value)) return '—';
+    return value.toLocaleString(undefined, { maximumFractionDigits: value >= 1000 ? 2 : value >= 10 ? 4 : 6 });
+  };
+  return <>
+    <div className="market-list">
+      {markets.map(m => <div className="market-row live-market-row" key={m.symbol}>
+        <div><b>{m.symbol}</b><small>{MARKET_NAMES[m.symbol] || 'Market'}</small></div>
+        <span className="live-price">{m.status === 'available' ? formatPrice(m.price) : 'Unavailable'}</span>
+        <span className={m.changePct == null ? 'market-change muted' : m.changePct >= 0 ? 'positive market-change' : 'negative market-change'}>{m.changePct == null ? '—' : (m.changePct > 0 ? '+' : '') + m.changePct.toFixed(2) + '%'}</span>
+      </div>)}
+      {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market candles…</p>}
+      {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
+    </div>
+    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote 1-minute candles · Auto-refresh every 60 seconds</p>
+  </>;
 }
 
 function Overview({ onNavigate, trades }) {
@@ -228,7 +260,7 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="top-status"><span className="status-dot"></span> PAPER / DEMO</div></header>
+      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="top-status live-status"><span className="status-dot"></span> LIVE MARKET FEED</div></header>
       <div className="page-content">
         {active === 'overview' && <Overview onNavigate={navigate} trades={trades} />}
         {active === 'risk' && <RiskCalculator />}
