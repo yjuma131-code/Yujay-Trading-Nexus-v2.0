@@ -81,7 +81,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
     setCandleInfo(null);
     const providerSymbol = BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '');
     const params = new URLSearchParams({ interval: '1h', limit: '100' });
-    fetch('https://biquote.io/api/' + encodeURIComponent(providerSymbol) + '/ohlc?' + params.toString(), { signal: controller.signal })
+    fetch('https://biquote.io/api/' + encodeURIComponent(providerSymbol) + '/ohlc?' + params.toString(), { signal: controller.signal, headers: { Accept: 'application/json' } })
       .then(async response => {
         const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error || 'Market data unavailable');
@@ -89,7 +89,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
       })
       .then(payload => {
         const bars = Array.isArray(payload.bars) ? payload.bars : [];
-        setCandleInfo({ count: bars.length, latest: bars.at(-1) || null });
+        setCandleInfo({ count: bars.length, latest: bars[0] || null });
         setDataStatus(bars.length ? 'connected' : 'unavailable');
       })
       .catch(error => {
