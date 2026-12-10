@@ -359,6 +359,16 @@ export default function Academy() {
           <h3>{industryLesson.title}</h3><p className="academy-summary">{industryLesson.summary}</p>
           <div className="academy-reading">{industryLesson.sections.map(([heading,body],index)=><section key={heading}><h4>{index+1}. {heading}</h4><p>{body}</p></section>)}</div>
           <div className="academy-takeaways"><b>Key points to remember</b><ul>{industryLesson.takeaways.map(item=><li key={item}>{item}</li>)}</ul></div>
+          {industryLesson.resources?.length > 0 && <section className="academy-resources">
+            <div className="academy-resources-heading"><div><span className="eyebrow">GO FURTHER</span><h4>Learning resources & references</h4><p>Explore trusted external materials to understand this topic in more depth.</p></div><span className="academy-resource-count">{industryLesson.resources.length} resources</span></div>
+            {industryLesson.resources.map(resource=><div className="academy-resource-card" key={resource.title}>
+              <div className="academy-resource-meta"><span>{resource.type==='video'?'VIDEO':resource.type==='official'?'OFFICIAL REFERENCE':'FURTHER READING'}</span><small>{resource.source}</small></div>
+              <b>{resource.title}</b><p>{resource.note}</p>
+              {resource.videoId && <div className="academy-resource-video"><iframe src={'https://www.youtube-nocookie.com/embed/'+resource.videoId+'?rel=0&playsinline=1'} title={resource.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/><a href={resource.url} target="_blank" rel="noreferrer">If the player does not load, watch on YouTube</a></div>}
+              {!resource.videoId && <a className="academy-resource-link" href={resource.url} target="_blank" rel="noreferrer">Open learning resource ↗</a>}
+            </div>)}
+          </section>}
+
         </article>
       </div>
     </section>
