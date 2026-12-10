@@ -498,3 +498,22 @@ body{background:#0d1117}
 .academy-curriculum .academy-topic-nav{max-height:430px;overflow:auto}
 @media(max-width:760px){.academy-course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.academy-curriculum-heading{flex-direction:column;gap:8px}}
 @media(max-width:420px){.academy-curriculum{padding:12px}.academy-course-grid button{padding:10px;min-height:82px}.academy-course-grid button b{font-size:12px}}
+
+
+/* Academy source library and inline reference videos */
+.academy-resources{display:grid;gap:11px;margin:22px 0;padding-top:17px;border-top:1px solid var(--border,#30343b)}
+.academy-resources-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.academy-resources-heading h4{margin:4px 0;font-size:16px}
+.academy-resources-heading p{margin:0;color:var(--muted,#aeb5c0);font-size:11px;line-height:1.55}
+.academy-resource-count{white-space:nowrap;color:var(--muted,#9ca3af);font-size:10px}
+.academy-resource-card{padding:13px;border:1px solid var(--border,#30343b);border-radius:10px;background:rgba(255,255,255,.018)}
+.academy-resource-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:7px}
+.academy-resource-meta span{font-size:9px;letter-spacing:.07em;color:var(--accent,#9bb0ff);font-weight:700}
+.academy-resource-meta small{font-size:10px;color:var(--muted,#9ca3af)}
+.academy-resource-card>b{display:block;font-size:13px}
+.academy-resource-card>p{margin:6px 0 10px;color:var(--muted,#aeb5c0);font-size:11px;line-height:1.6}
+.academy-resource-link,.academy-resource-video>a{display:inline-block;color:var(--accent,#9bb0ff);font-size:11px;text-decoration:none}
+.academy-resource-link:hover,.academy-resource-video>a:hover{text-decoration:underline}
+.academy-resource-video{display:grid;gap:8px;margin-top:10px}
+.academy-resource-video iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:8px;background:#090b0e}
+@media(max-width:480px){.academy-resource-card{padding:10px}.academy-resources-heading{flex-direction:column;gap:5px}}
