@@ -16,7 +16,7 @@ const navigation = [
   { id: 'academy', label: 'Academy', icon: GraduationCap },
 ]
 
-const instruments = ['XAU/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'BTC/USD', 'US30']
+const instruments = ['XAU/USD', 'XAG/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'EUR/JPY', 'GBP/JPY', 'BTC/USD', 'ETH/USD', 'SOL/USD', 'US30', 'US500', 'US100', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA']
 const demoMarkets = [
   { symbol: 'XAU/USD', name: 'Gold / US Dollar', price: 'DEMO DATA', change: '+0.42%', positive: true },
   { symbol: 'EUR/USD', name: 'Euro / US Dollar', price: 'DEMO DATA', change: '+0.18%', positive: true },
@@ -225,7 +225,7 @@ function App() {
         {active === 'markets' && <MarketWorkspace />}
         {active === 'assistant' && <section className="panel assistant-panel">
           <span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2>
-          <p className="muted">Ask trading questions, explore strategies and learn risk management. The assistant does not receive live market prices or chart candles yet.</p>
+          <p className="muted">Ask trading questions, explore strategies and request current-market analysis. YUJAY retrieves indicative BiQuote hourly candles separately from the TradingView chart.</p>
           <label className="assistant-instrument">Selected instrument
             <select value={assistantInstrument} onChange={e => setAssistantInstrument(e.target.value)}>{instruments.map(x => <option key={x}>{x}</option>)}</select>
           </label>
@@ -239,7 +239,7 @@ function App() {
             <label className="assistant-label">Your question<textarea rows="3" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} maxLength={4000} placeholder="Ask about trading, technical analysis or risk management…" /></label>
             <button className="primary-button" type="submit" disabled={!assistantQuestion.trim() || assistantLoading}>{assistantLoading ? 'Sending…' : 'Send to AI'} <ChevronRight size={16} /></button>
           </form>
-          <p className="disclaimer"><ShieldCheck size={16} /> Educational use only. No live data is connected. Trading involves risk.</p>
+          <p className="disclaimer"><ShieldCheck size={16} /> Educational use only. Market data is indicative and may differ from your broker. Verify prices before trading. Trading involves risk.</p>
         </section>}
         {active === 'academy' && <section className="panel"><span className="eyebrow">LEARN & IMPROVE</span><h2>Trading academy</h2><p className="muted">A learning area for building consistent trading habits.</p><div className="lesson-list"><article><b>01 · Risk management</b><p>Understand percentage risk, stop-loss distance and position sizing before entering a trade.</p></article><article><b>02 · Market structure</b><p>Learn to identify trends, ranges, support and resistance, and invalidation levels.</p></article><article><b>03 · Trading plan</b><p>Define your setup, entry conditions, invalidation level and exit plan in advance.</p></article><article><b>04 · Journal and review</b><p>Record decisions and review a meaningful sample of trades instead of judging one result.</p></article></div></section>}
         <footer className="page-footer">YUJAY Trading Nexus 2.0 <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
