@@ -101,3 +101,6 @@
 
 
 .google-auth-button{width:100%;min-height:46px;display:flex;align-items:center;justify-content:center;gap:10px;border:1px solid var(--border,#d8dee8);border-radius:10px;background:var(--surface,#fff);color:#202124;font:inherit;font-weight:600;cursor:pointer;margin-top:18px}.google-auth-button:disabled{opacity:.6;cursor:wait}.google-mark{width:16px;height:16px;flex:0 0 16px;display:block}.auth-divider{display:flex;align-items:center;gap:12px;margin:17px 0;color:var(--muted,#8992a3);font-size:10px;letter-spacing:.12em}.auth-divider:before,.auth-divider:after{content:'';height:1px;flex:1;background:var(--border,#d8dee8)}
+
+/* Make each watchlist quote an accessible shortcut to its chart. */
+.clickable-market-row{cursor:pointer;transition:background .15s ease,box-shadow .15s ease;border-radius:7px;outline:none}.clickable-market-row:hover,.clickable-market-row:focus-visible{background:#132638;box-shadow:inset 3px 0 #29c6a4}.clickable-market-row:active{background:#173344}
