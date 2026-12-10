@@ -1,71 +1,83 @@
 # YUJAY Trading Nexus 2.0
 
-A responsive web workspace for disciplined manual trading, with Forex and Gold as the initial focus and room to expand to indices and crypto.
+YUJAY Trading Nexus is a public-facing, responsive trading education and journaling workspace. It supports manual analysis and does not place live trades.
 
-## Current MVP
-- Responsive dashboard and navigation.
-- Risk calculator: planned monetary risk, simplified position-size arithmetic and R-multiple target.
-- Trading journal with browser-local persistence.
-- Manual market-analysis worksheet.
-- Demo-labelled market watch layout.
-- AI assistant placeholder, intentionally inactive until a secure provider integration exists.
-- Starter trading academy content.
+## Current features
+
+- Email/password and Google sign-in through Supabase Auth.
+- Per-user trading journal stored in Supabase with row-level security.
+- Trading risk calculator with an explicit warning that its simplified size is not a broker-ready lot calculation.
+- Market watchlist using BiQuote quotes, live SignalR tick streaming, and a 30-second REST fallback.
+- TradingView Advanced Chart embeds for the visible charting experience.
+- YUJAY AI assistant through a server-side Gemini integration. It requires a signed-in Supabase user and applies a per-account request limit.
+- Trading education content and a manual analysis worksheet.
+
+## Market-data limitations
+
+BiQuote quotes and candles are indicative third-party data. They may be delayed, stale, incomplete or unavailable, and they can differ from a user's broker. They are not guaranteed executable prices, exchange-licensed benchmarks, or a substitute for broker quotes. Unsupported or unquoted instruments are shown as unavailable; the app must not invent prices. TradingView supplies its own embedded chart data independently.
+
+BiQuote documentation: https://biquote.io/docs/  
+BiQuote terms: https://api.biquote.io/terms.html
 
 ## Run locally
+
+Requirements: Node.js 20 or newer.
+
 ```bash
 npm install
+cp .env.example .env
 npm run dev
 ```
-Vite serves the app on the local development URL and exposes it to the Codespace network.
 
-## Important calculation limitation
-The risk calculator currently calculates:
-- Planned risk amount = account balance × risk percentage ÷ 100.
-- Simplified size = planned risk amount ÷ stop distance.
-- Target amount = planned risk amount × R multiple.
+Open the local development server on port 3000. Keep `.env` private and never commit API keys.
 
-The simplified size is **not a broker-ready Forex lot size**. Correct lot sizing requires instrument contract specifications, tick/pip value, quote currency and account currency. Broker-specific calculation must be added and validated before live trading use.
+## Environment variables
 
-## Data and security
-- Market values are placeholders, not live prices.
-- The journal is stored in the current browser's local storage; it is not synced across devices or accounts.
-- AI responses are disabled until a server-side provider integration is configured.
-- Never put API keys, passwords or provider secrets in frontend code or commit them to this repository.
-- Paper trading and manual confirmation must precede any live execution integration.
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `GEMINI_API_KEY` | For AI | Private Google AI Studio key; server-side only |
+| `GEMINI_MODEL` | No | Gemini model name; defaults in `server.js` |
+| `SUPABASE_URL` | No | Supabase project URL; current project fallback is configured |
+| `SUPABASE_PUBLISHABLE_KEY` | No | Supabase publishable key; client-safe, never use service-role key |
+| `PORT` | No | Server port; hosting platform normally supplies it |
+| `NODE_ENV` | Production | Set to `production` so Express serves the built `dist` directory |
 
-## Roadmap
-1. Foundation and responsive workspace — in progress.
-2. Persistent user accounts, database and permissions.
-3. Complete calculators and verified broker/instrument specifications.
-4. Market data provider, charts, watchlists and economic calendar.
-5. Secure AI analysis service with transparent source and risk controls.
-6. Paper-trading ledger and simulated execution.
-7. Broker connector architecture and demo-account testing.
-8. Security, accessibility, automated tests, deployment and legal review.
+## Deploy as a full-stack web service
 
-Features must be tested before being described as production-ready.
+The Express server serves the Vite build and the protected AI API, so deploy it as a Node web service (not a static-only site).
 
+Suggested Render settings:
 
-## Multi-asset market workspace (foundation)
-- Market categories: Forex, Crypto, Gold, Indices and Stocks.
-- Chart renderer: TradingView Lightweight Charts, Apache 2.0 licensed. It is a renderer only and does not provide prices.
-- OHLC normalization utility and provider-policy registry are in `src/marketData.js`.
-- The market workspace intentionally shows an unconnected-feed state. It does not invent prices or display unlicensed demo quotes.
-- A provider must be approved for the intended public/commercial display and redistribution before its API key or feed is enabled. Free personal-use API plans are not assumed to grant public redistribution rights.
-- Provider credentials must be stored server-side; never put secret keys in Vite client variables or commit them.
+- Repository: `yjuma131-code/Yujay-Trading-Nexus-v2.0`
+- Branch: `assistant-foundation`
+- Runtime: Node
+- Build command: `npm install && npm run build`
+- Start command: `npm start`
+- Environment: `NODE_ENV=production`, `GEMINI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`
 
-## Data-source policy
-Potential providers must be checked individually for market coverage, quota, latency, attribution, commercial use, redistribution, caching and display rules. A free API key alone is not proof of permission to serve market data to registered users.
+After the hosting provider creates the public HTTPS URL:
 
+1. Set the Supabase Auth Site URL to the deployed app URL.
+2. Add the deployed app URL to Supabase Auth's allowed redirect URLs.
+3. In Google Cloud OAuth settings, keep the Supabase callback URL shown by Supabase as an authorised redirect URI. Add the deployed app domain as an authorised JavaScript origin if the Google configuration requests it.
+4. Confirm the Google provider is enabled in Supabase and email confirmation/reset links point back to the deployed app.
+5. Check `/api/health`, then perform the grouped sign-in, journal, AI, market-stream and mobile-layout tests.
 
-## Secure Gemini AI assistant (development)
+Do not publish until environment secrets are entered in the hosting dashboard. Never place the Gemini key or a Supabase service-role key in frontend code or a public repository.
 
-The AI assistant uses a server-side endpoint. The Gemini API key must never be placed in frontend source code or committed to Git.
+## Security and production caveats
 
-1. Install dependencies with `npm install`.
-2. Create a private `.env` file in the repository root (copy `.env.example`).
-3. Set `GEMINI_API_KEY` to the key from Google AI Studio. Keep this file private; `.gitignore` excludes it.
-4. Start the combined Vite + Express development server with `npm run dev`.
-5. Open the forwarded port 3000 in Codespaces. The server exposes `/api/health` and `/api/chat`.
+- Supabase RLS is enabled and forced on `public.journal_entries`; user policies restrict access to rows owned by `auth.uid()`.
+- The AI endpoint validates the Supabase access token and limits each account to 8 requests per minute.
+- The current AI rate limiter is in-memory. It is suitable as a basic single-instance safeguard, not a durable distributed abuse-control system. Add a shared rate-limit store and monitoring before scaling to multiple instances.
+- Supabase's leaked-password protection is currently disabled on this project. Enable it in Supabase Auth settings if the current plan permits; otherwise this remains an outstanding security limitation.
+- TradingView and BiQuote services are external dependencies and can be unavailable independently of this application.
+- This application is educational. It does not provide personalised investment advice, guaranteed trading signals, or live trade execution.
 
-The default model is `gemini-3.5-flash-lite`; it can be changed with `GEMINI_MODEL` after checking model availability and quotas in Google AI Studio. The current assistant is educational only and does not have live chart candles or a market-price feed. The in-memory request limiter is a development safeguard, not sufficient protection for a public multi-user production service. Add durable authentication, persistent rate limiting, monitoring, and abuse controls before public launch.
+## Build
+
+```bash
+npm run build
+```
+
+A GitHub Actions workflow runs this build on pushes and pull requests to `assistant-foundation`.
