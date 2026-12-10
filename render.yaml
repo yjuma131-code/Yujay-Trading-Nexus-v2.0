@@ -14,7 +14,7 @@ services:
       - key: SUPABASE_URL
         value: https://xcnidscyznnajbzuasye.supabase.co
       - key: SUPABASE_PUBLISHABLE_KEY
-        sync: false
+        value: sb_publishable_-q5l1v-w-Hs83yKO4tBIrg_5D0mFZdH
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
