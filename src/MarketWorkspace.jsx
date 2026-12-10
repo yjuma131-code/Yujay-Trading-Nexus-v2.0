@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { MARKET_GROUPS, getMarketSymbols } from './marketData.js';
 import MarketChart from './MarketChart.jsx';
 
-const BIQUOTE_SYMBOLS = { 'BTC/USDT':'BTCUSD', 'ETH/USDT':'ETHUSD', 'SOL/USDT':'SOLUSD' };\nconst candleCache = new Map();\nconst CANDLE_CACHE_TTL = 30_000;
+const BIQUOTE_SYMBOLS = { 'BTC/USDT':'BTCUSD', 'ETH/USDT':'ETHUSD', 'SOL/USDT':'SOLUSD' };
+const candleCache = new Map();
+const CANDLE_CACHE_TTL = 30_000;
 
 const TRADINGVIEW_SYMBOLS = {
   Forex: {
