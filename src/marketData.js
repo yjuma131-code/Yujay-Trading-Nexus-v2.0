@@ -1,9 +1,9 @@
 // Market coverage and provider policy for YUJAY Trading Nexus.
 // BiQuote is used as an indicative analysis input; it is not an execution-price guarantee.
 export const MARKET_GROUPS = {
-  Forex: ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD'],
+  Forex: ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD'],
   Crypto: ['BTC/USDT', 'ETH/USDT', 'SOL/USDT'],
-  Gold: ['XAU/USD'],
+  Metals: ['XAU/USD', 'XAG/USD'],
   Indices: ['US500', 'US100', 'US30', 'UK100', 'GER40'],
   Stocks: ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA'],
 };
