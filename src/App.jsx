@@ -171,6 +171,7 @@ function App() {
   const [trades, setTrades] = useState(readTrades)
   const [assistantQuestion, setAssistantQuestion] = useState('')
   const [assistantInstrument, setAssistantInstrument] = useState('XAU/USD')
+  const [assistantInterval, setAssistantInterval] = useState('1h')
   const [assistantMessages, setAssistantMessages] = useState([])
   const [assistantLoading, setAssistantLoading] = useState(false)
   const [assistantError, setAssistantError] = useState('')
@@ -195,6 +196,7 @@ function App() {
         body: JSON.stringify({
           message,
           instrument: assistantInstrument,
+          interval: assistantInterval,
           history: previous.map(item => ({ role: item.role === 'assistant' ? 'model' : 'user', text: item.text }))
         })
       })
@@ -226,9 +228,16 @@ function App() {
         {active === 'assistant' && <section className="panel assistant-panel">
           <span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2>
           <p className="muted">Ask trading questions, explore strategies and request current-market analysis. YUJAY retrieves indicative BiQuote hourly candles separately from the TradingView chart.</p>
-          <label className="assistant-instrument">Selected instrument
-            <select value={assistantInstrument} onChange={e => setAssistantInstrument(e.target.value)}>{instruments.map(x => <option key={x}>{x}</option>)}</select>
-          </label>
+          <div className="assistant-controls">
+            <label className="assistant-instrument">Selected instrument
+              <select value={assistantInstrument} onChange={e => { setAssistantInstrument(e.target.value); setAssistantMessages([]); }}>{instruments.map(x => <option key={x}>{x}</option>)}</select>
+            </label>
+            <label className="assistant-instrument">Timeframe
+              <select value={assistantInterval} onChange={e => { setAssistantInterval(e.target.value); setAssistantMessages([]); }}>
+                <option value="1m">1 minute</option><option value="5m">5 minutes</option><option value="15m">15 minutes</option><option value="30m">30 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option><option value="1d">1 day</option>
+              </select>
+            </label>
+          </div>
           <div className="assistant-conversation" aria-live="polite">
             {assistantMessages.length === 0 && <div className="assistant-empty"><Bot size={25} /><b>What would you like to learn or analyse?</b><span>Try: “Explain how to identify a false breakout on XAU/USD.”</span></div>}
             {assistantMessages.map((item, index) => <article key={index} className={'assistant-message ' + item.role}><b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b><p>{item.text}</p></article>)}
