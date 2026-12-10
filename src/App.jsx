@@ -87,9 +87,13 @@ function MarketTable({ onSelectMarket }) {
       if (!symbol) return;
       const mapped = mapTick(symbol, tick);
       setMarkets(current => {
-        const next = current.some(item => item.symbol === symbol)
-          ? current.map(item => item.symbol === symbol ? mapped : item)
-          : [...current, mapped];
+        const previous = current.find(item => item.symbol === symbol);
+        const quote = mapped.changePct == null && mapped.status === 'live' && previous?.changePct != null
+          ? { ...mapped, changePct: previous.changePct }
+          : mapped;
+        const next = previous
+          ? current.map(item => item.symbol === symbol ? quote : item)
+          : [...current, quote];
         return WATCHLIST_SYMBOLS.map(name => next.find(item => item.symbol === name) || { symbol: name, status: 'unavailable' });
       });
       setUpdatedAt(new Date().toISOString());
