@@ -179,7 +179,149 @@ function AcademyVisualGuide({ guide }) {
   return <section className="academy-visual-guide"><div className="academy-visual-heading"><BookOpen size={17}/><div><b>Visual learning guide</b><span>Learn with diagrams</span></div></div><h4>{guide.title}</h4><p>{guide.description}</p><div className="academy-visual-art">{art}</div><small>Educational illustration · Not live market data</small></section>
 }
 
+
+const industryCourses = [
+  { id: 'foundations', title: 'Markets & Money', label: 'Start here', description: 'Understand what a market is, where prices and money come from, and who participates.',
+    lessons: [
+      { id: 'market-ecosystem', title: 'The market ecosystem: who does what?', summary: 'A market is a network of participants and venues, not one person secretly controlling every price.', sections: [
+        ['What is a market?', 'A market is a system where buyers and sellers exchange assets or contracts. A quoted price is the level at which participants are currently willing to trade, not a promise that unlimited buying or selling is available there.'],
+        ['Who participates?', 'Participants include central banks, commercial banks, investment funds, pension funds, companies, governments, market makers, brokers, exchanges, liquidity providers, professional traders and individuals. Their goals differ: payments, hedging, investing, market making or speculation.'],
+        ['Who controls the market?', 'There is no single controller of the global forex or crypto market. Prices emerge from orders, quotes, liquidity and information across many venues. Large institutions can influence prices through the size of their activity, but influence is not the same as total control. Exchanges set and enforce venue rules; regulators supervise firms within their legal jurisdiction.'],
+        ['Why does price move?', 'When aggressive buying consumes available sell orders, the traded price may rise; when aggressive selling consumes available buy orders, it may fall. News and expectations can change the prices participants are willing to quote. Thin liquidity can make moves larger.']
+      ], takeaways: ['Markets are networks, not a single trading room.', 'Large participants can influence prices without controlling every market.', 'Price, liquidity and execution can differ across venues.'] },
+      { id: 'money-flow', title: 'Where does trading money come from?', summary: 'Distinguish market profit and loss, ownership, leverage, fees and transfers of money.', sections: [
+        ['When you buy an asset', 'In a spot purchase, a buyer pays a seller and receives the asset or a claim to it. In shares, the buyer obtains ownership rights defined by the share class. In spot crypto, the buyer receives the token in a wallet or custody account.'],
+        ['When you trade a derivative', 'A CFD, future or other derivative is a contract whose value references an underlying market. You may not own the underlying currency, share or coin. Depending on the contract, gains and losses are settled between counterparties under its terms.'],
+        ['Who pays a trader’s profit?', 'It depends on the product. In exchange-traded markets, a profitable position is generally offset by losses or changed valuations elsewhere in the market, with clearing and settlement rules. In an OTC derivative such as a CFD, the contractual counterparty owes or receives the net amount under the agreement. A broker may hedge exposure externally, internalise some flow, or use a combination.'],
+        ['Costs and leverage', 'Spread, commission, financing, borrow fees, network fees and slippage can reduce results. Leverage lets a trader control a larger notional exposure with less margin, but magnifies losses and can cause liquidation or a negative balance depending on protections and product terms.']
+      ], takeaways: ['A trading profit is not newly created free money.', 'Know whether you own an asset or hold a contract.', 'Understand who your counterparty is and how the product settles.'] },
+      { id: 'orders-and-prices', title: 'Quotes, orders, liquidity and execution', summary: 'Learn bid, ask, spread, order books, market orders and why fills can differ from chart prices.', sections: [
+        ['Bid and ask', 'The bid is the highest displayed buying price and the ask is the lowest displayed selling price at a venue or provider. The difference is the spread. Quotes can vary between providers and update quickly.'],
+        ['Order book and liquidity', 'An order book displays available limit orders at different prices on a particular venue. Liquidity describes the ability to trade without moving price substantially. OTC forex does not have one single global consolidated order book.'],
+        ['Order types', 'A market order seeks execution promptly at available prices; it does not guarantee a specific price. A limit order sets a maximum buying price or minimum selling price but may not fill. Stop orders trigger under specified conditions and can fill at a worse price during fast markets.'],
+        ['Slippage and gaps', 'Slippage is the difference between expected and actual execution. It can be positive or negative. News, market openings, low liquidity, outages and volatility can widen spreads or create gaps.']
+      ], takeaways: ['A chart price is not a guaranteed execution price.', 'Learn the order types supported by your platform.', 'Test order behaviour on demo and read execution terms.'] }
+    ]
+  },
+  { id: 'forex', title: 'Forex Market', label: 'Currencies', description: 'Learn currency pairs, banks, central banks, sessions, swaps and how retail forex access works.',
+    lessons: [
+      { id: 'forex-market', title: 'How the foreign-exchange market works', summary: 'Understand currency pairs, base and quote currencies, spot FX and the decentralised market structure.', sections: [
+        ['What is forex?', 'Foreign exchange (forex or FX) is the exchange of one currency for another. It supports international trade, travel, investment and risk management. It is a global over-the-counter market made up of many dealing relationships and venues rather than one central exchange.'],
+        ['Currency pairs', 'In EUR/USD, EUR is the base currency and USD is the quote currency. A price of 1.0800 means one euro is quoted at 1.08 US dollars. If the pair rises, the euro has strengthened relative to the dollar at that quote.'],
+        ['Major, minor and exotic pairs', 'Major pairs involve heavily traded currencies and usually include USD. Crosses omit USD, such as EUR/GBP. Exotic pairs combine a major currency with a less frequently traded one and may have wider spreads or lower liquidity. Definitions can vary between providers.'],
+        ['Spot, forwards, futures and CFDs', 'Spot FX involves exchanging currencies for settlement, commonly on a short standard settlement cycle. Forwards and futures set exchange terms for a future date. Retail platforms often offer rolling spot or CFDs, which are leveraged contracts and may not deliver the currencies themselves.']
+      ], takeaways: ['Forex is decentralised OTC trading, not one global exchange.', 'Read a pair from base to quote currency.', 'Confirm whether your product is spot, rolling FX, a CFD or a future.'] },
+      { id: 'forex-banks', title: 'Banks, central banks and major FX participants', summary: 'Explore the role of central banks, commercial banks, funds, corporations and liquidity providers.', sections: [
+        ['Central banks', 'Central banks set monetary policy, influence short-term interest rates, manage reserves and may intervene in currency markets under their mandates. Their statements and policy expectations can move exchange rates. They do not set every market price.'],
+        ['Commercial and investment banks', 'Banks facilitate currency conversion, payments, hedging and trading for clients, and may quote prices to other institutions. Large dealer banks connect many participants and can provide substantial liquidity, but quotes and depth change with conditions.'],
+        ['Funds and corporations', 'Asset managers and hedge funds trade for investment or hedging. Importers, exporters and multinational companies exchange currencies to pay suppliers, receive revenue or reduce currency risk.'],
+        ['Retail traders and liquidity providers', 'Retail traders access products through providers such as brokers. A broker may source prices from liquidity providers, banks or other venues, internalise orders, or combine methods. The exact model must be checked in its execution policy.']
+      ], takeaways: ['Central banks influence monetary conditions, not every tick.', 'Institutional FX serves real payment and hedging needs as well as speculation.', 'Ask your provider how it sources prices and handles orders.'] },
+      { id: 'forex-practical', title: 'Pips, lots, sessions, swaps and leverage', summary: 'Understand the practical mechanics and costs of a retail forex trade.', sections: [
+        ['Pips and position size', 'A pip is a conventional unit of price movement; its decimal place depends on the pair and quote convention. A lot is a standardised trade-size unit, but contract sizes can differ by provider. Calculate pip value using the pair, account currency and contract specification.'],
+        ['Trading sessions', 'FX activity is often described by Asian, European and North American sessions. Activity overlaps at certain times, but the market is not equally liquid at every hour, and daylight-saving changes affect local session times.'],
+        ['Swap and rollover', 'A position held overnight may incur or receive financing/rollover adjustments. These reflect interest-rate differentials, provider markups and product terms. Triple-day adjustments can apply on a provider’s schedule.'],
+        ['Leverage and margin', 'Margin is collateral required to open or maintain a leveraged position. If equity falls below the provider’s margin threshold, positions may be reduced or closed. Maximum leverage, margin close-out and negative-balance rules vary by jurisdiction and product.']
+      ], takeaways: ['Calculate risk in account currency before entering.', 'Check the contract size and swap schedule.', 'High leverage can rapidly magnify losses.'] }
+    ]
+  },
+  { id: 'crypto', title: 'Cryptocurrency', label: 'Digital assets', description: 'Understand blockchains, coins, tokens, exchanges, wallets, stablecoins and crypto-specific risks.',
+    lessons: [
+      { id: 'crypto-basics', title: 'What cryptocurrency is and how it works', summary: 'Learn blockchains, transactions, nodes, consensus and the difference between coins and tokens.', sections: [
+        ['Blockchain basics', 'A blockchain is a shared ledger maintained by a network of computers. Transactions are grouped and ordered into blocks or another data structure according to the protocol. Public networks allow participants to independently verify activity.'],
+        ['Nodes and consensus', 'Nodes store, relay or validate network data. Consensus mechanisms help participants agree on the ledger state. Proof of Work and Proof of Stake are different approaches, each with trade-offs in security, participation and resource use.'],
+        ['Coins and tokens', 'A coin is generally native to its own blockchain, while a token is issued using an existing network’s standards. Tokens may represent utility, governance, claims or other functions; their rights depend on the project and applicable law.'],
+        ['Why prices change', 'Crypto prices respond to supply and demand, adoption, liquidity, regulation, technology, security events, leverage and sentiment. Trading is fragmented across exchanges, so prices and liquidity can differ between venues.']
+      ], takeaways: ['A token is not automatically an ownership share.', 'Verify the network and token contract before transferring.', 'Crypto markets can be volatile and fragmented.'] },
+      { id: 'crypto-exchanges-wallets', title: 'Exchanges, wallets and stablecoins', summary: 'Compare custodial exchanges, self-custody wallets, on-chain transfers and stablecoin risks.', sections: [
+        ['Centralised exchanges', 'A centralised exchange operates an account-based platform and may custody customer assets, match orders and provide other services. Users face platform, custody, solvency, operational and regulatory risks.'],
+        ['Decentralised exchanges', 'A decentralised exchange commonly uses smart contracts or liquidity pools to facilitate swaps on-chain. Users interact with wallets and bear risks such as smart-contract bugs, malicious tokens, front-running, slippage and network fees.'],
+        ['Wallets and private keys', 'A wallet manages keys that authorise transactions; it does not literally store coins inside the phone. A seed phrase or private key can control assets. Anyone who obtains it may be able to transfer funds. Never share it or enter it into untrusted sites.'],
+        ['Stablecoins', 'Stablecoins aim to track a reference value such as one US dollar. Stability depends on reserves, redemption rights, collateral, governance, market liquidity and issuer or protocol risk. A peg can fail.']
+      ], takeaways: ['Custody means trusting a platform; self-custody means protecting your keys.', 'Test a small transfer and verify the network and address.', 'Stablecoins are not risk-free bank deposits.'] },
+      { id: 'crypto-trading-risk', title: 'Crypto trading, fees and security', summary: 'Understand spot versus perpetual futures, funding, custody and common fraud patterns.', sections: [
+        ['Spot versus derivatives', 'Spot trading exchanges cash or stablecoins for a token. Perpetual futures and other derivatives provide price exposure without necessarily owning the coin. Derivatives may use leverage and liquidation mechanisms.'],
+        ['Funding and liquidation', 'Perpetual contracts often use periodic funding payments to help keep contract prices near the underlying reference. Funding can be paid by longs or shorts. If margin becomes insufficient, liquidation can close a position at a loss.'],
+        ['Network and trading fees', 'Costs may include exchange trading fees, withdrawal fees, blockchain gas, spread and slippage. Congestion can increase transaction costs or delay confirmation.'],
+        ['Security and scams', 'Common threats include phishing, fake support agents, impersonation, malicious approvals, rug pulls, pump-and-dump schemes and promises of guaranteed returns. Use unique passwords, multi-factor authentication and careful address verification.']
+      ], takeaways: ['Leverage and liquidation can cause rapid losses.', 'Never share seed phrases or pay to unlock supposed profits.', 'Verify projects, contracts, exchanges and withdrawal rules independently.'] }
+    ]
+  },
+  { id: 'stocks', title: 'Stock Market', label: 'Shares & indices', description: 'Learn companies, shares, exchanges, indices, dividends, investing and stock derivatives.',
+    lessons: [
+      { id: 'stocks-basics', title: 'How the stock market works', summary: 'Understand shares, public companies, exchanges, IPOs and the secondary market.', sections: [
+        ['What is a share?', 'A share represents a unit of ownership in a company. Shareholder rights vary by share class and local law and may include voting and dividend rights. A share price can rise or fall; ownership does not guarantee a return.'],
+        ['Primary and secondary markets', 'In a primary offering such as an IPO, a company may issue shares to raise capital. In the secondary market, investors trade existing shares with one another; the company does not usually receive the proceeds of each ordinary exchange trade.'],
+        ['Stock exchanges', 'Exchanges such as the NYSE or Nasdaq operate regulated trading venues with listing and market rules. Brokers route customer orders to exchanges or other execution venues depending on the market and order type.'],
+        ['Why share prices move', 'Prices respond to expectations about earnings, cash flows, interest rates, competition, management, economic conditions and investor demand. A good company is not automatically a good investment at every price.']
+      ], takeaways: ['A share is ownership, unlike many leveraged price contracts.', 'Most secondary-market trades are between investors.', 'Valuation and risk matter as well as company quality.'] },
+      { id: 'stocks-indices', title: 'Indices, ETFs, dividends and corporate actions', summary: 'Learn how baskets of shares are measured and how investors gain diversified exposure.', sections: [
+        ['Stock indices', 'An index measures a defined basket of securities using a stated methodology. Weighting may be by market capitalisation, price or another rule. An index is a calculation, not necessarily an asset you can buy directly.'],
+        ['ETFs and funds', 'An exchange-traded fund holds assets or uses a strategy to track an index or objective. Buying an ETF share gives exposure to the fund, not direct ownership of every underlying security in the same way as holding each share individually.'],
+        ['Dividends', 'A company may distribute part of its earnings or reserves to shareholders. Dividends are not guaranteed and share prices can adjust around ex-dividend dates. Total return includes price changes and distributions, less costs and taxes.'],
+        ['Corporate actions', 'Splits, reverse splits, rights issues, mergers and spin-offs can change share counts, entitlements or prices. Understand how your broker handles these events, especially if you hold derivatives.']
+      ], takeaways: ['Know the index methodology and fund holdings.', 'Dividends can change and are not guaranteed.', 'Check corporate-action handling with your broker.'] },
+      { id: 'stocks-trading-investing', title: 'Investing versus trading shares', summary: 'Compare long-term ownership, short-term speculation, research and risk.', sections: [
+        ['Investing', 'Investing generally focuses on long-term ownership, business fundamentals, diversification, valuation and compounding. It still carries market, company, currency and liquidity risks.'],
+        ['Trading', 'Trading generally focuses on shorter-term price movements and defined entry, exit and risk rules. Frequent trading can increase costs, taxes and behavioural mistakes.'],
+        ['Research basics', 'Read company filings, financial statements, revenue and cash-flow trends, debt, competitive position, management disclosures and valuation assumptions. Avoid relying only on social-media tips.'],
+        ['Stock CFDs and leverage', 'A stock CFD gives contractual price exposure rather than share ownership. It may involve leverage, financing costs and counterparty risk. Check voting, dividend adjustment and corporate-action terms.']
+      ], takeaways: ['Decide whether you want ownership or price exposure.', 'Diversification reduces some risks but cannot eliminate losses.', 'Read company information and product terms before investing.'] }
+    ]
+  },
+  { id: 'brokers', title: 'Brokers & Platforms', label: 'Access the markets', description: 'Learn what brokers do, how to assess reliability and how to open and connect an account safely.',
+    lessons: [
+      { id: 'broker-role', title: 'What is a broker and what do they do?', summary: 'Understand the broker’s role, execution models, custody, fees and the difference between a broker and an exchange.', sections: [
+        ['What is a broker?', 'A broker is a firm that provides customers access to financial markets or products. Depending on the product and jurisdiction, it may execute or arrange orders, hold client money or assets, provide a trading platform, offer research and handle statements and support.'],
+        ['Broker versus exchange', 'An exchange operates a trading venue with its own rules and matching system. A broker is the customer-facing intermediary that may route orders to an exchange, another venue, a liquidity provider or an affiliated entity. Some firms operate multiple roles.'],
+        ['Agency, market maker and hybrid models', 'An agency broker routes customer orders externally. A market maker may quote prices and act as counterparty to customer trades. Some firms combine models or hedge some exposure. These labels alone do not prove quality; read the execution policy, conflicts disclosures and client agreement.'],
+        ['How brokers earn revenue', 'Revenue can come from spreads, commissions, financing or swap charges, conversion fees, custody or other disclosed charges. A broker may also earn from other services. Understand the full fee schedule, not just the advertised spread.']
+      ], takeaways: ['Identify the legal entity that holds your account.', 'Know who is your counterparty and where orders go.', 'Read fees, execution and conflicts disclosures.'] },
+      { id: 'broker-check', title: 'How to choose and verify a reliable broker', summary: 'Use a due-diligence checklist rather than advertising, rankings or social-media endorsements.', sections: [
+        ['Verify regulation directly', 'Find the exact legal company name and licence number in the relevant regulator’s official register. Confirm the domain, permitted activities, status, address and whether the firm is authorised to serve customers in your country. A logo on a website is not proof.'],
+        ['Check warnings and clone firms', 'Search the regulator’s warning list and verify contact details using the regulator’s own site. Scammers may copy the name, licence details or website of a legitimate firm. Contact the authorised firm using independently verified details.'],
+        ['Client money and protections', 'Check whether client funds are segregated, what custody arrangements apply, whether compensation or dispute-resolution schemes exist and whether those protections cover your product and country. Protections vary and may not cover market losses.'],
+        ['Compare practical quality', 'Compare total trading costs, spreads during volatile periods, commissions, swaps, withdrawal rules, execution policy, platform stability, customer support, available instruments and clear risk disclosures. Test service with a demo account before depositing.'],
+        ['Red flags', 'Avoid guaranteed profits, pressure to deposit quickly, personal-account transfers, unexplained withdrawal fees, unsolicited account managers, remote-access requests and firms that will not identify their legal entity.']
+      ], takeaways: ['Check the regulator register yourself, not through a broker link.', 'Regulation is important but does not remove trading risk.', 'Never deposit money you cannot afford to lose.'] },
+      { id: 'broker-connect', title: 'How to open and connect a broker account', summary: 'A safe step-by-step process for account setup, verification, platform connection and withdrawals.', sections: [
+        ['Step 1: check eligibility', 'Confirm the broker legally accepts residents of your country, the available account type, product restrictions, minimum deposit and required documents. Do not use false residency or identity information.'],
+        ['Step 2: apply through the verified site', 'Use the regulator-verified domain. Complete the application in your own name, provide accurate identity and address documents, and understand the privacy notice and account agreement. Never share one-time passwords.'],
+        ['Step 3: choose the account and platform', 'Compare demo versus live, base currency, account type, execution mode, leverage limits and platform options. Download apps only from official app stores or the provider’s verified website.'],
+        ['Step 4: connect and test', 'Sign in using the broker’s official server name and account credentials inside the supported platform. Start with demo trading; verify symbols, contract sizes, prices, order types and account currency. Never give login credentials to someone claiming to connect it for you.'],
+        ['Step 5: fund and withdraw carefully', 'Use payment methods in your own name that the broker officially supports. Read deposit and withdrawal fees and test a small withdrawal before committing larger funds. Keep receipts and contact support through verified channels.']
+      ], takeaways: ['Country eligibility must be confirmed before applying.', 'Use official links and never share passwords or OTPs.', 'Test both trading and withdrawals before scaling up.'] }
+    ]
+  },
+  { id: 'prop-firms', title: 'Prop Firms & Funding Challenges', label: 'Funded trading', description: 'Understand evaluation models, simulated accounts, rules, payouts and how to assess a prop firm.',
+    lessons: [
+      { id: 'prop-firm-basics', title: 'What is a prop firm?', summary: 'Understand proprietary trading, retail funding challenges and the difference between real capital and simulated evaluation.', sections: [
+        ['Proprietary trading', 'In traditional proprietary trading, a firm trades its own capital to seek returns and bears the resulting risk. Traders may be employees or contractors under the firm’s structure.'],
+        ['Retail funding challenges', 'Many online prop firms sell an evaluation or challenge. A trader pays a fee and must meet targets while respecting drawdown and other rules. Passing may lead to a simulated funded account or, depending on the firm, a live account or another contractual arrangement.'],
+        ['Where the money comes from', 'Challenge fees, subscription or reset fees, firm capital and other business revenue may support a prop firm’s business model. Payouts depend on the contract and the firm’s policy. Do not assume every displayed funded balance is cash deposited in a live brokerage account for you to control.'],
+        ['How traders are compensated', 'A firm may pay a stated share of eligible profits under its agreement. The agreement defines eligible trades, payout timing, limits, verification, prohibited strategies and circumstances where payment can be withheld. Read it before paying.']
+      ], takeaways: ['A “funded account” may be simulated, not a personal cash account.', 'A challenge fee does not guarantee funding or a payout.', 'Read the legal agreement and payout rules in full.'] },
+      { id: 'prop-rules', title: 'Evaluation rules, drawdown and passing a challenge', summary: 'Learn profit targets, daily loss limits, total drawdown, consistency rules and prohibited practices.', sections: [
+        ['Profit target', 'A profit target is the gain required to pass an evaluation. It should be assessed alongside the maximum permitted loss, time limits, minimum trading days and trading conditions.'],
+        ['Daily and overall drawdown', 'Daily loss limits may use balance, equity, closed trades, open floating loss or a reset-time calculation. Overall drawdown may be static or trailing. A trailing threshold can move as account equity or balance reaches new highs. Read the exact formula and timezone.'],
+        ['Other rules', 'Firms may restrict news trading, weekend holding, copy trading, expert advisors, latency arbitrage, account sharing, position sizing or trading during certain events. Rules can differ between evaluation and funded stages.'],
+        ['A realistic preparation plan', 'Practise the exact rules on demo, calculate risk per trade, define a daily stop, keep a trade journal and avoid increasing size to chase the target. A slower, rule-compliant approach is more useful than trying to pass quickly.']
+      ], takeaways: ['Understand the drawdown calculation, not just the headline percentage.', 'Know all prohibited strategies before trading.', 'Never risk the challenge fee expecting a guaranteed payout.'] },
+      { id: 'prop-firm-due-diligence', title: 'How to assess a prop firm before paying', summary: 'Check company identity, contract, payout evidence, dispute history and rule-change risk.', sections: [
+        ['Verify the business', 'Identify the legal entity, registration jurisdiction, address, ownership and support contacts. Company registration is not the same as financial-services authorisation. Verify any claimed licence directly with the regulator.'],
+        ['Read the contract and payout policy', 'Check whether accounts are simulated or live, what triggers termination, how profits are calculated, payout schedules, identity checks, dispute procedures, governing law and whether rules can change. Save a dated copy of the terms.'],
+        ['Look for independent evidence', 'Search for a pattern of unresolved payout complaints, sudden rule changes, closure history and misleading marketing. Individual reviews can be fake or unrepresentative, so look for verifiable records and repeated patterns rather than one testimonial.'],
+        ['Calculate the true cost', 'Include challenge fees, resets, subscriptions, platform/data charges, conversion costs and the chance of failing. Treat the fee as money you may lose entirely. Do not borrow to buy a challenge.']
+      ], takeaways: ['A challenge provider is not automatically a regulated broker.', 'Testimonials and screenshots are not proof of reliable payouts.', 'Only pay if you understand and can afford the full cost.'] }
+    ]
+  }
+]
+
 export default function Academy() {
+  const [industryCourseId, setIndustryCourseId] = useState('foundations')
+  const [industryLessonId, setIndustryLessonId] = useState('market-ecosystem')
+  const industryCourse = industryCourses.find(item => item.id === industryCourseId) || industryCourses[0]
+  const industryLesson = industryCourse.lessons.find(item => item.id === industryLessonId) || industryCourse.lessons[0]
   const [levelId, setLevelId] = useState('beginner')
   const [lessonId, setLessonId] = useState('candlesticks')
   const level = levels.find(item => item.id === levelId) || levels[0]
@@ -201,6 +343,25 @@ export default function Academy() {
     <span className="eyebrow">YUJAY LEARNING / TRADING EDUCATION</span>
     <h2>Nexus Academy</h2>
     <p className="muted">A structured learning path from market basics to strategy testing, execution and performance review. Learn at your own pace.</p>
+    <section className="academy-curriculum">
+      <div className="academy-curriculum-heading"><div><span className="eyebrow">COMPLETE MARKET EDUCATION</span><h3>Explore the trading industry</h3><p>Choose a course to understand the markets, the institutions behind them and how traders access them.</p></div><span className="academy-course-count">{industryCourses.length} courses · {industryCourses.reduce((sum,item)=>sum+item.lessons.length,0)} lessons</span></div>
+      <div className="academy-course-grid" role="tablist" aria-label="Market education courses">
+        {industryCourses.map(course=><button key={course.id} type="button" role="tab" aria-selected={industryCourseId===course.id} className={industryCourseId===course.id?'active':''} onClick={()=>{setIndustryCourseId(course.id);setIndustryLessonId(course.lessons[0].id)}}><span>{course.label}</span><b>{course.title}</b><small>{course.lessons.length} lessons</small></button>)}
+      </div>
+      <div className="academy-course-description"><div><span className="eyebrow">{industryCourse.title.toUpperCase()}</span><p>{industryCourse.description}</p></div></div>
+      <div className="academy-layout academy-industry-layout">
+        <nav className="academy-topic-nav" aria-label={industryCourse.title + ' lessons'}>
+          <div className="academy-nav-title"><BookOpen size={16}/> Course lessons</div>
+          {industryCourse.lessons.map((item,index)=><button key={item.id} type="button" className={industryLesson.id===item.id?'selected':''} onClick={()=>{setIndustryLessonId(item.id);requestAnimationFrame(()=>document.getElementById('academy-industry-detail')?.scrollIntoView({behavior:'smooth',block:'start'}))}}><span className="academy-topic-number">{String(index+1).padStart(2,'0')}</span><span className="academy-topic-name">{item.title}</span><ChevronRight size={15}/></button>)}
+        </nav>
+        <article className="academy-lesson" id="academy-industry-detail" key={industryLesson.id}>
+          <div className="academy-lesson-top"><span className="eyebrow">MARKET EDUCATION / LESSON {String(industryCourse.lessons.findIndex(item=>item.id===industryLesson.id)+1).padStart(2,'0')}</span><span className="academy-duration">Written course</span></div>
+          <h3>{industryLesson.title}</h3><p className="academy-summary">{industryLesson.summary}</p>
+          <div className="academy-reading">{industryLesson.sections.map(([heading,body],index)=><section key={heading}><h4>{index+1}. {heading}</h4><p>{body}</p></section>)}</div>
+          <div className="academy-takeaways"><b>Key points to remember</b><ul>{industryLesson.takeaways.map(item=><li key={item}>{item}</li>)}</ul></div>
+        </article>
+      </div>
+    </section>
     <div className="academy-level-tabs" role="tablist" aria-label="Academy learning levels">
       {levels.map(item => <button key={item.id} type="button" role="tab" aria-selected={levelId === item.id} className={levelId === item.id ? 'active' : ''} onClick={() => chooseLevel(item)}><span>{item.label}</span><small>{item.lessons.length} lessons</small></button>)}
     </div>
