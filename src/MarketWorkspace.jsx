@@ -46,6 +46,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
   const [symbol, setSymbol] = useState('EUR/USD');
   const [dataStatus, setDataStatus] = useState('checking');
   const [candleInfo, setCandleInfo] = useState(null);
+  const [chartExpanded, setChartExpanded] = useState(false);
   const symbols = useMemo(() => getMarketSymbols(group), [group]);
   const tradingViewSymbol = TRADINGVIEW_SYMBOLS[group]?.[symbol] || null;
 
@@ -100,6 +101,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
       <div className="feed-status"><span>●</span> TRADINGVIEW CHART</div>
     </div>
     {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' candlestick chart'} /> : <div className="chart-shell chart-empty"><b>Chart mapping unavailable</b><span>TradingView does not currently have a configured chart symbol for {symbol} in this workspace.</span></div>}
+    <div className="chart-expand-row"><button type="button" className="chart-expand-button" onClick={() => setChartExpanded(true)} aria-label="Expand TradingView chart" title="Expand chart">⛶ Full screen</button></div>
     <div className="market-data-status" aria-live="polite">
       <b>YUJAY AI MARKET DATA:</b>{' '}
       {dataStatus === 'checking' && 'Checking BiQuote connection…'}
@@ -108,5 +110,9 @@ export default function MarketWorkspace({ selectedSymbol }) {
       {dataStatus === 'connected' && candleInfo.latest && <span> · Latest candle close: {candleInfo.latest.close}</span>}
     </div>
     <p className="market-footnote"><b>{symbol}</b> · {group}. TradingView supplies the visible chart. BiQuote supplies a separate indicative OHLC feed to YUJAY's backend for AI analysis. Prices may differ from your broker and should be checked before trading.</p>
+    {chartExpanded && <div className="chart-fullscreen" role="dialog" aria-modal="true" aria-label={symbol + ' full-screen TradingView chart'}>
+      <div className="chart-fullscreen-toolbar"><button type="button" className="chart-back-button" onClick={() => setChartExpanded(false)}>← Back</button><strong>{symbol} · TradingView chart</strong></div>
+      {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' full-screen candlestick chart'} /> : <div className="chart-shell chart-empty">Chart mapping unavailable</div>}
+    </div>}
   </section>;
 }
