@@ -147,7 +147,7 @@ function RiskCalculator() {
   </section>
 }
 
-function Journal({ trades, setTrades }) {
+function Journal({ trades, setTrades, userId }) {
   const [symbol, setSymbol] = useState('XAU/USD')
   const [direction, setDirection] = useState('Buy')
   const [result, setResult] = useState('Open')
@@ -182,8 +182,15 @@ function Journal({ trades, setTrades }) {
     setTrades(current => [item, ...current])
     setNotes(''); setEntry(''); setExit(''); setProfitLoss(''); setAccountBalance('')
   }
-  function removeTrade(id) {
-    if (window.confirm('Delete this journal entry?')) setTrades(current => current.filter(t => t.id !== id))
+  async function removeTrade(id) {
+    if (!window.confirm('Delete this journal entry?')) return
+    const { error } = await supabase.from('journal_entries').delete()
+      .eq('user_id', userId).eq('client_entry_id', Number(id))
+    if (error) {
+      window.alert('Could not delete this entry from your online journal: ' + error.message)
+      return
+    }
+    setTrades(current => current.filter(t => t.id !== id))
   }
   return <section className="panel">
     <span className="eyebrow">PROCESS & REVIEW</span><h2>Trading journal</h2>
@@ -413,7 +420,7 @@ function App() {
       <div className="page-content">
         {active === 'overview' && <Overview onNavigate={navigate} trades={trades} />}
         {active === 'risk' && <RiskCalculator />}
-        {active === 'journal' && <Journal trades={trades} setTrades={setTrades} />}
+        {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
         {active === 'analysis' && <Analysis />}
         {active === 'markets' && <MarketWorkspace />}
         {active === 'assistant' && <section className={"panel assistant-panel " + (assistantExpanded ? "assistant-expanded" : "")}>
