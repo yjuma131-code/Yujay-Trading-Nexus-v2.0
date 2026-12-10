@@ -250,7 +250,7 @@ function App() {
           <div className="assistant-conversation" aria-live="polite">
             {assistantMessages.length === 0 && <div className="assistant-empty"><Bot size={25} /><b>What would you like to learn or analyse?</b><span>Try: “Explain how to identify a false breakout on XAU/USD.”</span></div>}
             {assistantMessages.map((item, index) => {
-              const decision = item.role === 'assistant' ? item.text.match(/TRADE DECISION:\\s*(BUY|SELL|WAIT|NO TRADE)/i) : null;
+              const decision = item.role === 'assistant' ? item.text.match(/TRADE DECISION:\s*(BUY|SELL|WAIT|NO TRADE)/i) : null;
               return <article key={index} className={'assistant-message ' + item.role}>
                 <b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b>
                 {decision && <div className={'assistant-decision decision-' + decision[1].toLowerCase().replace(' ', '-')}>TRADE DECISION · {decision[1].toUpperCase()}</div>}
