@@ -175,6 +175,7 @@ function App() {
   const [assistantMessages, setAssistantMessages] = useState([])
   const [assistantLoading, setAssistantLoading] = useState(false)
   const [assistantError, setAssistantError] = useState('')
+  const [assistantExpanded, setAssistantExpanded] = useState(false)
   useEffect(() => {
     try { localStorage.setItem('yujay-trading-journal-v1', JSON.stringify(trades)) } catch { /* storage may be unavailable */ }
   }, [trades])
@@ -225,22 +226,37 @@ function App() {
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} />}
         {active === 'analysis' && <Analysis />}
         {active === 'markets' && <MarketWorkspace />}
-        {active === 'assistant' && <section className="panel assistant-panel">
-          <span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2>
-          <p className="muted">Ask trading questions, explore strategies and request current-market analysis. YUJAY retrieves indicative BiQuote hourly candles separately from the TradingView chart.</p>
+        {active === 'assistant' && <section className={"panel assistant-panel " + (assistantExpanded ? "assistant-expanded" : "")}>
+          <div className="assistant-heading">
+            <div><span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2></div>
+            <div className="assistant-actions">
+              {assistantExpanded
+                ? <button type="button" className="assistant-tool-button" onClick={() => setAssistantExpanded(false)}>← Back</button>
+                : <button type="button" className="assistant-tool-button" onClick={() => setAssistantExpanded(true)}>⛶ Expand chat</button>}
+              <button type="button" className="assistant-tool-button clear" onClick={() => { setAssistantMessages([]); setAssistantError(''); setAssistantQuestion(''); }}>Clear chat</button>
+            </div>
+          </div>
+          <p className="muted">Ask trading questions, explore strategies and request current-market analysis. YUJAY retrieves fresh BiQuote candles for the instrument and timeframe requested in each message.</p>
           <div className="assistant-controls">
             <label className="assistant-instrument">Selected instrument
-              <select value={assistantInstrument} onChange={e => { setAssistantInstrument(e.target.value); setAssistantMessages([]); }}>{instruments.map(x => <option key={x}>{x}</option>)}</select>
+              <select value={assistantInstrument} onChange={e => { setAssistantInstrument(e.target.value); }}>{instruments.map(x => <option key={x}>{x}</option>)}</select>
             </label>
             <label className="assistant-instrument">Timeframe
-              <select value={assistantInterval} onChange={e => { setAssistantInterval(e.target.value); setAssistantMessages([]); }}>
+              <select value={assistantInterval} onChange={e => { setAssistantInterval(e.target.value); }}>
                 <option value="1m">1 minute</option><option value="5m">5 minutes</option><option value="15m">15 minutes</option><option value="30m">30 minutes</option><option value="1h">1 hour</option><option value="4h">4 hours</option><option value="1d">1 day</option>
               </select>
             </label>
           </div>
           <div className="assistant-conversation" aria-live="polite">
             {assistantMessages.length === 0 && <div className="assistant-empty"><Bot size={25} /><b>What would you like to learn or analyse?</b><span>Try: “Explain how to identify a false breakout on XAU/USD.”</span></div>}
-            {assistantMessages.map((item, index) => <article key={index} className={'assistant-message ' + item.role}><b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b><p>{item.text}</p></article>)}
+            {assistantMessages.map((item, index) => {
+              const decision = item.role === 'assistant' ? item.text.match(/TRADE DECISION:\\s*(BUY|SELL|WAIT|NO TRADE)/i) : null;
+              return <article key={index} className={'assistant-message ' + item.role}>
+                <b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b>
+                {decision && <div className={'assistant-decision decision-' + decision[1].toLowerCase().replace(' ', '-')}>TRADE DECISION · {decision[1].toUpperCase()}</div>}
+                <p>{item.text}</p>
+              </article>;
+            })}
             {assistantLoading && <div className="assistant-thinking">YUJAY AI is thinking…</div>}
           </div>
           {assistantError && <p className="assistant-error" role="alert">{assistantError}</p>}
