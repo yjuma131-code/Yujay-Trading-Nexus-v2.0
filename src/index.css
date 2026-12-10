@@ -34,3 +34,33 @@
 .assistant-compose .assistant-label{margin:0}
 .assistant-compose .primary-button{justify-self:start}
 @media(max-width:640px){.assistant-message{max-width:96%}.assistant-conversation{max-height:420px;padding:10px}}
+
+/* AI assistant layout, independent chat scrolling and expanded conversation view */
+.assistant-heading{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.assistant-heading h2{margin:7px 0 0}
+.assistant-actions{display:flex;gap:8px;flex-wrap:wrap}
+.assistant-tool-button{background:#14283a;border:1px solid #2b435d;color:#cbd8e8;border-radius:8px;padding:9px 12px;font-size:11px;font-weight:600}
+.assistant-tool-button:hover{border-color:#35c9a8;color:#54dfbd}
+.assistant-tool-button.clear{border-color:#633b43;color:#ff9ba3;background:#2c1c25}
+.assistant-controls{display:flex;gap:14px;flex-wrap:wrap}
+.assistant-controls .assistant-instrument{margin:18px 0 0}
+.assistant-conversation{overscroll-behavior:contain; -webkit-overflow-scrolling:touch; scrollbar-gutter:stable; min-height:240px}
+.assistant-message{min-width:0}
+.assistant-decision{display:inline-flex;margin:10px 0 2px;padding:7px 11px;border-radius:7px;font-size:10px;font-weight:800;letter-spacing:.8px}
+.decision-buy{background:#123d31;border:1px solid #258765;color:#58e0ae}
+.decision-sell{background:#48242c;border:1px solid #a44958;color:#ff929d}
+.decision-wait,.decision-no-trade{background:#3a321d;border:1px solid #806c35;color:#f0d17a}
+.assistant-expanded{position:fixed;z-index:30;inset:12px;margin:0!important;display:flex;flex-direction:column;min-height:0;max-height:calc(100dvh - 24px);box-shadow:0 18px 70px #000b;overflow:hidden}
+.assistant-expanded .assistant-conversation{flex:1;min-height:0;max-height:none;margin:14px 0;overflow-y:auto}
+.assistant-expanded .assistant-compose{flex:none}
+.assistant-expanded .assistant-label textarea{min-height:76px;max-height:140px}
+.assistant-expanded>.disclaimer{flex:none}
+@media(max-width:640px){
+ .assistant-expanded{inset:0;border-radius:0;padding:15px;max-height:100dvh}
+ .assistant-expanded .assistant-conversation{min-height:0}
+ .assistant-heading{align-items:flex-start}
+ .assistant-actions{width:100%}
+ .assistant-controls{gap:10px}
+ .assistant-controls .assistant-instrument{flex:1;min-width:130px}
+ .assistant-conversation{max-height:52vh;min-height:220px}
+}
