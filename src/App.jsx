@@ -61,7 +61,7 @@ function MarketTable() {
       }
     };
     refresh();
-    const timer = setInterval(refresh, 60000);
+    const timer = setInterval(refresh, 5000);
     return () => { active = false; clearInterval(timer); };
   }, []);
   const formatPrice = value => {
@@ -72,13 +72,13 @@ function MarketTable() {
     <div className="market-list">
       {markets.map(m => <div className="market-row live-market-row" key={m.symbol}>
         <div><b>{m.symbol}</b><small>{MARKET_NAMES[m.symbol] || 'Market'}</small></div>
-        <span className="live-price">{m.status === 'available' ? formatPrice(m.price) : 'Unavailable'}</span>
-        <span className={m.changePct == null ? 'market-change muted' : m.changePct >= 0 ? 'positive market-change' : 'negative market-change'}>{m.changePct == null ? '—' : (m.changePct > 0 ? '+' : '') + m.changePct.toFixed(2) + '%'}</span>
+        <span className="live-price">{m.status !== 'unavailable' ? formatPrice(m.price) : 'Unavailable'}</span>
+        <span className={m.changePct == null ? 'market-change muted' : m.changePct >= 0 ? 'positive market-change' : 'negative market-change'}>{m.changePct == null ? (m.status === 'closed' ? 'Closed' : m.status === 'stale' ? 'Stale' : '—') : (m.changePct > 0 ? '+' : '') + m.changePct.toFixed(2) + '%'}</span>
       </div>)}
       {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market candles…</p>}
       {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
     </div>
-    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote 1-minute candles · Auto-refresh every 60 seconds</p>
+    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote live quotes · Refreshes every 5 seconds</p>
   </>;
 }
 
