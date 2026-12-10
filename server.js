@@ -146,7 +146,7 @@ app.get('/api/market/watchlist', async (req, res) => {
     const payload = await response.json().catch(() => ({}));
     if (!response.ok) return res.status(response.status).json({ error: payload?.message || payload?.error || 'Live quote service unavailable.' });
     const markets = providerSymbols.map(({ symbol, providerSymbol }) => {
-      const tick = providerSymbol ? payload?.[providerSymbol] : null;
+      const tick = providerSymbol ? (Array.isArray(payload) ? payload.find(item => item?.symbol === providerSymbol) : payload?.[providerSymbol] || payload?.items?.find(item => item?.symbol === providerSymbol)) : null;
       if (!tick || !Number.isFinite(Number(tick.mid))) return { symbol, status: 'unavailable' };
       const closed = String(tick.marketState || '').toLowerCase() === 'closed';
       const stale = Boolean(tick.stale) || Number(tick.quoteAgeSeconds) > 300;
