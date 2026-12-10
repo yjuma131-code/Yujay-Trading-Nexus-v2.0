@@ -46,7 +46,7 @@ Open the local development server on port 3000. Keep `.env` private and never co
 
 The Express server serves the Vite build and the protected AI API, so deploy it as a Node web service (not a static-only site).
 
-Suggested Render settings:
+A `render.yaml` Blueprint is included for the initial free deployment. You can create the service from the Blueprint in Render after connecting your GitHub account. The Blueprint asks for the private Gemini key and Supabase publishable key in Render's environment settings; do not paste either into GitHub.\n\nSuggested Render settings:
 
 - Repository: `yjuma131-code/Yujay-Trading-Nexus-v2.0`
 - Branch: `assistant-foundation`
@@ -55,7 +55,7 @@ Suggested Render settings:
 - Start command: `npm start`
 - Environment: `NODE_ENV=production`, `GEMINI_API_KEY`, `SUPABASE_URL`, and `SUPABASE_PUBLISHABLE_KEY`
 
-After the hosting provider creates the public HTTPS URL:
+Render's Free web service is suitable for an initial public preview, not dependable production uptime: it can spin down after 15 minutes without inbound traffic and may take about a minute to wake. A paid instance avoids idle spin-down. Free custom-domain support still requires you to own or register the domain.\n\nAfter the hosting provider creates the public HTTPS URL:
 
 1. Set the Supabase Auth Site URL to the deployed app URL.
 2. Add the deployed app URL to Supabase Auth's allowed redirect URLs.
