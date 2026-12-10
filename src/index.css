@@ -120,3 +120,51 @@
 .chart-fullscreen .chart-shell{flex:1;width:100%;height:auto;min-height:0;margin:0;border-radius:8px}
 .chart-fullscreen .chart-shell>div{min-height:0!important}
 @media(max-width:640px){.chart-fullscreen{padding:10px}.chart-fullscreen-toolbar{gap:12px}.chart-fullscreen .chart-shell{height:auto;min-height:0}}
+
+
+/* True edge-to-edge TradingView workspace with a floating return control. */
+.chart-fullscreen{
+  position:fixed;
+  inset:0;
+  z-index:10000;
+  display:flex;
+  flex-direction:column;
+  width:100vw;
+  height:100vh;
+  height:100dvh;
+  padding:0;
+  margin:0;
+  gap:0;
+  overflow:hidden;
+  background:#080d18;
+}
+.chart-fullscreen-toolbar{
+  position:absolute;
+  z-index:10002;
+  top:12px;
+  left:12px;
+  min-height:0;
+  pointer-events:none;
+}
+.chart-fullscreen-toolbar .chart-back-button{
+  pointer-events:auto;
+  box-shadow:0 4px 18px #0009;
+  background:rgba(10,24,35,.88);
+  backdrop-filter:blur(8px);
+}
+.chart-fullscreen .chart-shell{
+  flex:1 1 auto;
+  width:100%;
+  height:100%;
+  min-height:0;
+  margin:0;
+  padding:0;
+  border:0;
+  border-radius:0;
+  overflow:hidden;
+}
+.chart-fullscreen .chart-shell>div{
+  width:100%!important;
+  height:100%!important;
+  min-height:0!important;
+}
