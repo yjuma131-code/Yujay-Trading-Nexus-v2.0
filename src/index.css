@@ -369,3 +369,8 @@ body{background:#0d1117}
  .planner-metrics>div:last-child{grid-column:1/-1}
  .planner-plan{grid-template-columns:minmax(0,1fr) auto auto}
 }
+
+
+/* Trade planner cloud sync status */
+.planner-sync-status{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:12px 0 18px;padding:8px 11px;border:1px solid var(--border-color,#30363d);border-radius:8px;color:var(--muted,#8b949e);font-size:12px}
+.planner-sync-status svg{flex:0 0 auto;color:var(--accent,#58a6ff)}
