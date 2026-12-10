@@ -62,6 +62,9 @@ function resolveRequestedInterval(message, fallback) {
 const SYMBOL_ALIASES = {
   'EUR/USD': 'EURUSD', 'GBP/USD': 'GBPUSD', 'USD/JPY': 'USDJPY',
   'AUD/USD': 'AUDUSD', 'USD/CHF': 'USDCHF', 'USD/CAD': 'USDCAD',
+  'NZD/USD': 'NZDUSD', 'EUR/GBP': 'EURGBP', 'EUR/JPY': 'EURJPY',
+  'GBP/JPY': 'GBPJPY', 'AUD/JPY': 'AUDJPY', 'EUR/AUD': 'EURAUD',
+  'GBP/AUD': 'GBPAUD', 'USD/SGD': 'USDSGD',
   'BTC/USDT': 'BTCUSD', 'ETH/USDT': 'ETHUSD', 'SOL/USDT': 'SOLUSD',
   'XAU/USD': 'XAUUSD', 'XAG/USD': 'XAGUSD'
 };
@@ -120,6 +123,35 @@ app.get('/api/market/candles', async (req, res) => {
     return res.status(error.status === 404 ? 404 : error.message?.startsWith('Unsupported') ? 400 : 502)
       .json({ error: error.message || 'Market data is temporarily unavailable.' });
   }
+});
+
+
+app.get('/api/market/watchlist', async (req, res) => {
+  const requested = typeof req.query.symbols === 'string'
+    ? req.query.symbols.split(',').map(value => value.trim()).filter(Boolean).slice(0, 20)
+    : ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT'];
+  const results = await Promise.all(requested.map(async symbol => {
+    try {
+      const market = await getMarketCandles(symbol, '1m', 2);
+      const latest = market.candles.at(-1);
+      const previous = market.candles.at(-2);
+      const changePct = previous && previous.close !== 0
+        ? ((latest.close - previous.close) / previous.close) * 100
+        : null;
+      return {
+        symbol,
+        price: latest.close,
+        changePct,
+        candleTime: latest.time,
+        interval: '1m',
+        source: 'BiQuote',
+        status: 'available'
+      };
+    } catch (error) {
+      return { symbol, status: 'unavailable', error: error.message || 'Market data unavailable' };
+    }
+  }));
+  return res.json({ source: 'BiQuote', interval: '1m', refreshedAt: new Date().toISOString(), markets: results });
 });
 
 app.post('/api/chat', async (req, res) => {
