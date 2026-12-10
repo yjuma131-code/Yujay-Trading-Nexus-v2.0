@@ -45,7 +45,7 @@ app.use(['/api/chat', '/api/market'], (req, res, next) => {
   const key = req.authUser?.id;
   if (!key) return res.status(401).json({ error: 'Authentication required.' });
   const windowRequests = (requestCounts.get(key) || []).filter(t => now - t.time < 60_000);
-  const isChat = req.path === '/api/chat';
+  const isChat = req.baseUrl === '/api/chat';
   const maxRequests = isChat ? 8 : 60;
   if (windowRequests.length >= maxRequests) {
     return res.status(429).json({ error: isChat ? 'AI usage limit reached. Please wait a minute before trying again.' : 'Market data request limit reached. Please wait a minute.' });
