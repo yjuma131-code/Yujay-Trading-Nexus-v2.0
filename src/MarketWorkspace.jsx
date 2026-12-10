@@ -182,7 +182,12 @@ export default function MarketWorkspace({ selectedSymbol }) {
           const bid = Number(tick?.bid), ask = Number(tick?.ask), mid = Number(tick?.mid);
           const price = tick?.mid != null && Number.isFinite(mid) ? mid
             : tick?.bid != null && tick?.ask != null && Number.isFinite(bid) && Number.isFinite(ask) ? (bid + ask) / 2 : NaN;
-          if (!Number.isFinite(price) || price <= 0) continue;
+          const quoteTime = tick?.timestamp || tick?.lastQuoteAt || tick?.time;
+          const quoteAge = Number.isFinite(Number(tick?.quoteAgeSeconds)) ? Number(tick.quoteAgeSeconds)
+            : quoteTime && Number.isFinite(Date.parse(quoteTime)) ? (Date.now() - Date.parse(quoteTime)) / 1000 : null;
+          const quoteClosed = String(tick?.marketState || '').toLowerCase() === 'closed';
+          const quoteStale = Boolean(tick?.stale) || (quoteAge != null && quoteAge > 300);
+          if (!Number.isFinite(price) || price <= 0 || quoteClosed || quoteStale) continue;
           const reached = alert.direction === 'above' ? price >= Number(alert.target) : price <= Number(alert.target);
           if (reached) triggered.push({ ...alert, triggeredAt: new Date().toISOString(), triggeredPrice: price });
         }
