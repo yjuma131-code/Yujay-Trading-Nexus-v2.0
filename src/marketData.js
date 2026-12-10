@@ -19,9 +19,9 @@ export const PROVIDER_POLICY = {
     name: 'BiQuote',
     status: 'connected',
     authentication: 'none-required',
-    publicDisplay: 'permitted-under-published-terms',
+    publicDisplay: 'verify-provider-terms-before-public-launch',
     suppliesPrices: true,
-    note: 'BiQuote provides indicative OHLC candles to YUJAY for analysis. Data can be delayed, incomplete, interrupted, or differ from broker prices; it is not an execution-price guarantee.',
+    note: 'BiQuote provides live indicative bid/ask/mid quotes and OHLC candles. Quotes can become stale, market hours apply, and prices may differ from a broker; this feed is not an execution-price guarantee.',
   },
 };
 
