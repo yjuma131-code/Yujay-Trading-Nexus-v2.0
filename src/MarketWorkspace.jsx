@@ -10,13 +10,21 @@ const TRADINGVIEW_SYMBOLS = {
     'AUD/USD': 'FX:AUDUSD',
     'USD/CHF': 'FX:USDCHF',
     'USD/CAD': 'FX:USDCAD',
+    'NZD/USD': 'FX:NZDUSD',
+    'EUR/GBP': 'FX:EURGBP',
+    'EUR/JPY': 'FX:EURJPY',
+    'GBP/JPY': 'FX:GBPJPY',
+    'AUD/JPY': 'FX:AUDJPY',
+    'EUR/AUD': 'FX:EURAUD',
+    'GBP/AUD': 'FX:GBPAUD',
+    'USD/SGD': 'FX:USDSGD',
   },
   Crypto: {
     'BTC/USDT': 'BINANCE:BTCUSDT',
     'ETH/USDT': 'BINANCE:ETHUSDT',
     'SOL/USDT': 'BINANCE:SOLUSDT',
   },
-  Gold: { 'XAU/USD': 'OANDA:XAUUSD' },
+  Metals: { 'XAU/USD': 'OANDA:XAUUSD', 'XAG/USD': 'OANDA:XAGUSD' },
   Indices: {
     US500: 'CAPITALCOM:US500',
     US100: 'CAPITALCOM:US100',
@@ -39,7 +47,7 @@ export default function MarketWorkspace() {
   const [dataStatus, setDataStatus] = useState('checking');
   const [candleInfo, setCandleInfo] = useState(null);
   const symbols = useMemo(() => getMarketSymbols(group), [group]);
-  const tradingViewSymbol = TRADINGVIEW_SYMBOLS[group]?.[symbol] || 'FX:EURUSD';
+  const tradingViewSymbol = TRADINGVIEW_SYMBOLS[group]?.[symbol] || null;
 
   useEffect(() => {
     const controller = new AbortController();
