@@ -68,10 +68,10 @@ function MarketTable({ onSelectMarket, accessToken }) {
         inFlight = false;
       }
     };
-    refresh();
-    const timer = setInterval(refresh, 2000);
+    if (accessToken) refresh();
+    const timer = setInterval(() => { if (accessToken) refresh(); }, 2000);
     return () => { active = false; clearInterval(timer); };
-  }, []);
+  }, [accessToken]);
   const formatPrice = value => {
     if (!Number.isFinite(value)) return '—';
     return value.toLocaleString(undefined, { maximumFractionDigits: value >= 1000 ? 2 : value >= 10 ? 4 : 6 });
