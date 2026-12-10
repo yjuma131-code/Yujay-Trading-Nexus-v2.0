@@ -260,7 +260,7 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="top-status live-status"><span className="status-dot"></span> LIVE MARKET FEED</div></header>
+      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div></header>
       <div className="page-content">
         {active === 'overview' && <Overview onNavigate={navigate} trades={trades} />}
         {active === 'risk' && <RiskCalculator />}
