@@ -46,7 +46,10 @@ function MarketTable() {
   const [loading, setLoading] = useState(true);
   useEffect(() => {
     let active = true;
+    let inFlight = false;
     const refresh = async () => {
+      if (inFlight) return;
+      inFlight = true;
       try {
         const response = await fetch('/api/market/watchlist?symbols=' + encodeURIComponent(WATCHLIST_SYMBOLS.join(',')));
         const payload = await response.json();
@@ -58,6 +61,8 @@ function MarketTable() {
         }
       } catch {
         if (active) setLoading(false);
+      } finally {
+        inFlight = false;
       }
     };
     refresh();
