@@ -46,7 +46,7 @@ Open the local development server on port 3000. Keep `.env` private and never co
 
 The Express server serves the Vite build and the protected AI API, so deploy it as a Node web service (not a static-only site).
 
-A `render.yaml` Blueprint is included for the initial free deployment. You can create the service from the Blueprint in Render after connecting your GitHub account. The Blueprint asks for the private Gemini key and Supabase publishable key in Render's environment settings; do not paste either into GitHub.\n\nSuggested Render settings:
+A `render.yaml` Blueprint is included for the initial free deployment. You can create the service from the Blueprint in Render after connecting your GitHub account. The Blueprint preconfigures the public Supabase project settings and asks you to provide the private Gemini API key in Render's environment settings. Do not paste the Gemini key into GitHub.\n\nSuggested Render settings:
 
 - Repository: `yjuma131-code/Yujay-Trading-Nexus-v2.0`
 - Branch: `assistant-foundation`
