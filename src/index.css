@@ -64,3 +64,12 @@
  .assistant-controls .assistant-instrument{flex:1;min-width:130px}
  .assistant-conversation{max-height:52vh;min-height:220px}
 }
+
+.live-status{color:#57e0b9;background:#10352f;border-color:#246454}
+.live-status .status-dot{background:#45d6ac}
+.live-market-row .live-price{font-variant-numeric:tabular-nums;color:#e9eef8;font-size:12px;font-weight:600;text-align:right}
+.live-market-row .market-change{font-variant-numeric:tabular-nums;font-size:11px;text-align:right}
+.watchlist-message{padding:16px 4px}
+.watchlist-meta{font-size:10px;color:#71839b;margin:10px 4px 0}
+.market-workspace .feed-status{border-color:#246454;background:#10352f;color:#57e0b9}
+@media(max-width:640px){.live-market-row .live-price{font-size:10px}.watchlist-meta{font-size:9px}}
