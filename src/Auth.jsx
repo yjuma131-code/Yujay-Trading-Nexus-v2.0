@@ -2,6 +2,10 @@ import { useState } from 'react'
 import { Activity, LockKeyhole, Mail, UserRound } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
+// Always return production authentication flows to the deployed Render origin,
+// never to a temporary Codespaces preview URL.
+const AUTH_REDIRECT_URL = 'https://yujay-trading-nexus.onrender.com'
+
 export default function Auth({ message: initialMessage = '' }) {
   const [mode, setMode] = useState('signup')
   const [email, setEmail] = useState('')
@@ -14,7 +18,7 @@ export default function Auth({ message: initialMessage = '' }) {
   async function continueWithGoogle() {
     setBusy(true); setError(''); setMessage('')
     try {
-      const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
+      const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: AUTH_REDIRECT_URL } })
       if (error) throw error
     } catch (err) {
       setError(err.message || 'Google sign-in could not be started.')
@@ -30,7 +34,7 @@ export default function Auth({ message: initialMessage = '' }) {
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: name.trim() }, emailRedirectTo: window.location.origin }
+          options: { data: { full_name: name.trim() }, emailRedirectTo: AUTH_REDIRECT_URL }
         })
         if (error) throw error
         if (!data.session) setMessage('Account created. Check your email to confirm your address, then sign in.')
@@ -40,7 +44,7 @@ export default function Auth({ message: initialMessage = '' }) {
         if (error) throw error
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: window.location.origin
+          redirectTo: AUTH_REDIRECT_URL
         })
         if (error) throw error
         setMessage('If this email has an account, a password reset link has been sent.')
