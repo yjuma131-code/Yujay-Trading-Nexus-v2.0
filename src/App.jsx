@@ -429,11 +429,13 @@ function App() {
           <div className="assistant-heading">
             <div><span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2></div>
             <div className="assistant-actions">
-              {assistantExpanded && <button type="button" className="assistant-tool-button" onClick={() => setAssistantExpanded(false)}>← Back</button>}
+              {assistantExpanded
+                ? <button type="button" className="assistant-tool-button" onClick={() => setAssistantExpanded(false)}>← Back</button>
+                : <button type="button" className="assistant-tool-button" onClick={() => setAssistantExpanded(true)}>⛶ Expand chat</button>}
               <button type="button" className="assistant-tool-button clear" onClick={() => { setAssistantMessages([]); setAssistantError(''); setAssistantQuestion(''); }}>Clear chat</button>
             </div>
           </div>
-          <p className="assistant-intro">Ask trading questions, explore strategies and request current-market analysis. YUJAY retrieves fresh BiQuote candles for the instrument and timeframe requested in each message.</p>
+          <p className="muted">Ask trading questions, explore strategies and request current-market analysis. YUJAY retrieves fresh BiQuote candles for the instrument and timeframe requested in each message.</p>
           <div className="assistant-controls">
             <label className="assistant-instrument">Selected instrument
               <select value={assistantInstrument} onChange={e => { setAssistantInstrument(e.target.value); }}>{instruments.map(x => <option key={x}>{x}</option>)}</select>
@@ -464,7 +466,6 @@ function App() {
             <button className="primary-button" type="submit" disabled={!assistantQuestion.trim() || assistantLoading}>{assistantLoading ? 'Sending…' : 'Send to AI'} <ChevronRight size={16} /></button>
           </form>
           <p className="disclaimer"><ShieldCheck size={16} /> Educational use only. Market data is indicative and may differ from your broker. Verify prices before trading. Trading involves risk.</p>
-          {!assistantExpanded && <button type="button" className="assistant-floating-expand" onClick={() => setAssistantExpanded(true)} aria-label="Open chat full screen" title="Open chat full screen"><span aria-hidden="true">⛶</span></button>}
         </section>}
         {active === 'academy' && <section className="panel"><span className="eyebrow">LEARN & IMPROVE</span><h2>Trading academy</h2><p className="muted">A learning area for building consistent trading habits.</p><div className="lesson-list"><article><b>01 · Risk management</b><p>Understand percentage risk, stop-loss distance and position sizing before entering a trade.</p></article><article><b>02 · Market structure</b><p>Learn to identify trends, ranges, support and resistance, and invalidation levels.</p></article><article><b>03 · Trading plan</b><p>Define your setup, entry conditions, invalidation level and exit plan in advance.</p></article><article><b>04 · Journal and review</b><p>Record decisions and review a meaningful sample of trades instead of judging one result.</p></article></div></section>}
         <footer className="page-footer">YUJAY Trading Nexus 2.0 <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
