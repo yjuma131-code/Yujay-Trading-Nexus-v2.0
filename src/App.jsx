@@ -101,7 +101,7 @@ function Overview({ onNavigate, trades }) {
       <div className="welcome-mark"><Activity size={34} /></div>
     </section>
     <div className="stats-grid">
-      <StatCard label="Journal entries" value={String(trades.length)} note="Saved on this device" icon={BookOpen} />
+      <StatCard label="Journal entries" value={String(trades.length)} note="Synced to your account" icon={BookOpen} />
       <StatCard label="Win rate" value={winRate} note="Wins versus wins and losses" icon={TrendingUp} />
       <StatCard label="Winning trades" value={String(winsCount)} note="Recorded journal results" icon={Target} />
     </div>
@@ -194,7 +194,7 @@ function Journal({ trades, setTrades, userId }) {
   }
   return <section className="panel">
     <span className="eyebrow">PROCESS & REVIEW</span><h2>Trading journal</h2>
-    <p className="muted">Your entries are saved in this browser on this device. They are not synced to an online account yet.</p>
+    <p className="muted">Your journal entries are synced securely to your account and available when you sign in on another device.</p>
     <form className="journal-form" onSubmit={addTrade}>
       <label>Instrument<select value={symbol} onChange={e => setSymbol(e.target.value)}>{instruments.map(x => <option key={x}>{x}</option>)}</select></label>
       <label>Direction<select value={direction} onChange={e => setDirection(e.target.value)}><option>Buy</option><option>Sell</option></select></label>
@@ -415,7 +415,7 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
-      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="account-actions"><span>{user.email}</span><button className="text-button" onClick={async () => { await supabase.auth.signOut(); setTrades([]); }}>Sign out</button></div></header>
+      <header className="topbar"><button className="menu-button" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="account-actions"><span>{user.email}</span><button className="text-button" onClick={async () => { try { const { error } = await supabase.auth.signOut(); if (error) throw error; setTrades([]); } catch (error) { setAccountMessage("Sign out failed: " + (error.message || "Please try again.")); } }}>Sign out</button></div></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
         {active === 'overview' && <Overview onNavigate={navigate} trades={trades} />}
