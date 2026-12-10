@@ -60,6 +60,20 @@ export default function MarketWorkspace({ selectedSymbol }) {
   }, [selectedSymbol]);
 
   useEffect(() => {
+    if (!chartExpanded) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') setChartExpanded(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [chartExpanded]);
+
+  useEffect(() => {
     const controller = new AbortController();
     setDataStatus('checking');
     setCandleInfo(null);
@@ -111,7 +125,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
     </div>
     <p className="market-footnote"><b>{symbol}</b> · {group}. TradingView supplies the visible chart. BiQuote supplies a separate indicative OHLC feed to YUJAY's backend for AI analysis. Prices may differ from your broker and should be checked before trading.</p>
     {chartExpanded && <div className="chart-fullscreen" role="dialog" aria-modal="true" aria-label={symbol + ' full-screen TradingView chart'}>
-      <div className="chart-fullscreen-toolbar"><button type="button" className="chart-back-button" onClick={() => setChartExpanded(false)}>← Back</button><strong>{symbol} · TradingView chart</strong></div>
+      <div className="chart-fullscreen-toolbar"><button type="button" className="chart-back-button" onClick={() => setChartExpanded(false)}>← Back</button></div>
       {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' full-screen candlestick chart'} /> : <div className="chart-shell chart-empty">Chart mapping unavailable</div>}
     </div>}
   </section>;
