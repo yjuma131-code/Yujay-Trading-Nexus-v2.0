@@ -138,11 +138,12 @@ function MarketTable({ onSelectMarket }) {
     connection.on('ReceiveTick', applyTick);
     connection.onreconnected(async () => {
       try {
+        if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
+        await refresh();
+        streamActive = true;
         await connection.invoke('Subscribe', providerSymbols);
         if (!active) return;
-        streamActive = true;
         setStreaming(true);
-        if (fallbackTimer) { clearInterval(fallbackTimer); fallbackTimer = null; }
       } catch {
         if (active) { streamActive = false; setStreaming(false); startFallback(); }
       }
@@ -184,7 +185,7 @@ function MarketTable({ onSelectMarket }) {
       {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market quotes…</p>}
       {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
     </div>
-    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote {streaming ? 'live tick stream' : 'backup refresh every 30 seconds'}</p>
+    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · Market data by BiQuote · {streaming ? 'live tick stream' : 'backup refresh every 30 seconds'}</p>
   </>;
 }
 function Overview({ onNavigate, onSelectMarket, trades }) {
