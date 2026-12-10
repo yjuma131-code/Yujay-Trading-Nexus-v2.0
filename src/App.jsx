@@ -21,6 +21,7 @@ const navigation = [
 
 const instruments = ['XAU/USD', 'XAG/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'US30', 'US500', 'US100', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA']
 const WATCHLIST_SYMBOLS = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'US500', 'US100', 'US30', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA'];
+const BIQUOTE_SYMBOLS = { 'BTC/USDT':'BTCUSD', 'ETH/USDT':'ETHUSD', 'SOL/USDT':'SOLUSD' };
 const MARKET_NAMES = { 'EUR/USD':'Euro / US Dollar', 'GBP/USD':'British Pound / US Dollar', 'USD/JPY':'US Dollar / Japanese Yen', 'AUD/USD':'Australian Dollar / US Dollar', 'USD/CHF':'US Dollar / Swiss Franc', 'USD/CAD':'US Dollar / Canadian Dollar', 'NZD/USD':'New Zealand Dollar / US Dollar', 'EUR/GBP':'Euro / British Pound', 'EUR/JPY':'Euro / Japanese Yen', 'GBP/JPY':'British Pound / Japanese Yen', 'XAU/USD':'Gold / US Dollar', 'XAG/USD':'Silver / US Dollar', 'BTC/USDT':'Bitcoin / USDT', 'ETH/USDT':'Ethereum / USDT', 'SOL/USDT':'Solana / USDT', 'US500':'S&P 500 Index', 'US100':'Nasdaq 100 Index', 'US30':'Dow Jones Index', 'UK100':'FTSE 100 Index', 'GER40':'DAX 40 Index', 'AAPL':'Apple', 'MSFT':'Microsoft', 'NVDA':'NVIDIA', 'AMZN':'Amazon', 'TSLA':'Tesla' };
 
 function readTrades() {
@@ -43,7 +44,7 @@ function SectionTitle({ eyebrow, title, children }) {
   return <div className="section-heading"><div><span className="eyebrow">{eyebrow}</span><h3>{title}</h3></div>{children}</div>
 }
 
-function MarketTable({ onSelectMarket, accessToken }) {
+function MarketTable({ onSelectMarket }) {
   const [markets, setMarkets] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -54,12 +55,32 @@ function MarketTable({ onSelectMarket, accessToken }) {
       if (inFlight) return;
       inFlight = true;
       try {
-        const response = await fetch('/api/market/watchlist?symbols=' + encodeURIComponent(WATCHLIST_SYMBOLS.join(',')), { headers: { Authorization: 'Bearer ' + accessToken } });
+        const params = new URLSearchParams();
+        WATCHLIST_SYMBOLS.forEach(symbol => params.append('symbols', BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '')));
+        const response = await fetch('https://biquote.io/api/latest?' + params.toString());
         const payload = await response.json();
-        if (!response.ok) throw new Error(payload.error || 'Market watchlist unavailable');
+        if (!response.ok) throw new Error(payload.message || payload.error || 'Market watchlist unavailable');
+        const nextMarkets = WATCHLIST_SYMBOLS.map(symbol => {
+          const providerSymbol = BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '');
+          const tick = Array.isArray(payload) ? payload.find(item => item?.symbol === providerSymbol)
+            : payload?.[providerSymbol] || payload?.items?.find(item => item?.symbol === providerSymbol);
+          const mid = tick?.mid != null && Number.isFinite(Number(tick.mid))
+            ? Number(tick.mid)
+            : tick?.bid != null && tick?.ask != null && Number.isFinite(Number(tick.bid)) && Number.isFinite(Number(tick.ask))
+              ? (Number(tick.bid) + Number(tick.ask)) / 2 : null;
+          if (mid == null) return { symbol, status: 'unavailable' };
+          const closed = String(tick.marketState || '').toLowerCase() === 'closed';
+          const stale = Boolean(tick.stale) || Number(tick.quoteAgeSeconds) > 300;
+          return {
+            symbol, price: mid,
+            changePct: closed || stale || tick.dayDiffPercent == null ? null : Number.isFinite(Number(tick.dayDiffPercent)) ? Number(tick.dayDiffPercent) : null,
+            timestamp: tick.timestamp || tick.lastQuoteAt || null,
+            status: closed ? 'closed' : stale ? 'stale' : 'live'
+          };
+        });
         if (active) {
-          setMarkets(payload.markets || []);
-          setUpdatedAt(payload.refreshedAt || new Date().toISOString());
+          setMarkets(nextMarkets);
+          setUpdatedAt(new Date().toISOString());
           setLoading(false);
         }
       } catch {
@@ -68,10 +89,10 @@ function MarketTable({ onSelectMarket, accessToken }) {
         inFlight = false;
       }
     };
-    if (accessToken) refresh();
-    const timer = setInterval(() => { if (accessToken) refresh(); }, 2000);
+    refresh();
+    const timer = setInterval(refresh, 10000);
     return () => { active = false; clearInterval(timer); };
-  }, [accessToken]);
+  }, []);
   const formatPrice = value => {
     if (!Number.isFinite(value)) return '—';
     return value.toLocaleString(undefined, { maximumFractionDigits: value >= 1000 ? 2 : value >= 10 ? 4 : 6 });
@@ -87,11 +108,10 @@ function MarketTable({ onSelectMarket, accessToken }) {
       {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market quotes…</p>}
       {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
     </div>
-    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote live quotes · Refreshes every 2 seconds</p>
+    <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · BiQuote live quotes · Refreshes every 10 seconds</p>
   </>;
 }
-
-function Overview({ onNavigate, onSelectMarket, trades, accessToken }) {
+function Overview({ onNavigate, onSelectMarket, trades }) {
   const closed = trades.filter(t => t.result === 'Win' || t.result === 'Loss')
   const wins = closed.filter(t => t.result === 'Win').length
   const winRate = closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'
@@ -112,7 +132,7 @@ function Overview({ onNavigate, onSelectMarket, trades, accessToken }) {
       <button className="quick-card" onClick={() => onNavigate('analysis')}><span className="quick-icon"><CandlestickChart /></span><b>Market analysis</b><small>Prepare a structured technical-analysis plan.</small><ChevronRight className="quick-arrow" size={18} /></button>
       <button className="quick-card" onClick={() => onNavigate('journal')}><span className="quick-icon"><BookOpen /></span><b>Trading journal</b><small>Record trades and review your process.</small><ChevronRight className="quick-arrow" size={18} /></button>
     </div>
-    <section className="panel"><SectionTitle eyebrow="WATCHLIST" title="Markets to follow"><button className="text-button" onClick={() => onNavigate('markets')}>View all <ChevronRight size={15} /></button></SectionTitle><MarketTable onSelectMarket={onSelectMarket} accessToken={accessToken} /></section>
+    <section className="panel"><SectionTitle eyebrow="WATCHLIST" title="Markets to follow"><button className="text-button" onClick={() => onNavigate('markets')}>View all <ChevronRight size={15} /></button></SectionTitle><MarketTable onSelectMarket={onSelectMarket} /></section>
   </>
 }
 
@@ -445,11 +465,11 @@ function App() {
       </div></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
-        {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} accessToken={accessToken} />}
+        {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} />}
         {active === 'risk' && <RiskCalculator />}
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
         {active === 'analysis' && <Analysis />}
-        {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} accessToken={accessToken} />}
+        {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} />}
         {active === 'assistant' && <section className={"panel assistant-panel " + (assistantExpanded ? "assistant-expanded" : "")}>
           <div className="assistant-heading">
             <div><span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2></div>
