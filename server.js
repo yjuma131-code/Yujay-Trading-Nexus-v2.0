@@ -3,6 +3,7 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -15,19 +16,47 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 app.disable('x-powered-by');
 app.use(express.json({ limit: '20kb' }));
 
-// Keep normal app endpoints conservative; allow a modestly higher read limit for market data.
+// Verify Supabase access tokens on every private API route. These are public client
+// credentials; no service-role key is used by this server.
+const SUPABASE_URL = process.env.SUPABASE_URL || 'https://xcnidscyznnajbzuasye.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY || 'sb_publishable_-q5l1v-w-hS83yKO4tBIrg_5D0mFZdH';
+const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+});
+
+app.use(['/api/chat', '/api/market'], async (req, res, next) => {
+  const authorization = req.headers.authorization || '';
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: 'Please sign in to use YUJAY Trading Nexus.' });
+  try {
+    const { data, error } = await authClient.auth.getUser(match[1]);
+    if (error || !data?.user) return res.status(401).json({ error: 'Your session is invalid or expired. Please sign in again.' });
+    req.authUser = data.user;
+    next();
+  } catch {
+    return res.status(401).json({ error: 'Unable to verify your session. Please sign in again.' });
+  }
+});
+
+// Apply per-account limits after authentication so users cannot bypass them by changing IPs.
 const requestCounts = new Map();
-app.use('/api/', (req, res, next) => {
-  const key = req.ip || req.socket.remoteAddress || 'unknown';
+app.use(['/api/chat', '/api/market'], (req, res, next) => {
   const now = Date.now();
+  const key = req.authUser?.id;
+  if (!key) return res.status(401).json({ error: 'Authentication required.' });
   const windowRequests = (requestCounts.get(key) || []).filter(t => now - t.time < 60_000);
-  const isMarketRead = req.method === 'GET' && req.path.startsWith('/market/');
-  const maxRequests = isMarketRead ? 60 : 10;
+  const isChat = req.path === '/api/chat';
+  const maxRequests = isChat ? 8 : 60;
   if (windowRequests.length >= maxRequests) {
-    return res.status(429).json({ error: 'Too many requests. Please wait one minute.' });
+    return res.status(429).json({ error: isChat ? 'AI usage limit reached. Please wait a minute before trying again.' : 'Market data request limit reached. Please wait a minute.' });
   }
   windowRequests.push({ time: now });
   requestCounts.set(key, windowRequests);
+  if (requestCounts.size > 5000) {
+    for (const [id, entries] of requestCounts) {
+      if (!entries.some(entry => now - entry.time < 60_000)) requestCounts.delete(id);
+    }
+  }
   next();
 });
 
