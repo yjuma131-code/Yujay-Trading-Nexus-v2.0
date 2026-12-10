@@ -41,13 +41,22 @@ const TRADINGVIEW_SYMBOLS = {
   },
 };
 
-export default function MarketWorkspace() {
+export default function MarketWorkspace({ selectedSymbol }) {
   const [group, setGroup] = useState('Forex');
   const [symbol, setSymbol] = useState('EUR/USD');
   const [dataStatus, setDataStatus] = useState('checking');
   const [candleInfo, setCandleInfo] = useState(null);
   const symbols = useMemo(() => getMarketSymbols(group), [group]);
   const tradingViewSymbol = TRADINGVIEW_SYMBOLS[group]?.[symbol] || null;
+
+  useEffect(() => {
+    if (!selectedSymbol) return;
+    const matchingGroup = Object.keys(MARKET_GROUPS).find(name => MARKET_GROUPS[name].includes(selectedSymbol));
+    if (matchingGroup) {
+      setGroup(matchingGroup);
+      setSymbol(selectedSymbol);
+    }
+  }, [selectedSymbol]);
 
   useEffect(() => {
     const controller = new AbortController();
