@@ -396,3 +396,21 @@ body{background:#0d1117}
 .nexus-watchlist-add button{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;border:1px solid var(--border-color,#30363d);border-radius:8px;background:var(--panel,#161b22);color:var(--text,#e6edf3);cursor:pointer}
 .nexus-watchlist-add button:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:520px){.nexus-watchlist{padding:12px}.nexus-watchlist-heading{align-items:flex-start;flex-direction:column}}
+
+
+/* Price alert workspace */
+.nexus-price-alerts{margin-top:22px;padding:18px;border:1px solid var(--border,#30343b);border-radius:14px;background:rgba(255,255,255,.018)}
+.nexus-alert-create{display:grid;grid-template-columns:1fr 1.35fr 1fr auto;gap:10px;align-items:end;margin:14px 0}
+.nexus-alert-create label{display:grid;gap:6px;color:var(--muted,#9ca3af);font-size:12px}
+.nexus-alert-create input,.nexus-alert-create select{width:100%;min-width:0;min-height:40px;padding:9px 10px;border:1px solid var(--border,#343941);border-radius:8px;background:var(--surface,#171a1f);color:var(--text,#f3f4f6);font:inherit}
+.nexus-alert-create button,.nexus-alert-actions button{min-height:40px;padding:9px 13px;border:1px solid var(--border,#454b55);border-radius:8px;background:var(--surface,#20242b);color:var(--text,#f3f4f6);font-weight:600;cursor:pointer}
+.nexus-alert-create button:disabled,.nexus-alert-actions button:disabled{opacity:.55;cursor:not-allowed}
+.nexus-alert-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:10px 0}
+.nexus-alert-message{margin:10px 0;padding:10px 12px;border-radius:8px;background:rgba(148,163,184,.1);color:var(--text,#f3f4f6);font-size:13px}
+.nexus-alert-list{display:grid;gap:8px;margin-top:12px}
+.nexus-alert-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--border,#30343b);border-radius:9px}
+.nexus-alert-row>div{display:grid;gap:3px}
+.nexus-alert-row>div span,.nexus-alert-row>span{font-size:12px;color:var(--muted,#9ca3af)}
+.nexus-alert-row .alert-triggered{color:#6ee7b7}
+.nexus-alert-row .alert-pending{color:#fbbf24}
+@media(max-width:700px){.nexus-alert-create{grid-template-columns:1fr 1fr}.nexus-alert-create button{grid-column:1/-1}.nexus-alert-row{grid-template-columns:minmax(0,1fr) auto}.nexus-alert-row .nexus-watchlist-remove{grid-column:2;grid-row:1}.nexus-alert-row>span{grid-column:1/-1;grid-row:2}}
