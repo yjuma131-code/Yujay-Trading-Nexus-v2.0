@@ -56,6 +56,7 @@ function MarketTable({ onSelectMarket }) {
     let fallbackTimer = null;
     let connection = null;
     let streamActive = false;
+    let restInFlight = false;
     const providerSymbols = WATCHLIST_SYMBOLS.map(symbol => BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, ''));
 
     const mapTick = (symbol, tick) => {
@@ -96,6 +97,8 @@ function MarketTable({ onSelectMarket }) {
     };
 
     const refresh = async () => {
+      if (!active || streamActive || restInFlight) return;
+      restInFlight = true;
       try {
         const params = new URLSearchParams();
         providerSymbols.forEach(symbol => params.append('symbols', symbol));
@@ -112,6 +115,8 @@ function MarketTable({ onSelectMarket }) {
         if (active) setLoading(false);
       } catch {
         if (active) setLoading(false);
+      } finally {
+        restInFlight = false;
       }
     };
 
@@ -139,7 +144,7 @@ function MarketTable({ onSelectMarket }) {
       }
     });
     connection.onclose(() => {
-      if (active) { setStreaming(false); startFallback(); }
+      if (active) { streamActive = false; setStreaming(false); startFallback(); }
     });
     connection.start()
       .then(() => connection.invoke('Subscribe', providerSymbols))
