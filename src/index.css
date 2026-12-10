@@ -374,3 +374,25 @@ body{background:#0d1117}
 /* Trade planner cloud sync status */
 .planner-sync-status{display:flex;align-items:center;gap:8px;width:max-content;max-width:100%;margin:12px 0 18px;padding:8px 11px;border:1px solid var(--border-color,#30363d);border-radius:8px;color:var(--muted,#8b949e);font-size:12px}
 .planner-sync-status svg{flex:0 0 auto;color:var(--accent,#58a6ff)}
+
+
+/* Personal watchlist */
+.nexus-watchlist{margin:20px 0;padding:16px;border:1px solid var(--border-color,#30363d);border-radius:12px;background:var(--panel-soft,#111820)}
+.nexus-watchlist-heading,.nexus-watchlist-heading>div,.nexus-watchlist-add,.nexus-watchlist-item{display:flex;align-items:center}
+.nexus-watchlist-heading{justify-content:space-between;gap:12px;margin-bottom:12px}
+.nexus-watchlist-heading>div{gap:8px}
+.nexus-watchlist-heading h3{display:flex;align-items:center;gap:7px;margin:0;font-size:15px}
+.nexus-watchlist-heading h3 svg{color:var(--accent,#58a6ff)}
+.nexus-watchlist-heading>span{font-size:11px;color:var(--muted,#8b949e)}
+.nexus-watchlist-items{display:flex;flex-wrap:wrap;gap:8px}
+.nexus-watchlist-item{gap:4px;border:1px solid var(--border-color,#30363d);border-radius:8px;padding:3px 5px 3px 10px;background:var(--panel,#161b22)}
+.nexus-watchlist-item.active{border-color:var(--accent,#58a6ff);background:rgba(88,166,255,.09)}
+.nexus-watchlist-symbol,.nexus-watchlist-remove{border:0;background:transparent;color:var(--text,#e6edf3);cursor:pointer}
+.nexus-watchlist-symbol{font-size:12px;font-weight:650;padding:5px 2px}
+.nexus-watchlist-remove{display:grid;place-items:center;color:var(--muted,#8b949e);padding:4px;border-radius:5px}
+.nexus-watchlist-remove:hover{color:var(--danger,#f85149);background:rgba(248,81,73,.1)}
+.nexus-watchlist-add{gap:8px;margin-top:12px;flex-wrap:wrap}
+.nexus-watchlist-add select{min-width:180px;flex:1}
+.nexus-watchlist-add button{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 12px;border:1px solid var(--border-color,#30363d);border-radius:8px;background:var(--panel,#161b22);color:var(--text,#e6edf3);cursor:pointer}
+.nexus-watchlist-add button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:520px){.nexus-watchlist{padding:12px}.nexus-watchlist-heading{align-items:flex-start;flex-direction:column}}
