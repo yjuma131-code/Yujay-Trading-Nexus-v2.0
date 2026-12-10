@@ -110,7 +110,7 @@ function MarketTable({ onSelectMarket }) {
           const providerSymbol = BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '');
           const tick = Array.isArray(payload) ? payload.find(item => item?.symbol === providerSymbol)
             : payload?.[providerSymbol] || payload?.items?.find(item => item?.symbol === providerSymbol);
-          if (tick) applyTick(tick);
+          if (tick) applyTick({ ...tick, symbol: tick.symbol || providerSymbol });
         }
         if (active) setLoading(false);
       } catch {
