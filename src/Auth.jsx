@@ -11,6 +11,17 @@ export default function Auth({ message: initialMessage = '' }) {
   const [message, setMessage] = useState(initialMessage)
   const [error, setError] = useState('')
 
+  async function continueWithGoogle() {
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } })
+      if (error) throw error
+    } catch (err) {
+      setError(err.message || 'Google sign-in could not be started.')
+      setBusy(false)
+    }
+  }
+
   async function submit(event) {
     event.preventDefault()
     setBusy(true); setError(''); setMessage('')
@@ -47,6 +58,8 @@ export default function Auth({ message: initialMessage = '' }) {
       <span className="eyebrow">YOUR TRADING WORKSPACE</span>
       <h1>{mode === 'signup' ? 'Create your free account' : mode === 'login' ? 'Welcome back' : 'Reset your password'}</h1>
       <p className="muted">Join traders using YUJAY Trading Nexus. Your account and journal are private to you.</p>
+      <button className="google-auth-button" type="button" onClick={continueWithGoogle} disabled={busy}><span className="google-mark" aria-hidden="true">G</span> Continue with Google</button>
+      <div className="auth-divider"><span>OR CONTINUE WITH EMAIL</span></div>
       <form className="auth-form" onSubmit={submit}>
         {mode === 'signup' && <label><span><UserRound size={16} /> Full name</span><input value={name} onChange={e => setName(e.target.value)} autoComplete="name" required minLength={2} placeholder="Your name" /></label>}
         <label><span><Mail size={16} /> Email address</span><input type="email" value={email} onChange={e => setEmail(e.target.value)} autoComplete="email" required placeholder="you@example.com" /></label>
