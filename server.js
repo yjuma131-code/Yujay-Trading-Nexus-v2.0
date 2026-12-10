@@ -14,6 +14,17 @@ const BIQUOTE_URL = 'https://biquote.io/api';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('X-Frame-Options', 'DENY');
+  if (process.env.NODE_ENV === 'production') {
+    res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+  }
+  next();
+});
 app.use(express.json({ limit: '20kb' }));
 
 // Verify Supabase access tokens on every private API route. These are public client
@@ -225,7 +236,11 @@ app.post('/api/chat', async (req, res) => {
 });
 
 if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(path.join(__dirname, 'dist')));
+  app.use(express.static(path.join(__dirname, 'dist'), {
+    index: false,
+    maxAge: '1y',
+    immutable: true
+  }));
   app.use((_req, res) => res.sendFile(path.join(__dirname, 'dist', 'index.html')));
 } else {
   const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'spa' });
