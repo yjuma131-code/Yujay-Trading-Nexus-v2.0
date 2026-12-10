@@ -246,6 +246,7 @@ function App() {
   const [user, setUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
   const [journalReady, setJournalReady] = useState(false)
+  const [journalOwnerId, setJournalOwnerId] = useState(null)
   const [accountMessage, setAccountMessage] = useState('')
   const [assistantQuestion, setAssistantQuestion] = useState('')
   const [assistantInstrument, setAssistantInstrument] = useState('XAU/USD')
@@ -273,10 +274,12 @@ function App() {
     if (!user) {
       setTrades([])
       setJournalReady(false)
+      setJournalOwnerId(null)
       return
     }
     let alive = true
     setJournalReady(false)
+    setJournalOwnerId(null)
     setAccountMessage('')
     ;(async () => {
       const { data, error } = await supabase.from('journal_entries')
@@ -320,6 +323,7 @@ function App() {
         accountBalance: row.account_balance == null ? null : Number(row.account_balance)
       }))
       setTrades(mapped)
+      setJournalOwnerId(user.id)
       setJournalReady(true)
     })().catch(error => {
       if (alive) {
@@ -331,7 +335,7 @@ function App() {
   }, [user?.id])
 
   useEffect(() => {
-    if (!user || !journalReady) return
+    if (!user || !journalReady || journalOwnerId !== user.id) return
     try { localStorage.setItem('yujay-trading-journal-v1:' + user.id, JSON.stringify(trades)) } catch { /* storage may be unavailable */ }
     const records = trades.map(item => ({
       user_id: user.id,
@@ -351,7 +355,7 @@ function App() {
       supabase.from('journal_entries').upsert(records, { onConflict: 'user_id,client_entry_id' })
         .then(({ error }) => { if (error) setAccountMessage('Journal sync issue: ' + error.message) })
     }
-  }, [trades, user?.id, journalReady])
+  }, [trades, user?.id, journalReady, journalOwnerId])
   const current = navigation.find(n => n.id === active)
   function navigate(id) { setActive(id); setMenuOpen(false) }
   async function sendAssistantMessage(event) {
