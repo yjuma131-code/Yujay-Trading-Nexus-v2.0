@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MARKET_GROUPS, getMarketSymbols } from './marketData.js';
 import MarketChart from './MarketChart.jsx';
 import { Star, Plus, X } from 'lucide-react';
@@ -9,6 +9,13 @@ const CANDLE_CACHE_TTL = 30_000;
 const WATCHLIST_KEY = 'yujay-nexus-watchlist-v1';
 const ALL_SYMBOLS = Object.values(MARKET_GROUPS).flat();
 const DEFAULT_WATCHLIST = ['EUR/USD', 'GBP/USD', 'XAU/USD', 'BTC/USDT'];
+const ALERTS_KEY = 'yujay-nexus-price-alerts-v1';
+function readPriceAlerts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ALERTS_KEY) || '[]');
+    return Array.isArray(saved) ? saved.filter(item => item && ALL_SYMBOLS.includes(item.symbol) && ['above', 'below'].includes(item.direction) && Number.isFinite(Number(item.target))).slice(0, 30) : [];
+  } catch { return []; }
+}
 
 function readWatchlist() {
   try {
@@ -64,6 +71,12 @@ export default function MarketWorkspace({ selectedSymbol }) {
   const [chartExpanded, setChartExpanded] = useState(false);
   const [watchlist, setWatchlist] = useState(readWatchlist);
   const [watchlistChoice, setWatchlistChoice] = useState('');
+  const [priceAlerts, setPriceAlerts] = useState(readPriceAlerts);
+  const [alertDirection, setAlertDirection] = useState('above');
+  const [alertTarget, setAlertTarget] = useState('');
+  const [alertMessage, setAlertMessage] = useState('');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(() => typeof Notification !== 'undefined' && Notification.permission === 'granted');
+  const notifiedIds = useRef(new Set());
   const symbols = useMemo(() => getMarketSymbols(group), [group]);
   const tradingViewSymbol = TRADINGVIEW_SYMBOLS[group]?.[symbol] || null;
 
@@ -122,6 +135,84 @@ export default function MarketWorkspace({ selectedSymbol }) {
     return () => controller.abort();
   }, [symbol]);
 
+  function savePriceAlerts(next) {
+    setPriceAlerts(next);
+    try { localStorage.setItem(ALERTS_KEY, JSON.stringify(next)); } catch { setAlertMessage('Browser storage is unavailable. Alerts may not be saved.'); }
+  }
+
+  function addPriceAlert() {
+    const target = Number(alertTarget);
+    if (!Number.isFinite(target) || target <= 0) { setAlertMessage('Enter a valid target price greater than zero.'); return; }
+    if (priceAlerts.length >= 30) { setAlertMessage('You can save up to 30 price alerts.'); return; }
+    savePriceAlerts([...priceAlerts, { id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, symbol, direction: alertDirection, target, createdAt: new Date().toISOString(), triggeredAt: null }]);
+    setAlertTarget('');
+    setAlertMessage('Price alert saved. It will be checked while this page is open.');
+  }
+
+  async function enableNotifications() {
+    if (typeof Notification === 'undefined') { setAlertMessage('This browser does not support desktop notifications. In-page alerts will still work.'); return; }
+    try {
+      const permission = await Notification.requestPermission();
+      setNotificationsEnabled(permission === 'granted');
+      setAlertMessage(permission === 'granted' ? 'Browser notifications enabled.' : 'Notifications were not enabled. In-page alerts will still work.');
+    } catch { setAlertMessage('Could not enable browser notifications. In-page alerts will still work.'); }
+  }
+
+  useEffect(() => {
+    if (!priceAlerts.some(alert => !alert.triggeredAt)) return undefined;
+    let active = true;
+    let inFlight = false;
+    const checkAlerts = async () => {
+      if (!active || inFlight || document.visibilityState === 'hidden') return;
+      const pending = priceAlerts.filter(alert => !alert.triggeredAt);
+      if (!pending.length) return;
+      inFlight = true;
+      try {
+        const providerSymbols = [...new Set(pending.map(alert => BIQUOTE_SYMBOLS[alert.symbol] || alert.symbol.replace(/[^A-Z0-9]/g, '')))];
+        const params = new URLSearchParams();
+        providerSymbols.forEach(item => params.append('symbols', item));
+        const response = await fetch('https://biquote.io/api/latest?' + params.toString(), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.message || payload.error || 'Price feed unavailable');
+        const triggered = [];
+        for (const alert of pending) {
+          const providerSymbol = BIQUOTE_SYMBOLS[alert.symbol] || alert.symbol.replace(/[^A-Z0-9]/g, '');
+          const tick = Array.isArray(payload) ? payload.find(item => String(item?.symbol).toUpperCase() === providerSymbol)
+            : payload?.[providerSymbol] || payload?.items?.find(item => String(item?.symbol).toUpperCase() === providerSymbol);
+          const bid = Number(tick?.bid), ask = Number(tick?.ask), mid = Number(tick?.mid);
+          const price = tick?.mid != null && Number.isFinite(mid) ? mid
+            : tick?.bid != null && tick?.ask != null && Number.isFinite(bid) && Number.isFinite(ask) ? (bid + ask) / 2 : NaN;
+          if (!Number.isFinite(price) || price <= 0) continue;
+          const reached = alert.direction === 'above' ? price >= Number(alert.target) : price <= Number(alert.target);
+          if (reached) triggered.push({ ...alert, triggeredAt: new Date().toISOString(), triggeredPrice: price });
+        }
+        if (active && triggered.length) {
+          setPriceAlerts(current => {
+            const next = current.map(item => triggered.find(hit => hit.id === item.id) || item);
+            try { localStorage.setItem(ALERTS_KEY, JSON.stringify(next)); } catch { /* Keep in-memory alert state. */ }
+            return next;
+          });
+          for (const alert of triggered) {
+            if (notifiedIds.current.has(alert.id)) continue;
+            notifiedIds.current.add(alert.id);
+            const message = `${alert.symbol} reached ${alert.direction} ${alert.target}. Latest indicative price: ${Number(alert.triggeredPrice).toLocaleString()}.`;
+            setAlertMessage(message);
+            if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+              try { new Notification('YUJAY price alert', { body: message }); } catch { /* In-page alert remains available. */ }
+            }
+          }
+        }
+      } catch {
+        if (active) setAlertMessage('Price check unavailable right now. Alerts will retry automatically.');
+      } finally { inFlight = false; }
+    };
+    checkAlerts();
+    const timer = setInterval(checkAlerts, 30000);
+    const onVisibility = () => { if (document.visibilityState === 'visible') checkAlerts(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => { active = false; clearInterval(timer); document.removeEventListener('visibilitychange', onVisibility); };
+  }, [priceAlerts]);
+
   function saveWatchlist(next) {
     setWatchlist(next);
     try { localStorage.setItem(WATCHLIST_KEY, JSON.stringify(next)); } catch { /* Browser storage may be unavailable. */ }
@@ -172,6 +263,19 @@ export default function MarketWorkspace({ selectedSymbol }) {
       </div>
       <div className="nexus-watchlist-add"><select aria-label="Choose market to add" value={watchlistChoice} onChange={e => setWatchlistChoice(e.target.value)}><option value="">Choose a market…</option>{Object.entries(MARKET_GROUPS).map(([name, items]) => <optgroup key={name} label={name}>{items.filter(item => !watchlist.includes(item)).map(item => <option key={item} value={item}>{item}</option>)}</optgroup>)}</select><button type="button" onClick={addToWatchlist} disabled={watchlist.length >= 20 || (!watchlistChoice && watchlist.includes(symbol))}><Plus size={15} /> Add market</button></div>
       <small className="market-footnote">Your watchlist is stored in this browser only. It does not sync between devices yet.</small>
+    </div>
+    <div className="nexus-price-alerts">
+      <div className="nexus-watchlist-heading"><div><span className="eyebrow">PRICE MONITOR</span><h3>Price alerts</h3></div><span>{priceAlerts.filter(item => !item.triggeredAt).length} active · {priceAlerts.length}/30 saved</span></div>
+      <p className="market-footnote">Create a one-time target alert for the selected market. Checks run every 30 seconds while this page is open and visible.</p>
+      <div className="nexus-alert-create">
+        <label>Market <input value={symbol} readOnly aria-label="Selected market" /></label>
+        <label>Condition <select value={alertDirection} onChange={event => setAlertDirection(event.target.value)}><option value="above">Price rises to / above</option><option value="below">Price falls to / below</option></select></label>
+        <label>Target price <input type="number" min="0" step="any" value={alertTarget} onChange={event => setAlertTarget(event.target.value)} placeholder="Enter target" /></label>
+        <button type="button" onClick={addPriceAlert} disabled={priceAlerts.length >= 30}>Add alert</button>
+      </div>
+      <div className="nexus-alert-actions"><button type="button" className="secondary-button" onClick={enableNotifications} disabled={notificationsEnabled}>{notificationsEnabled ? "Browser notifications enabled" : "Enable browser notifications"}</button><span className="market-footnote">Browser/device only · no background checks when closed</span></div>
+      {alertMessage && <p className="nexus-alert-message" role="status">{alertMessage}</p>}
+      <div className="nexus-alert-list">{priceAlerts.map(alert => <div className="nexus-alert-row" key={alert.id}><div><b>{alert.symbol}</b><span>{alert.direction === "above" ? "At or above" : "At or below"} {Number(alert.target).toLocaleString()}</span></div><span className={alert.triggeredAt ? "alert-triggered" : "alert-pending"}>{alert.triggeredAt ? "Triggered · " + Number(alert.triggeredPrice).toLocaleString() : "Monitoring"}</span><button type="button" className="nexus-watchlist-remove" aria-label={"Delete alert for " + alert.symbol} onClick={() => savePriceAlerts(priceAlerts.filter(item => item.id !== alert.id))}><X size={14} /></button></div>)}{!priceAlerts.length && <span className="muted">No price alerts yet.</span>}</div>
     </div>
     <div className="market-data-status" aria-live="polite">
       <b>YUJAY AI MARKET DATA:</b>{' '}
