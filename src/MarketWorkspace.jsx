@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { MARKET_GROUPS, getMarketSymbols } from './marketData.js';
 import MarketChart from './MarketChart.jsx';
 
-const BIQUOTE_SYMBOLS = { 'BTC/USDT':'BTCUSD', 'ETH/USDT':'ETHUSD', 'SOL/USDT':'SOLUSD' };
+const BIQUOTE_SYMBOLS = { 'BTC/USDT':'BTCUSD', 'ETH/USDT':'ETHUSD', 'SOL/USDT':'SOLUSD' };\nconst candleCache = new Map();\nconst CANDLE_CACHE_TTL = 30_000;
 
 const TRADINGVIEW_SYMBOLS = {
   Forex: {
@@ -80,16 +80,25 @@ export default function MarketWorkspace({ selectedSymbol }) {
     setDataStatus('checking');
     setCandleInfo(null);
     const providerSymbol = BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '');
+    const cacheKey = providerSymbol + ':1h:100';
+    const cached = candleCache.get(cacheKey);
+    if (cached && Date.now() - cached.savedAt < CANDLE_CACHE_TTL) {
+      setCandleInfo(cached.info);
+      setDataStatus(cached.info.count ? 'connected' : 'unavailable');
+      return () => controller.abort();
+    }
     const params = new URLSearchParams({ interval: '1h', limit: '100' });
     fetch('https://biquote.io/api/' + encodeURIComponent(providerSymbol) + '/ohlc?' + params.toString(), { signal: controller.signal, headers: { Accept: 'application/json' } })
       .then(async response => {
         const payload = await response.json().catch(() => ({}));
-        if (!response.ok) throw new Error(payload.error || 'Market data unavailable');
+        if (!response.ok) throw new Error(payload.message || payload.error || 'Market data unavailable');
         return payload;
       })
       .then(payload => {
         const bars = Array.isArray(payload.bars) ? payload.bars : [];
-        setCandleInfo({ count: bars.length, latest: bars[0] || null });
+        const info = { count: bars.length, latest: bars[0] || null };
+        candleCache.set(cacheKey, { info, savedAt: Date.now() });
+        setCandleInfo(info);
         setDataStatus(bars.length ? 'connected' : 'unavailable');
       })
       .catch(error => {
@@ -118,7 +127,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
       </label>
       <div className="feed-status"><span>●</span> TRADINGVIEW CHART</div>
     </div>
-    {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' candlestick chart'} /> : <div className="chart-shell chart-empty"><b>Chart mapping unavailable</b><span>TradingView does not currently have a configured chart symbol for {symbol} in this workspace.</span></div>}
+    {!chartExpanded && (tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' candlestick chart'} /> : <div className="chart-shell chart-empty"><b>Chart mapping unavailable</b><span>TradingView does not currently have a configured chart symbol for {symbol} in this workspace.</span></div>)}
     <div className="chart-expand-row"><button type="button" className="chart-expand-button" onClick={() => setChartExpanded(true)} aria-label="Expand TradingView chart" title="Expand chart">⛶ Full screen</button></div>
     <div className="market-data-status" aria-live="polite">
       <b>YUJAY AI MARKET DATA:</b>{' '}
