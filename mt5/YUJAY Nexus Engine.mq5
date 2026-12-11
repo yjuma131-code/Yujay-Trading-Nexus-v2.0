@@ -13,6 +13,8 @@ input int    InpRequestTimeoutMs = 10000;
 
 string g_deviceToken = "";
 string g_apiBaseUrl  = "";
+string g_syncCursorName = "";
+long   g_lastSyncedTicket = 0;
 
 // Escape text before placing it inside a JSON string.
 string JsonEscape(const string value)
@@ -172,8 +174,7 @@ string BuildAccountPayload()
 // account + deal ticket, so repeating this window is safe after reconnects.
 bool SendClosedDeals()
 {
-   datetime fromTime = TimeCurrent() - 30 * 86400;
-   if(!HistorySelect(fromTime, TimeCurrent()))
+   if(!HistorySelect(0, TimeCurrent()))
    {
       PrintFormat("YUJAY Nexus: Could not select deal history. Error %d", GetLastError());
       return false;
@@ -182,10 +183,11 @@ bool SendClosedDeals()
    string deals = "[";
    int count = 0;
    int total = HistoryDealsTotal();
-   for(int i = total - 1; i >= 0 && count < 100; i--)
+   long batchLastTicket = g_lastSyncedTicket;
+   for(int i = 0; i < total && count < 100; i++)
    {
       ulong ticket = HistoryDealGetTicket(i);
-      if(ticket == 0) continue;
+      if(ticket == 0 || (long)ticket <= g_lastSyncedTicket) continue;
       ENUM_DEAL_ENTRY entry = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(ticket, DEAL_ENTRY);
       if(entry != DEAL_ENTRY_OUT && entry != DEAL_ENTRY_OUT_BY && entry != DEAL_ENTRY_INOUT)
          continue;
@@ -220,6 +222,7 @@ bool SendClosedDeals()
          + "\"comment\":\"" + JsonEscape(comment) + "\""
          + "}";
       count++;
+      batchLastTicket = (long)ticket;
    }
    deals += "]";
    if(count == 0) return true;
@@ -234,7 +237,9 @@ bool SendClosedDeals()
       if(status == 401) g_deviceToken = "";
       return false;
    }
-   PrintFormat("YUJAY Nexus: Closed-deal history sync sent. Deals in batch: %d", count);
+   g_lastSyncedTicket = batchLastTicket;
+   GlobalVariableSet(g_syncCursorName, (double)g_lastSyncedTicket);
+   PrintFormat("YUJAY Nexus: Closed-deal history sync sent. Deals in batch: %d | Cursor: %I64d", count, g_lastSyncedTicket);
    return true;
 }
 
@@ -272,6 +277,9 @@ bool SendHeartbeat()
 int OnInit()
 {
    g_apiBaseUrl = TrimTrailingSlash(InpApiBaseUrl);
+   g_syncCursorName = "YUJAY_D_" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_" + StringSubstr(AccountInfoString(ACCOUNT_SERVER), 0, 18);
+   if(GlobalVariableCheck(g_syncCursorName))
+      g_lastSyncedTicket = (long)GlobalVariableGet(g_syncCursorName);
    if(g_apiBaseUrl == "")
    {
       Print("YUJAY Nexus: API base URL is empty.");
