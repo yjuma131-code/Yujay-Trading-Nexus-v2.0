@@ -3,6 +3,7 @@ import MarketWorkspace from './MarketWorkspace.jsx'
 import TradePlanner from './TradePlanner.jsx'
 import Academy from './Academy.jsx'
 import Auth from './Auth.jsx'
+import NexusAgents from './NexusAgents.jsx'
 import { PerformanceCentre, EconomicCalendar, BrokerDirectory, CommunityHub, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
 import { supabase } from './lib/supabase.js'
 import * as signalR from '@microsoft/signalr'
@@ -22,6 +23,7 @@ const navigation = [
   { id: 'journal', label: 'Nexus Journal', icon: BookOpen },
   { id: 'performance', label: 'Nexus Insights', icon: LineChart },
   { id: 'assistant', label: 'Nexus Intelligence', icon: Bot },
+  { id: 'agents', label: 'Nexus AI Traders', icon: Activity },
   { id: 'academy', label: 'Nexus Academy', icon: GraduationCap },
   { id: 'calendar', label: 'Economic calendar', icon: CalendarDays },
   { id: 'brokers', label: 'Broker directory', icon: Building2 },
@@ -559,6 +561,7 @@ function App() {
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
         {active === 'analysis' && <Analysis />}
         {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} />}
+        {active === 'agents' && <NexusAgents />}
         {active === 'assistant' && <section className={"panel assistant-panel " + (assistantExpanded ? "assistant-expanded" : "")}>
           <div className="assistant-heading">
             <div><span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2></div>
