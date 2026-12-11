@@ -11,7 +11,7 @@ import {
   Activity, BarChart3, BookOpen, Calculator, ClipboardCheck, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
   Bot, CandlestickChart, Trash2, Target, GraduationCap,
-  UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart
+  UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
 } from 'lucide-react'
 
 const navigation = [
@@ -24,6 +24,7 @@ const navigation = [
   { id: 'performance', label: 'Nexus Insights', icon: LineChart },
   { id: 'assistant', label: 'Nexus Intelligence', icon: Bot },
   { id: 'agents', label: 'Nexus AI Traders', icon: Activity },
+  { id: 'mt5', label: 'MT5 Connection', icon: Cable },
   { id: 'academy', label: 'Nexus Academy', icon: GraduationCap },
   { id: 'calendar', label: 'Economic calendar', icon: CalendarDays },
   { id: 'brokers', label: 'Broker directory', icon: Building2 },
@@ -357,6 +358,132 @@ function Analysis() {
   </section>
 }
 
+function MT5Connection({ accessToken }) {
+  const [pairingCode, setPairingCode] = useState('');
+  const [expiresAt, setExpiresAt] = useState(null);
+  const [sessions, setSessions] = useState([]);
+  const [statusLoading, setStatusLoading] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+
+  async function loadStatus() {
+    setStatusLoading(true);
+    setError('');
+    try {
+      const response = await fetch('/api/mt5/status', {
+        headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' },
+        cache: 'no-store'
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not load MT5 connection status.');
+      setSessions(Array.isArray(data.sessions) ? data.sessions : []);
+    } catch (err) {
+      setError(err.message || 'Could not load MT5 connection status.');
+    } finally {
+      setStatusLoading(false);
+    }
+  }
+
+  async function createPairingCode() {
+    setCreating(true);
+    setError('');
+    setNotice('');
+    setPairingCode('');
+    setExpiresAt(null);
+    try {
+      const response = await fetch('/api/mt5/pairing/create', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + accessToken,
+          Accept: 'application/json'
+        },
+        body: JSON.stringify({})
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Could not create a pairing code.');
+      if (!data.code) throw new Error('The server did not return a pairing code.');
+      setPairingCode(data.code);
+      setExpiresAt(Date.now() + (Number(data.expiresInSeconds) || 300) * 1000);
+      setNotice('Pairing code created. Enter it in the UJ Nexus Engine EA Inputs in MT5.');
+    } catch (err) {
+      setError(err.message || 'Could not create a pairing code.');
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  useEffect(() => {
+    if (accessToken) loadStatus();
+  }, [accessToken]);
+
+  const connectedCount = sessions.filter(item => item.connected).length;
+  return <section className="panel mt5-connection-panel">
+    <div className="mt5-hero">
+      <div className="mt5-hero-icon"><Cable size={25} /></div>
+      <div>
+        <span className="eyebrow">PLATFORM BRIDGE</span>
+        <h2>MetaTrader 5 connection</h2>
+        <p>Pair your MT5 terminal with your YUJAY account using a short-lived one-time code.</p>
+      </div>
+    </div>
+
+    <div className="mt5-status-card">
+      <div>
+        <span className="mt5-label">CONNECTION STATUS</span>
+        <strong className={connectedCount ? 'mt5-status-online' : 'mt5-status-offline'}>
+          <span className="mt5-status-dot" />{connectedCount ? 'Terminal connected' : 'Not connected yet'}
+        </strong>
+        <small>{connectedCount ? connectedCount + ' active terminal connection(s)' : 'Generate a pairing code to connect your terminal.'}</small>
+      </div>
+      <button type="button" className="secondary-button" onClick={loadStatus} disabled={statusLoading}>
+        {statusLoading ? 'Checking…' : 'Refresh status'}
+      </button>
+    </div>
+
+    <div className="mt5-pair-card">
+      <span className="eyebrow">STEP 1 · GENERATE A CODE</span>
+      <h3>Create a secure pairing code</h3>
+      <p>The code is valid for five minutes and can be used once. Generate it only when MT5 is ready for pairing.</p>
+      <button type="button" className="primary-button" onClick={createPairingCode} disabled={creating}>
+        {creating ? 'Generating…' : 'Generate Pairing Code'}
+      </button>
+      {pairingCode && <div className="mt5-code-box">
+        <span>YOUR ONE-TIME PAIRING CODE</span>
+        <strong>{pairingCode}</strong>
+        <small>{expiresAt && expiresAt > Date.now() ? 'Expires in up to five minutes. Keep this code private.' : 'This code may have expired. Generate a new one if needed.'}</small>
+        <button type="button" className="secondary-button" onClick={() => { navigator.clipboard?.writeText(pairingCode).then(() => setNotice('Pairing code copied.')).catch(() => setNotice('Select and copy the code manually.')); }}>Copy code</button>
+      </div>}
+    </div>
+
+    {notice && <p className="mt5-feedback mt5-feedback-success" role="status">{notice}</p>}
+    {error && <p className="mt5-feedback mt5-feedback-error" role="alert">{error}</p>}
+
+    <div className="mt5-instructions">
+      <span className="eyebrow">STEP 2 · PAIR YOUR MT5 TERMINAL</span>
+      <ol>
+        <li>In MT5, open the chart where you want the connector to run.</li>
+        <li>Drag <b>UJ Nexus Engine</b> from Navigator → Expert Advisors onto the chart.</li>
+        <li>In the EA Inputs, paste the pairing code into <b>PairingCode</b>.</li>
+        <li>Confirm the server URL is <code>https://yujay-trading-nexus.onrender.com</code>, then press OK.</li>
+      </ol>
+      <p className="mt5-safety-note"><ShieldCheck size={16} /> This connector currently reports account connectivity only. Automated order execution is disabled. Use a demo account for initial connection checks.</p>
+    </div>
+
+    {sessions.length > 0 && <div className="mt5-session-list">
+      <div className="module-section-title"><h3>Paired terminals</h3><span>{sessions.length} recorded</span></div>
+      {sessions.map((session, index) => <article key={index}>
+        <span className={'mt5-session-indicator ' + (session.connected ? 'online' : '')} />
+        <div><b>{session.brokerServer || 'Broker not reported'}</b><small>Account {session.accountLogin || '—'} · {(session.environment || 'unknown').toUpperCase()} · {session.lastSeenAt ? 'Last seen ' + new Date(session.lastSeenAt).toLocaleString() : 'Waiting for first heartbeat'}</small></div>
+        <strong>{session.connected ? 'Connected' : 'Offline'}</strong>
+      </article>)}
+    </div>}
+
+    <p className="mt5-disclaimer">Connection records are currently temporary and may be cleared when the server restarts or redeploys. This page does not enable trading or guarantee that a terminal will remain connected.</p>
+  </section>
+}
+
 function App() {
   const [active, setActive] = useState('overview')
   const [selectedMarket, setSelectedMarket] = useState('EUR/USD')
@@ -562,6 +689,7 @@ function App() {
         {active === 'analysis' && <Analysis />}
         {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} />}
         {active === 'agents' && <NexusAgents />}
+        {active === 'mt5' && <MT5Connection accessToken={accessToken} />}
         {active === 'assistant' && <section className={"panel assistant-panel " + (assistantExpanded ? "assistant-expanded" : "")}>
           <div className="assistant-heading">
             <div><span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2></div>
