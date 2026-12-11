@@ -58,7 +58,7 @@ export default function Auth({ message: initialMessage = '' }) {
 
   return <main className="auth-page">
     <section className="auth-card">
-      <div className="auth-brand"><span><Activity size={25} /></span><div><b>YUJAY</b><small>TRADING NEXUS 2.0</small></div></div>
+      <div className="auth-brand"><img src="/yujay-nexus-logo.svg" alt="YUJAY Nexus" /></div>
       <span className="eyebrow">YOUR TRADING WORKSPACE</span>
       <h1>{mode === 'signup' ? 'Create your free account' : mode === 'login' ? 'Welcome back' : 'Reset your password'}</h1>
       <p className="muted">Join traders using YUJAY Trading Nexus. Your account and journal are private to you.</p>
