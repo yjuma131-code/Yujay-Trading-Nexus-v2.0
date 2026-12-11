@@ -386,7 +386,7 @@ app.post('/api/mt5/deals/sync', async (req, res) => {
 app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const { data, error } = await mt5Admin.from('mt5_sessions')
-    .select('broker_server,account_login,environment,last_seen_at,account_snapshot')
+    .select('token_hash,broker_server,account_login,environment,last_seen_at,account_snapshot,created_at')
     .eq('user_id', req.authUser.id)
     .is('revoked_at', null)
     .order('created_at', { ascending: false });
@@ -396,6 +396,8 @@ app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
     return res.status(503).json({ error: 'Could not load MT5 connection status.' });
   }
   const sessions = (data || []).map(s => ({
+    sessionRef: sha256(s.token_hash),
+    createdAt: s.created_at || null,
     brokerServer: s.broker_server || null,
     accountLogin: s.account_login || null,
     environment: s.environment || 'unknown',
@@ -405,6 +407,43 @@ app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
   }));
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ sessions, orderExecution: 'disabled', persistence: 'supabase' });
+});
+
+app.post('/api/mt5/sessions/revoke', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const sessionRef = typeof req.body?.sessionRef === 'string' ? req.body.sessionRef.trim().toLowerCase() : '';
+  if (!/^[a-f0-9]{64}$/.test(sessionRef)) {
+    return res.status(400).json({ error: 'Choose a valid connection to disconnect.' });
+  }
+
+  const { data: sessions, error: lookupError } = await mt5Admin
+    .from('mt5_sessions')
+    .select('token_hash')
+    .eq('user_id', req.authUser.id)
+    .is('revoked_at', null);
+
+  if (lookupError) {
+    console.error('MT5 revoke lookup error:', lookupError.code || 'database_error');
+    return res.status(503).json({ error: 'Could not locate that broker connection.' });
+  }
+  const match = (sessions || []).find(session => sha256(session.token_hash) === sessionRef);
+  if (!match) return res.status(404).json({ error: 'That connection was not found or is already disconnected.' });
+
+  const { data, error } = await mt5Admin.from('mt5_sessions')
+    .update({ revoked_at: new Date().toISOString() })
+    .eq('user_id', req.authUser.id)
+    .eq('token_hash', match.token_hash)
+    .is('revoked_at', null)
+    .select('token_hash')
+    .maybeSingle();
+
+  if (error) {
+    console.error('MT5 revoke update error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not disconnect this broker account.' });
+  }
+  if (!data) return res.status(404).json({ error: 'That connection is already disconnected.' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ ok: true, disconnected: true, orderExecution: 'disabled' });
 });
 
 app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
