@@ -280,6 +280,21 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
   if (typeof account.login === 'string' || typeof account.login === 'number') update.account_login = String(account.login).slice(0, 40);
   if (typeof account.demo === 'boolean') update.environment = account.demo ? 'demo' : 'live';
 
+  // Accept only known, finite account metrics. Never trust arbitrary terminal payload fields.
+  const numericFields = ['balance', 'equity', 'profit', 'margin', 'freeMargin', 'marginLevel'];
+  const snapshot = {};
+  for (const field of numericFields) {
+    const value = Number(account[field]);
+    if (account[field] !== undefined && Number.isFinite(value) && Math.abs(value) <= 1e12) snapshot[field] = value;
+  }
+  for (const field of ['currency', 'company', 'name', 'tradeMode']) {
+    if (typeof account[field] === 'string') snapshot[field] = account[field].slice(0, 80);
+  }
+  if (typeof account.leverage === 'number' && Number.isInteger(account.leverage) && account.leverage >= 0 && account.leverage <= 1000000) {
+    snapshot.leverage = account.leverage;
+  }
+  if (Object.keys(snapshot).length) update.account_snapshot = snapshot;
+
   const { data, error } = await mt5Admin.from('mt5_sessions')
     .update(update)
     .eq('token_hash', tokenHash)
@@ -300,7 +315,7 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
 app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const { data, error } = await mt5Admin.from('mt5_sessions')
-    .select('broker_server,account_login,environment,last_seen_at')
+    .select('broker_server,account_login,environment,last_seen_at,account_snapshot')
     .eq('user_id', req.authUser.id)
     .is('revoked_at', null)
     .order('created_at', { ascending: false });
@@ -314,7 +329,8 @@ app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
     accountLogin: s.account_login || null,
     environment: s.environment || 'unknown',
     connected: Boolean(s.last_seen_at && Date.now() - Date.parse(s.last_seen_at) < 90_000),
-    lastSeenAt: s.last_seen_at || null
+    lastSeenAt: s.last_seen_at || null,
+    account: s.account_snapshot || null
   }));
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ sessions, orderExecution: 'disabled', persistence: 'supabase' });
