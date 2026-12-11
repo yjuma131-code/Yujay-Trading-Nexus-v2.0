@@ -53,7 +53,6 @@ export function evaluateRiskGuards({
   accountEnvironment = 'demo',
   equity,
   dailyStartingEquity,
-  dailyRealizedPnl = 0,
   dailyLossLimitPct = 3,
   openPositions = 0,
   maxOpenPositions = 1,
@@ -72,7 +71,11 @@ export function evaluateRiskGuards({
     Number(openPositions) < Number(maxOpenPositions) ? 'Position limit not reached.' : 'Maximum simultaneous positions reached.');
 
   const baseline = Number(dailyStartingEquity);
-  const dailyLossPct = baseline > 0 ? Math.max(0, -(Number(dailyRealizedPnl) + (Number(equity) - baseline))) / baseline * 100 : Infinity;
+  // Equity already reflects realized P/L, so adding dailyRealizedPnl here would double-count it.
+  const currentEquity = Number(equity);
+  const dailyLossPct = finitePositive(dailyStartingEquity) && Number.isFinite(currentEquity)
+    ? Math.max(0, baseline - currentEquity) / baseline * 100
+    : Infinity;
   add('Daily loss limit', dailyLossPct < Number(dailyLossLimitPct),
     Number.isFinite(dailyLossPct) ? 'Current daily drawdown: ' + dailyLossPct.toFixed(2) + '%.' : 'Daily drawdown cannot be calculated.');
 
