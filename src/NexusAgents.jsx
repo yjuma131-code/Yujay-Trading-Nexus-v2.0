@@ -130,6 +130,22 @@ export default function NexusAgents() {
           <div className="nax-fields" style={{marginTop:14}}>
             {AGENTS.map(a=><div className="nax-metric" key={a.id}><small>{a.name} · closed / win rate</small><strong>{learning.byAgent?.[a.id]?.closedTrades ?? 0} / {learning.byAgent?.[a.id]?.winRatePct == null ? '—' : learning.byAgent[a.id].winRatePct+'%'}</strong></div>)}
           </div>
+          <h3 style={{marginTop:18}}>Verified MT5 closed-deal history</h3>
+          <p className="nax-muted">Imported from the paired MT5 terminal. These are actual broker-terminal deal records, shown separately from AI signal outcomes because a deal is not automatically matched to an AI signal.</p>
+          <div className="nax-result">
+            <div className="nax-metric"><small>Imported exit deals</small><strong>{learning.actualTradeHistory?.totalClosedDeals ?? 0}</strong></div>
+            <div className="nax-metric"><small>Profitable deals</small><strong>{learning.actualTradeHistory?.wins ?? 0}</strong></div>
+            <div className="nax-metric"><small>Negative deals</small><strong>{learning.actualTradeHistory?.losses ?? 0}</strong></div>
+            <div className="nax-metric"><small>Actual deal win rate</small><strong>{learning.actualTradeHistory?.winRatePct == null ? '—' : learning.actualTradeHistory.winRatePct+'%'}</strong></div>
+            <div className="nax-metric"><small>Net P/L · account currency</small><strong>{Number(learning.actualTradeHistory?.netPnl || 0).toFixed(2)}</strong></div>
+          </div>
+          {(learning.actualTradeHistory?.recentDeals||[]).length===0?<p className="nax-muted">No MT5 closed deals received yet. The terminal must be paired and online with the updated Expert Advisor.</p>:
+            <div style={{display:'grid',gap:8,marginTop:10}}>
+              {(learning.actualTradeHistory?.recentDeals||[]).slice(0,10).map(deal=><div className="nax-metric" key={deal.deal_ticket}>
+                <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><strong>{deal.symbol} · {deal.deal_type}</strong><strong>{Number(deal.net_pnl).toFixed(2)}</strong></div>
+                <p className="nax-muted">Ticket {deal.deal_ticket} · Volume {deal.volume} · {new Date(deal.deal_time).toLocaleString()}</p>
+              </div>)}
+            </div>}
           <h3 style={{marginTop:18}}>Pending signals · record the result</h3>
           {(learning.recentRecords||[]).filter(record=>record.status==='pending').length===0?<p className="nax-muted">No pending learning records yet. New analyses will appear here when saved.</p>:
             (learning.recentRecords||[]).filter(record=>record.status==='pending').map(record=>{
