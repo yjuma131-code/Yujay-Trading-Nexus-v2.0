@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { analyseMarket } from './src/lib/nexusIntelligence.js';
+import { getNexusKnowledge, NEXUS_KNOWLEDGE_VERSION } from './src/lib/nexusKnowledge.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -374,7 +375,118 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
   }
 });
 
+app.get('/api/nexus/knowledge', requireYujayUser, (req, res) => {
+  const agent = typeof req.query.agent === 'string' ? req.query.agent : 'day';
+  const knowledge = getNexusKnowledge(agent);
+  if (!knowledge) return res.status(400).json({ error: 'Choose a valid Nexus agent.' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json(knowledge);
+});
+
 app.get('/api/health', (_req, res) => {
+  res.json({
+    ok: true,
+    nativeIntelligenceConfigured: true,
+    knowledgeBaseVersion: NEXUS_KNOWLEDGE_VERSION,
+    externalAssistantConfigured: Boolean(process.env.GEMINI_API_KEY),
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    marketDataConfigured: true,
+    marketDataProvider: 'biquote',
+    executionEnabled: false
+  });
+});
+
+app.post('/api/chat', async (req, res) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: 'AI service is not configured on the server yet.' });
+
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  const selectedInstrument = typeof req.body?.instrument === 'string' ? req.body.instrument.slice(0, 30) : 'EUR/USD';
+  const selectedInterval = typeof req.body?.interval === 'string' && MARKET_INTERVALS.has(req.body.interval) ? req.body.interval : '1h';
+  const instrument = resolveRequestedMarket(message, selectedInstrument);
+  const interval = resolveRequestedInterval(message, selectedInterval);
+  const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+
+  if (!message) return res.status(400).json({ error: 'Please enter a question.' });
+  if (message.length > 4000) return res.status(400).json({ error: 'Please keep each message under 4,000 characters.' });
+
+  const safeHistory = history
+    .filter(item => item && ['user', 'model'].includes(item.role) && typeof item.text === 'string')
+    .map(item => ({ role: item.role, parts: [{ text: item.text.slice(0, 2000) }] }));
+
+  let marketContext = 'Live market candles could not be retrieved for this instrument. Do not invent current prices or technical levels; explain the limitation.';
+  try {
+    const market = await getMarketCandles(instrument, interval, 80);
+    const recent = market.candles.slice(-40).map(c => ({
+      time: new Date(c.time * 1000).toISOString(),
+      open: c.open, high: c.high, low: c.low, close: c.close, isOpen: c.isOpen
+    }));
+    marketContext = `Market data source: BiQuote. Instrument: ${market.symbol}. Timeframe: ${interval}. Retrieved at: ${new Date().toISOString()}. These are indicative mid-price candles, not guaranteed executable broker prices. Candle data (oldest to newest): ${JSON.stringify(recent)}`;
+  } catch (error) {
+    console.error('AI market context unavailable:', error.message || 'provider_error');
+  }
+
+  const body = {
+    systemInstruction: {
+      parts: [{ text: `You are YUJAY Trading Nexus AI, an educational trading assistant. For this turn, the active instrument is ${instrument} and timeframe is ${interval}; these values have been resolved from the latest request (and selector defaults only when the user did not specify them). Always analyse the instrument and timeframe explicitly requested in the latest user message, even if earlier conversation turns or the selector used a different market. Never remain locked to a previous instrument. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. For every current-market analysis, finish with a clearly separated section titled TRADE DECISION and include exactly one primary label on its own line in this format: TRADE DECISION: BUY, TRADE DECISION: SELL, TRADE DECISION: WAIT, or TRADE DECISION: NO TRADE. Choose BUY or SELL only when candle evidence supports a defined setup; otherwise choose WAIT or NO TRADE. Follow with a short reason and conditions/invalidation. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
+    },
+    contents: [...safeHistory, { role: 'user', parts: [{ text: message }] }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
+  };
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error('Gemini request failed:', response.status, data?.error?.status || 'provider_error');
+      const message = response.status === 429
+        ? 'The AI service has reached its current usage limit. Please try again later.'
+        : response.status === 403
+          ? 'Google has not allowed this API request. Check the project, model access and API quota in AI Studio.'
+          : 'The AI provider could not complete the request. Please try again.';
+      return res.status(response.status === 429 ? 429 : 502).json({ error: message });
+    }
+    const answer = data?.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || '')
+      .join('\n')
+      .trim();
+    if (!answer) return res.status(502).json({ error: 'The AI provider returned an empty response.' });
+    return res.json({ answer, model: data.modelVersion || MODEL, marketDataSource: 'biquote' });
+  } catch (error) {
+    console.error('Gemini connection error:', error.name || 'network_error');
+    return res.status(502).json({ error: 'Could not reach the AI provider. Please try again.' });
+  }
+});
+
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(path.join(__dirname, 'dist'), {
+    index: false,
+    setHeaders(res, filePath) {
+      if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      }
+    }
+  }));
+  app.use((_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+  });
+} else {
+  const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'spa' });
+  app.use(vite.middlewares);
+}
+
+app.listen(PORT, HOST, () => {
+  console.log(`YUJAY Trading Nexus running on http://${HOST}:${PORT}`);
+});
+
   res.json({
     ok: true,
     nativeIntelligenceConfigured: true,
