@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { supabase } from './lib/supabase.js'
 import { calculateRiskPlan } from './lib/nexusRiskEngine.js'
 import { Activity, ArrowLeft, Bot, ShieldCheck, LockKeyhole, Save, AlertTriangle, TrendingUp, Gauge, CheckCircle2 } from 'lucide-react'
 
@@ -17,12 +18,64 @@ export default function NexusAgents() {
   const [configs,setConfigs] = useState(defaults)
   const [saved,setSaved] = useState(false)
   const [confirmed,setConfirmed] = useState({})
+  const [learning,setLearning] = useState(null)
+  const [learningLoading,setLearningLoading] = useState(false)
+  const [learningError,setLearningError] = useState('')
+  const [outcomeDrafts,setOutcomeDrafts] = useState({})
+  const [savingOutcome,setSavingOutcome] = useState('')
   useEffect(() => {
     try {
       const data=JSON.parse(localStorage.getItem(KEY)||'null')
       if(data){ if(['demo','live'].includes(data.account))setAccount(data.account); if(data.configs)setConfigs(old=>Object.fromEntries(AGENTS.map(a=>[a.id,{...old[a.id],...(data.configs[a.id]||{}),enabled:false}]))); }
     } catch {}
   },[])
+  async function loadLearning() {
+    setLearningLoading(true); setLearningError('')
+    try {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const token = sessionData?.session?.access_token
+      if (!token) throw new Error('Please sign in to view your private learning records.')
+      const response = await fetch('/api/nexus/learning/summary', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'Learning history could not be loaded.')
+      setLearning(payload)
+    } catch (error) {
+      setLearningError(error.message || 'Learning history could not be loaded.')
+    } finally {
+      setLearningLoading(false)
+    }
+  }
+
+  async function saveOutcome(recordId) {
+    const draft = outcomeDrafts[recordId] || { status: 'win', pnlAmount: '', riskAmount: '' }
+    setSavingOutcome(recordId); setLearningError('')
+    try {
+      const { data: sessionData } = await supabase.auth.getSession()
+      const token = sessionData?.session?.access_token
+      if (!token) throw new Error('Please sign in again.')
+      const response = await fetch('/api/nexus/learning/close', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({
+          recordId, status: draft.status,
+          pnlAmount: draft.pnlAmount === '' ? null : Number(draft.pnlAmount),
+          riskAmount: draft.riskAmount === '' ? null : Number(draft.riskAmount)
+        })
+      })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'Outcome could not be saved.')
+      await loadLearning()
+    } catch (error) {
+      setLearningError(error.message || 'Outcome could not be saved.')
+    } finally {
+      setSavingOutcome('')
+    }
+  }
+
+  useEffect(() => {
+    if (page === 'home') loadLearning()
+  }, [page])
+
   const agent=AGENTS.find(a=>a.id===page)
   const config=agent?configs[agent.id]:null
   const update=(key,value)=>{setConfigs(old=>({...old,[agent.id]:{...old[agent.id],[key]:value,enabled:false}}));setSaved(false);setConfirmed(old=>({...old,[agent.id]:false}))}
@@ -62,6 +115,39 @@ export default function NexusAgents() {
       <div className="nax-warning"><AlertTriangle size={17}/><span><b>MT5 terminal connection detected; trading is not enabled.</b> The connector currently reports heartbeat status only. Verified account and broker contract data must be received and checked by the server before any agent can be considered ready. No live or demo orders can be placed.</span></div>
       <div className="nax-account"><label htmlFor="nax-account">Account environment</label><select id="nax-account" value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account · test first</option><option value="live">Live account · protected</option></select><span className="nax-muted">Both environments are supported in the design; execution is not active yet.</span></div>
       <div className="nax-grid">{AGENTS.map(a=><button type="button" className="nax-card" key={a.id} onClick={()=>setPage(a.id)}><div className="top"><Bot size={22}/><Activity size={16}/></div><small>{a.tag}</small><h3>{a.name}</h3><p>{a.subtitle}</p><span className="nax-muted">Open {a.name} workspace →</span></button>)}</div>
+      <div className="nax-panel">
+        <div className="nax-subhead"><div><span className="nax-tag">YUJAY LEARNING ENGINE</span><h2>Agent performance</h2><p>Recorded analysis and trade outcomes. These statistics do not predict future results.</p></div><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh'}</button></div>
+        {learningError&&<p className="nax-warning" role="alert">{learningError}</p>}
+        {learningLoading&&!learning?<p className="nax-muted">Loading your private learning history…</p>:learning?<>
+          <div className="nax-result">
+            <div className="nax-metric"><small>Recorded signals</small><strong>{learning.total?.signals ?? 0}</strong></div>
+            <div className="nax-metric"><small>Closed trades</small><strong>{learning.total?.closedTrades ?? 0}</strong></div>
+            <div className="nax-metric"><small>Win rate</small><strong>{learning.total?.winRatePct == null ? '—' : learning.total.winRatePct.toFixed(1)+'%'}</strong></div>
+            <div className="nax-metric"><small>Average R</small><strong>{learning.total?.averageR == null ? '—' : learning.total.averageR+'R'}</strong></div>
+            <div className="nax-metric"><small>Profit factor</small><strong>{learning.total?.profitFactor == null ? '—' : learning.total.profitFactor}</strong></div>
+            <div className="nax-metric"><small>Net P/L</small><strong>{Number(learning.total?.netPnl || 0).toFixed(2)}</strong></div>
+          </div>
+          <div className="nax-fields" style={{marginTop:14}}>
+            {AGENTS.map(a=><div className="nax-metric" key={a.id}><small>{a.name} · closed / win rate</small><strong>{learning.byAgent?.[a.id]?.closedTrades ?? 0} / {learning.byAgent?.[a.id]?.winRatePct == null ? '—' : learning.byAgent[a.id].winRatePct+'%'}</strong></div>)}
+          </div>
+          <h3 style={{marginTop:18}}>Pending signals · record the result</h3>
+          {(learning.recentRecords||[]).filter(record=>record.status==='pending').length===0?<p className="nax-muted">No pending learning records yet. New analyses will appear here when saved.</p>:
+            (learning.recentRecords||[]).filter(record=>record.status==='pending').map(record=>{
+              const draft=outcomeDrafts[record.id]||{status:'win',pnlAmount:'',riskAmount:''}
+              return <div className="nax-metric" key={record.id} style={{marginTop:10}}>
+                <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><strong>{record.agent} · {record.symbol}</strong><small>{record.direction} · {record.timeframe}</small></div>
+                <p className="nax-muted">Signal: {record.signal_price ?? '—'} · SL: {record.stop_loss ?? '—'} · TP: {record.take_profit ?? '—'}</p>
+                <div className="nax-fields">
+                  <label className="nax-field">Outcome<select value={draft.status} onChange={e=>setOutcomeDrafts(old=>({...old,[record.id]:{...draft,status:e.target.value}}))}><option value="win">Win</option><option value="loss">Loss</option><option value="breakeven">Break-even</option><option value="expired">Expired / no trade</option></select></label>
+                  <label className="nax-field">Net P/L (account currency)<input type="number" step="any" value={draft.pnlAmount} onChange={e=>setOutcomeDrafts(old=>({...old,[record.id]:{...draft,pnlAmount:e.target.value}}))}/></label>
+                  <label className="nax-field">Initial risk amount<input type="number" min="0" step="any" value={draft.riskAmount} onChange={e=>setOutcomeDrafts(old=>({...old,[record.id]:{...draft,riskAmount:e.target.value}}))}/></label>
+                </div>
+                <div className="nax-actions"><button type="button" className="nax-primary" disabled={savingOutcome===record.id} onClick={()=>saveOutcome(record.id)}>{savingOutcome===record.id?'Saving…':'Save outcome'}</button><span className="nax-muted">Enter actual net P/L and initial risk to calculate R.</span></div>
+              </div>
+            })}
+          <p className="nax-muted">{learning.note} Minimum evidence before strategy review: {learning.learningPolicy?.minimumEvidenceBeforeReview ?? 30} closed outcomes. Rules are not changed automatically.</p>
+        </>:<p className="nax-muted">Sign in and refresh to load your Learning Engine data.</p>}
+      </div>
       <div className="nax-actions"><button type="button" className="nax-primary" onClick={save}><Save size={15}/> Save account and agent setup</button>{saved&&<span className="nax-ok">Saved on this device.</span>}</div>
     </>:<>
       <button type="button" className="nax-back" onClick={()=>setPage('home')}><ArrowLeft size={16}/> All AI agents</button>
