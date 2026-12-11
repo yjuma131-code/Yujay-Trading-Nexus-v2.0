@@ -269,7 +269,7 @@ app.post('/api/mt5/pairing/claim', async (req, res) => {
 
 app.post('/api/mt5/heartbeat', async (req, res) => {
   if (!requireMt5Store(res)) return;
-  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
   const tokenHash = sha256(match[1]);
   if (!mt5Limit('heartbeat:' + tokenHash, 4)) return res.status(429).json({ error: 'Heartbeat rate too high.' });
