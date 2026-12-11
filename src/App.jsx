@@ -523,7 +523,7 @@ function App() {
 
   return <div className="app-shell">
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
-      <div className="brand"><img className="brand-full-logo" src="https://i.postimg.cc/nj8BkJy3/file-00000000dab081f5b8eb857e17867095.png" alt="YUJAY Nexus" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
+      <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="YUJAY Nexus" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
       <div className="nav-label">WORKSPACE</div>
       <nav>{navigation.map(item => { const Icon = item.icon; return <button key={item.id} className={'nav-item ' + (active === item.id ? 'active' : '')} onClick={() => navigate(item.id)}><Icon size={18} /><span>{item.label}</span></button> })}</nav>
       <div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17} /><span>Risk-aware trading<br /><small>Plan before you trade.</small></span></div><small className="version">YUJAY Trading Nexus · v2.0</small></div>
