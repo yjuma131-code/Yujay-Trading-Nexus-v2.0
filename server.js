@@ -171,75 +171,153 @@ async function getMarketCandles(symbol, interval = '1h', limit = 100) {
 
 
 /*
- * MT5 bridge bootstrap. Pairing/session state is temporary in-memory storage
- * for connectivity testing only; persist hashed credentials before unattended trading.
+ * MT5 bridge with persistent Supabase storage.
+ * The secret key is server-only and is never sent to the browser or MT5 terminal.
  */
 import { randomBytes, createHash } from 'node:crypto';
-const mt5Pairings = new Map();
-const mt5Sessions = new Map();
+const mt5Admin = process.env.SUPABASE_SECRET_KEY
+  ? createClient(SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+    })
+  : null;
 const mt5Rate = new Map();
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 function mt5Limit(key, max = 30) {
   const now = Date.now();
   const recent = (mt5Rate.get(key) || []).filter(t => now - t < 60_000);
   if (recent.length >= max) return false;
-  recent.push(now); mt5Rate.set(key, recent); return true;
+  recent.push(now); mt5Rate.set(key, recent);
+  if (mt5Rate.size > 5000) {
+    for (const [id, entries] of mt5Rate) {
+      if (!entries.some(t => now - t < 60_000)) mt5Rate.delete(id);
+    }
+  }
+  return true;
+}
+function requireMt5Store(res) {
+  if (mt5Admin) return true;
+  res.status(503).json({ error: 'Persistent MT5 storage is not configured on the server.' });
+  return false;
 }
 function requireYujayUser(req, res, next) {
-  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'Sign in to YUJAY first.' });
   authClient.auth.getUser(match[1]).then(({ data, error }) => {
     if (error || !data?.user) return res.status(401).json({ error: 'Your YUJAY session is invalid or expired.' });
-    req.authUser = data.user; next();
+    req.authUser = data.user;
+    next();
   }).catch(() => res.status(401).json({ error: 'Could not verify your YUJAY session.' }));
 }
-app.post('/api/mt5/pairing/create', requireYujayUser, (req, res) => {
+
+app.post('/api/mt5/pairing/create', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
   if (!mt5Limit('pair-create:' + req.authUser.id, 5)) return res.status(429).json({ error: 'Too many pairing attempts. Wait one minute.' });
-  const now = Date.now();
-  for (const [key, value] of mt5Pairings) if (value.expiresAt <= now || value.used) mt5Pairings.delete(key);
+  const now = new Date();
   const code = randomBytes(5).toString('hex').toUpperCase();
-  mt5Pairings.set(sha256(code), { userId: req.authUser.id, expiresAt: now + 300_000, used: false });
+  const { error } = await mt5Admin.from('mt5_pairings').insert({
+    code_hash: sha256(code),
+    user_id: req.authUser.id,
+    expires_at: new Date(now.getTime() + 300_000).toISOString()
+  });
+  if (error) {
+    console.error('MT5 pairing storage error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not create a pairing code. Please try again.' });
+  }
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ code, expiresInSeconds: 300, status: 'awaiting_mt5_claim' });
 });
-app.post('/api/mt5/pairing/claim', (req, res) => {
+
+app.post('/api/mt5/pairing/claim', async (req, res) => {
+  if (!requireMt5Store(res)) return;
   const ip = req.ip || 'unknown';
   if (!mt5Limit('pair-claim:' + ip, 10)) return res.status(429).json({ error: 'Too many attempts. Try again later.' });
   const code = typeof req.body?.code === 'string' ? req.body.code.trim().toUpperCase() : '';
   const brokerServer = typeof req.body?.brokerServer === 'string' ? req.body.brokerServer.slice(0, 100) : '';
   const accountLogin = typeof req.body?.accountLogin === 'string' ? req.body.accountLogin.slice(0, 40) : '';
   if (!/^[A-F0-9]{10}$/.test(code)) return res.status(400).json({ error: 'Invalid pairing code.' });
-  const key = sha256(code), pairing = mt5Pairings.get(key);
-  if (!pairing || pairing.used || pairing.expiresAt <= Date.now()) return res.status(401).json({ error: 'Pairing code is invalid, expired, or already used.' });
-  pairing.used = true;
+
+  const { data: pairing, error: pairingError } = await mt5Admin
+    .from('mt5_pairings')
+    .update({ used_at: new Date().toISOString() })
+    .eq('code_hash', sha256(code))
+    .is('used_at', null)
+    .gt('expires_at', new Date().toISOString())
+    .select('user_id')
+    .maybeSingle();
+
+  if (pairingError) {
+    console.error('MT5 claim storage error:', pairingError.code || 'database_error');
+    return res.status(503).json({ error: 'Could not verify the pairing code. Please try again.' });
+  }
+  if (!pairing) return res.status(401).json({ error: 'Pairing code is invalid, expired, or already used.' });
+
   const token = randomBytes(32).toString('base64url');
-  mt5Sessions.set(sha256(token), { userId: pairing.userId, brokerServer, accountLogin, createdAt: Date.now(), lastSeenAt: null });
+  const { error: sessionError } = await mt5Admin.from('mt5_sessions').insert({
+    token_hash: sha256(token),
+    user_id: pairing.user_id,
+    broker_server: brokerServer || null,
+    account_login: accountLogin || null
+  });
+  if (sessionError) {
+    console.error('MT5 session storage error:', sessionError.code || 'database_error');
+    return res.status(503).json({ error: 'Pairing was verified but the terminal session could not be saved. Generate a new pairing code and try again.' });
+  }
+
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ token, tokenType: 'Bearer', status: 'paired', heartbeatSeconds: 30 });
 });
-app.post('/api/mt5/heartbeat', (req, res) => {
-  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+
+app.post('/api/mt5/heartbeat', async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
-  const tokenHash = sha256(match[1]), session = mt5Sessions.get(tokenHash);
-  if (!session) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
+  const tokenHash = sha256(match[1]);
   if (!mt5Limit('heartbeat:' + tokenHash, 4)) return res.status(429).json({ error: 'Heartbeat rate too high.' });
+
   const account = req.body?.account && typeof req.body.account === 'object' ? req.body.account : {};
-  session.lastSeenAt = Date.now();
-  if (typeof account.brokerServer === 'string') session.brokerServer = account.brokerServer.slice(0, 100);
-  if (typeof account.login === 'string' || typeof account.login === 'number') session.accountLogin = String(account.login).slice(0, 40);
-  session.environment = account.demo === true ? 'demo' : account.demo === false ? 'live' : 'unknown';
+  const update = { last_seen_at: new Date().toISOString() };
+  if (typeof account.brokerServer === 'string') update.broker_server = account.brokerServer.slice(0, 100);
+  if (typeof account.login === 'string' || typeof account.login === 'number') update.account_login = String(account.login).slice(0, 40);
+  if (typeof account.demo === 'boolean') update.environment = account.demo ? 'demo' : 'live';
+
+  const { data, error } = await mt5Admin.from('mt5_sessions')
+    .update(update)
+    .eq('token_hash', tokenHash)
+    .is('revoked_at', null)
+    .select('token_hash')
+    .maybeSingle();
+
+  if (error) {
+    console.error('MT5 heartbeat storage error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not update the terminal connection.' });
+  }
+  if (!data) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
+
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ ok: true, paired: true, orderExecution: 'disabled', serverTime: new Date().toISOString() });
 });
-app.get('/api/mt5/status', requireYujayUser, (req, res) => {
-  const sessions = [...mt5Sessions.values()].filter(s => s.userId === req.authUser.id).map(s => ({
-    brokerServer: s.brokerServer || null, accountLogin: s.accountLogin || null,
+
+app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const { data, error } = await mt5Admin.from('mt5_sessions')
+    .select('broker_server,account_login,environment,last_seen_at')
+    .eq('user_id', req.authUser.id)
+    .is('revoked_at', null)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    console.error('MT5 status storage error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not load MT5 connection status.' });
+  }
+  const sessions = (data || []).map(s => ({
+    brokerServer: s.broker_server || null,
+    accountLogin: s.account_login || null,
     environment: s.environment || 'unknown',
-    connected: Boolean(s.lastSeenAt && Date.now() - s.lastSeenAt < 90_000),
-    lastSeenAt: s.lastSeenAt ? new Date(s.lastSeenAt).toISOString() : null
+    connected: Boolean(s.last_seen_at && Date.now() - Date.parse(s.last_seen_at) < 90_000),
+    lastSeenAt: s.last_seen_at || null
   }));
   res.setHeader('Cache-Control', 'no-store');
-  return res.json({ sessions, orderExecution: 'disabled', persistence: 'temporary-bootstrap' });
+  return res.json({ sessions, orderExecution: 'disabled', persistence: 'supabase' });
 });
 
 app.get('/api/health', (_req, res) => {
