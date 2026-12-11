@@ -200,7 +200,7 @@ function requireMt5Store(res) {
   return false;
 }
 function requireYujayUser(req, res, next) {
-  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'Sign in to YUJAY first.' });
   authClient.auth.getUser(match[1]).then(({ data, error }) => {
     if (error || !data?.user) return res.status(401).json({ error: 'Your YUJAY session is invalid or expired.' });
