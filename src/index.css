@@ -866,3 +866,43 @@ html,body{background:#07090d;color:#e5e9ef}
     height: 21px;
   }
 }
+
+
+/* MT5 connection and one-time pairing workspace */
+.mt5-connection-panel{display:grid;gap:20px}
+.mt5-hero{display:flex;align-items:center;gap:16px;padding:5px 0 17px;border-bottom:1px solid var(--border,#30363d)}
+.mt5-hero-icon{width:54px;height:54px;flex:none;display:grid;place-items:center;border:1px solid #245b83;border-radius:14px;background:#102a42;color:#58a6ff}
+.mt5-hero h2{margin:5px 0 6px;font-size:clamp(21px,4vw,28px)}
+.mt5-hero p,.mt5-pair-card p{margin:0;color:var(--muted,#8b949e);font-size:12px;line-height:1.7}
+.mt5-status-card{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:16px;border:1px solid var(--border,#30363d);border-radius:12px;background:var(--panel-raised,#1c2128)}
+.mt5-status-card>div{display:grid;gap:7px}
+.mt5-label,.mt5-code-box>span{font-size:9px;letter-spacing:.12em;color:var(--muted,#8b949e);font-weight:700}
+.mt5-status-card strong{display:flex;align-items:center;gap:8px;font-size:14px}
+.mt5-status-card small{color:var(--muted,#8b949e);font-size:10px}
+.mt5-status-online{color:#3fbf8a}.mt5-status-offline{color:#d6a65b}
+.mt5-status-dot,.mt5-session-indicator{width:8px;height:8px;flex:none;border-radius:50%;background:#d6a65b;box-shadow:0 0 0 3px #d6a65b20}
+.mt5-status-online .mt5-status-dot,.mt5-session-indicator.online{background:#3fbf8a;box-shadow:0 0 0 3px #3fbf8a20}
+.mt5-pair-card{display:grid;justify-items:start;gap:12px;padding:18px;border:1px solid var(--border,#30363d);border-radius:12px;background:var(--panel,#161b22)}
+.mt5-pair-card h3{margin:0;font-size:17px}
+.mt5-pair-card p{max-width:680px}
+.mt5-code-box{width:100%;display:grid;justify-items:start;gap:10px;padding:16px;border:1px dashed #357bb0;border-radius:10px;background:#0d1d2d}
+.mt5-code-box strong{font:700 clamp(24px,7vw,34px) ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.18em;color:#79c0ff;overflow-wrap:anywhere}
+.mt5-code-box small{font-size:10px;color:#9fb3c8}
+.mt5-instructions{padding:17px;border:1px solid var(--border,#30363d);border-radius:12px;background:var(--panel,#161b22)}
+.mt5-instructions ol{padding-left:20px;margin:13px 0;display:grid;gap:10px;color:#b8c5d3;font-size:12px;line-height:1.65}
+.mt5-instructions code{overflow-wrap:anywhere;color:#79c0ff}
+.mt5-safety-note{display:flex;align-items:flex-start;gap:8px;margin:15px 0 0;padding:12px;border-radius:8px;background:#102a22;color:#8ed9b7;font-size:11px;line-height:1.6}
+.mt5-safety-note svg{flex:none}
+.mt5-feedback{padding:11px 13px;border-radius:8px;font-size:12px;line-height:1.5}
+.mt5-feedback-success{background:#102a22;color:#8ed9b7}
+.mt5-feedback-error{background:#351d23;color:#ff9b9b}
+.mt5-session-list{display:grid;gap:9px}
+.mt5-session-list article{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid var(--border,#30363d);border-radius:9px;background:var(--panel,#161b22)}
+.mt5-session-list article>div{display:grid;gap:5px;min-width:0;flex:1}
+.mt5-session-list article b{font-size:11px;overflow-wrap:anywhere}
+.mt5-session-list article small{font-size:9px;line-height:1.5;color:var(--muted,#8b949e)}
+.mt5-session-list article>strong{font-size:10px;color:#3fbf8a}
+.mt5-disclaimer{margin:0;color:var(--muted,#8b949e);font-size:10px;line-height:1.6}
+.mt5-status-card button,.mt5-code-box button{min-height:36px;padding:8px 12px;border:1px solid var(--border,#30363d);border-radius:8px;background:#202a36;color:#dce6f1;font-size:10px;font-weight:700}
+.mt5-status-card button:disabled{opacity:.6}
+@media(max-width:560px){.mt5-status-card{align-items:flex-start;flex-direction:column}.mt5-hero{align-items:flex-start}.mt5-session-list article{align-items:flex-start;flex-wrap:wrap}.mt5-session-list article>strong{margin-left:20px}}
