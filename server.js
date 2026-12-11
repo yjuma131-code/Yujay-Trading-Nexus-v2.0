@@ -315,6 +315,74 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
   return res.json({ ok: true, paired: true, orderExecution: 'disabled', serverTime: new Date().toISOString() });
 });
 
+app.post('/api/mt5/deals/sync', async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
+  const tokenHash = sha256(match[1]);
+  if (!mt5Limit('deals-sync:' + tokenHash, 6)) return res.status(429).json({ error: 'Trade history sync rate too high.' });
+
+  const { data: session, error: sessionError } = await mt5Admin.from('mt5_sessions')
+    .select('user_id,broker_server,account_login')
+    .eq('token_hash', tokenHash)
+    .is('revoked_at', null)
+    .maybeSingle();
+  if (sessionError) {
+    console.error('MT5 deal session lookup error:', sessionError.code || 'database_error');
+    return res.status(503).json({ error: 'Could not verify the MT5 session.' });
+  }
+  if (!session) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
+
+  const incoming = Array.isArray(req.body?.deals) ? req.body.deals : null;
+  if (!incoming || incoming.length > 100) return res.status(400).json({ error: 'Send between 1 and 100 closed deals per batch.' });
+  const rows = [];
+  for (const deal of incoming) {
+    const ticket = String(deal?.ticket ?? '');
+    const symbol = typeof deal?.symbol === 'string' ? deal.symbol.trim().slice(0, 40) : '';
+    const dealTime = Number(deal?.time);
+    const type = typeof deal?.type === 'string' ? deal.type.slice(0, 20) : '';
+    const volume = Number(deal?.volume);
+    const price = Number(deal?.price);
+    const profit = Number(deal?.profit);
+    const commission = Number(deal?.commission ?? 0);
+    const swap = Number(deal?.swap ?? 0);
+    const fee = Number(deal?.fee ?? 0);
+    if (!/^\\d{1,24}$/.test(ticket) || !symbol || !Number.isInteger(dealTime) || dealTime < 1 ||
+        !type || [volume, price, profit, commission, swap, fee].some(v => !Number.isFinite(v) || Math.abs(v) > 1e12) ||
+        volume < 0 || volume > 1e9) {
+      return res.status(400).json({ error: 'A closed deal contains invalid fields.' });
+    }
+    rows.push({
+      user_id: session.user_id,
+      broker_server: session.broker_server || '',
+      account_login: session.account_login || '',
+      deal_ticket: ticket,
+      position_id: String(deal?.positionId ?? '').slice(0, 24),
+      symbol,
+      deal_type: type,
+      volume,
+      close_price: price,
+      profit,
+      commission,
+      swap,
+      fee,
+      net_pnl: Number((profit + commission + swap + fee).toFixed(8)),
+      deal_time: new Date(dealTime * 1000).toISOString(),
+      magic: String(deal?.magic ?? '').slice(0, 24),
+      comment: typeof deal?.comment === 'string' ? deal.comment.slice(0, 120) : ''
+    });
+  }
+  const { data, error } = await mt5Admin.from('mt5_closed_deals')
+    .upsert(rows, { onConflict: 'user_id,broker_server,account_login,deal_ticket', ignoreDuplicates: true })
+    .select('deal_ticket');
+  if (error) {
+    console.error('MT5 deal history storage error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not save MT5 closed-deal history.' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ ok: true, received: rows.length, inserted: data?.length ?? 0, orderExecution: 'disabled' });
+});
+
 app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const { data, error } = await mt5Admin.from('mt5_sessions')
@@ -470,9 +538,32 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
     console.error('Nexus learning summary error:', error.code || 'database_error');
     return res.status(503).json({ error: 'Could not load the learning summary.' });
   }
+  const { data: mt5Deals, error: dealsError } = await mt5Admin.from('mt5_closed_deals')
+    .select('deal_ticket,symbol,deal_type,volume,close_price,net_pnl,deal_time,broker_server,account_login')
+    .eq('user_id', req.authUser.id)
+    .order('deal_time', { ascending: false })
+    .limit(1000);
+  if (dealsError) {
+    console.error('MT5 closed-deal history error:', dealsError.code || 'database_error');
+    return res.status(503).json({ error: 'Could not load MT5 closed-deal history.' });
+  }
+  const actualDeals = mt5Deals || [];
+  const actualWins = actualDeals.filter(deal => Number(deal.net_pnl) > 0).length;
+  const actualLosses = actualDeals.filter(deal => Number(deal.net_pnl) < 0).length;
+  const actualNetPnl = actualDeals.reduce((sum, deal) => sum + Number(deal.net_pnl || 0), 0);
   res.setHeader('Cache-Control', 'no-store');
   return res.json({
     ...buildLearningSummary(data || []),
+    actualTradeHistory: {
+      source: 'MT5 terminal deal history',
+      totalClosedDeals: actualDeals.length,
+      wins: actualWins,
+      losses: actualLosses,
+      breakeven: actualDeals.length - actualWins - actualLosses,
+      winRatePct: actualDeals.length ? Number((actualWins / actualDeals.length * 100).toFixed(2)) : null,
+      netPnl: Number(actualNetPnl.toFixed(2)),
+      recentDeals: actualDeals.slice(0, 25)
+    },
     recentRecords: (data || []).slice(0, 25),
     sampleLimit: 1000,
     note: 'Performance statistics describe recorded outcomes only. They are not proof of future performance and do not change trading rules automatically.',
