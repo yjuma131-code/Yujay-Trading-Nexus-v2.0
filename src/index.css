@@ -757,3 +757,50 @@ html,body{background:#07090d;color:#e5e9ef}
   .sidebar .brand-full-logo{width:104px;height:104px;max-width:104px;max-height:104px;flex-basis:104px}
   .auth-logo{width:min(100%,220px);height:220px;margin-bottom:16px}
 }
+
+
+/* Final logo repair: serve the approved image from this app, not Postimages. */
+.auth-logo{
+  display:block;
+  width:min(100%,270px);
+  height:auto;
+  max-height:none;
+  object-fit:contain;
+  object-position:center;
+  margin:0 auto 20px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+.sidebar .brand{
+  min-height:126px;
+  height:126px;
+  flex:0 0 126px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 4px 12px;
+  overflow:visible;
+}
+.sidebar .brand-full-logo{
+  display:block;
+  visibility:visible;
+  opacity:1;
+  width:min(100%,190px);
+  max-width:190px;
+  height:auto;
+  max-height:116px;
+  object-fit:contain;
+  object-position:center;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:0;
+  margin:0 auto;
+}
+@media(max-width:640px){
+  .auth-logo{width:min(100%,245px);height:auto;margin-bottom:18px}
+  .sidebar .brand{min-height:112px;height:112px;flex-basis:112px}
+  .sidebar .brand-full-logo{max-width:172px;max-height:100px}
+}
