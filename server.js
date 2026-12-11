@@ -462,7 +462,7 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
     return res.status(429).json({ error: 'Learning summary limit reached. Please wait before trying again.' });
   }
   const { data, error } = await mt5Admin.from('nexus_learning_records')
-    .select('agent,symbol,timeframe,direction,status,pnl_amount,risk_amount,outcome_r,created_at,closed_at')
+    .select('id,agent,symbol,timeframe,direction,status,signal_price,stop_loss,take_profit,pnl_amount,risk_amount,outcome_r,created_at,closed_at')
     .eq('user_id', req.authUser.id)
     .order('created_at', { ascending: false })
     .limit(1000);
@@ -473,6 +473,7 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   return res.json({
     ...buildLearningSummary(data || []),
+    recentRecords: (data || []).slice(0, 25),
     sampleLimit: 1000,
     note: 'Performance statistics describe recorded outcomes only. They are not proof of future performance and do not change trading rules automatically.',
     executionEnabled: false
