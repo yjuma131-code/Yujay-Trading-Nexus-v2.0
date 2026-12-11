@@ -28,7 +28,7 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use(express.json({ limit: '20kb' }));
+app.use(express.json({ limit: '100kb' }));
 
 // Verify Supabase access tokens on every private API route. These are public client
 // credentials; no service-role key is used by this server.
@@ -317,7 +317,7 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
 
 app.post('/api/mt5/deals/sync', async (req, res) => {
   if (!requireMt5Store(res)) return;
-  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
   const tokenHash = sha256(match[1]);
   if (!mt5Limit('deals-sync:' + tokenHash, 6)) return res.status(429).json({ error: 'Trade history sync rate too high.' });
@@ -347,7 +347,7 @@ app.post('/api/mt5/deals/sync', async (req, res) => {
     const commission = Number(deal?.commission ?? 0);
     const swap = Number(deal?.swap ?? 0);
     const fee = Number(deal?.fee ?? 0);
-    if (!/^\\d{1,24}$/.test(ticket) || !symbol || !Number.isInteger(dealTime) || dealTime < 1 ||
+    if (!/^\d{1,24}$/.test(ticket) || !symbol || !Number.isInteger(dealTime) || dealTime < 1 ||
         !type || [volume, price, profit, commission, swap, fee].some(v => !Number.isFinite(v) || Math.abs(v) > 1e12) ||
         volume < 0 || volume > 1e9) {
       return res.status(400).json({ error: 'A closed deal contains invalid fields.' });
