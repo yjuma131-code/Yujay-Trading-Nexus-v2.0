@@ -367,12 +367,27 @@ function MT5Connection({ accessToken }) {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
+  // Read the latest Supabase session at request time. The parent React state can
+  // briefly lag behind Supabase's persisted session after a refresh or deployment.
+  async function getCurrentAccessToken() {
+    const current = await supabase.auth.getSession();
+    if (current.error) throw current.error;
+    if (current.data?.session?.access_token) return current.data.session.access_token;
+
+    const refreshed = await supabase.auth.refreshSession();
+    if (refreshed.error) throw refreshed.error;
+    const token = refreshed.data?.session?.access_token || accessToken;
+    if (!token) throw new Error('Your YUJAY login session could not be read. Refresh the page and try again.');
+    return token;
+  }
+
   async function loadStatus() {
     setStatusLoading(true);
     setError('');
     try {
+      const token = await getCurrentAccessToken();
       const response = await fetch('/api/mt5/status', {
-        headers: { Authorization: 'Bearer ' + accessToken, Accept: 'application/json' },
+        headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
         cache: 'no-store'
       });
       const data = await response.json().catch(() => ({}));
@@ -392,11 +407,12 @@ function MT5Connection({ accessToken }) {
     setPairingCode('');
     setExpiresAt(null);
     try {
+      const token = await getCurrentAccessToken();
       const response = await fetch('/api/mt5/pairing/create', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + accessToken,
+          Authorization: 'Bearer ' + token,
           Accept: 'application/json'
         },
         body: JSON.stringify({})
@@ -415,8 +431,8 @@ function MT5Connection({ accessToken }) {
   }
 
   useEffect(() => {
-    if (accessToken) loadStatus();
-  }, [accessToken]);
+    loadStatus();
+  }, []);
 
   const connectedCount = sessions.filter(item => item.connected).length;
   return <section className="panel mt5-connection-panel">
@@ -480,7 +496,7 @@ function MT5Connection({ accessToken }) {
       </article>)}
     </div>}
 
-    <p className="mt5-disclaimer">Connection records are currently temporary and may be cleared when the server restarts or redeploys. This page does not enable trading or guarantee that a terminal will remain connected.</p>
+    <p className="mt5-disclaimer">Pairing codes and terminal connection records are stored in Supabase. Automated order execution remains disabled.</p>
   </section>
 }
 
