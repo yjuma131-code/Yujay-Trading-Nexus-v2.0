@@ -182,7 +182,7 @@ bool SendClosedDeals()
    string deals = "[";
    int count = 0;
    int total = HistoryDealsTotal();
-   for(int i = 0; i < total && count < 100; i++)
+   for(int i = total - 1; i >= 0 && count < 100; i--)
    {
       ulong ticket = HistoryDealGetTicket(i);
       if(ticket == 0) continue;
