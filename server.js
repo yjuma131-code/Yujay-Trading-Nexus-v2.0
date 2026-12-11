@@ -4,6 +4,9 @@ import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { analyseMarket } from './src/lib/nexusIntelligence.js';
+import { getNexusKnowledge, NEXUS_KNOWLEDGE_VERSION } from './src/lib/nexusKnowledge.js';
+import { buildLearningSummary } from './src/lib/nexusLearning.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -25,7 +28,7 @@ app.use((req, res, next) => {
   }
   next();
 });
-app.use(express.json({ limit: '20kb' }));
+app.use(express.json({ limit: '100kb' }));
 
 // Verify Supabase access tokens on every private API route. These are public client
 // credentials; no service-role key is used by this server.
@@ -312,6 +315,74 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
   return res.json({ ok: true, paired: true, orderExecution: 'disabled', serverTime: new Date().toISOString() });
 });
 
+app.post('/api/mt5/deals/sync', async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
+  const tokenHash = sha256(match[1]);
+  if (!mt5Limit('deals-sync:' + tokenHash, 6)) return res.status(429).json({ error: 'Trade history sync rate too high.' });
+
+  const { data: session, error: sessionError } = await mt5Admin.from('mt5_sessions')
+    .select('user_id,broker_server,account_login')
+    .eq('token_hash', tokenHash)
+    .is('revoked_at', null)
+    .maybeSingle();
+  if (sessionError) {
+    console.error('MT5 deal session lookup error:', sessionError.code || 'database_error');
+    return res.status(503).json({ error: 'Could not verify the MT5 session.' });
+  }
+  if (!session) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
+
+  const incoming = Array.isArray(req.body?.deals) ? req.body.deals : null;
+  if (!incoming || incoming.length > 100) return res.status(400).json({ error: 'Send between 1 and 100 closed deals per batch.' });
+  const rows = [];
+  for (const deal of incoming) {
+    const ticket = String(deal?.ticket ?? '');
+    const symbol = typeof deal?.symbol === 'string' ? deal.symbol.trim().slice(0, 40) : '';
+    const dealTime = Number(deal?.time);
+    const type = typeof deal?.type === 'string' ? deal.type.slice(0, 20) : '';
+    const volume = Number(deal?.volume);
+    const price = Number(deal?.price);
+    const profit = Number(deal?.profit);
+    const commission = Number(deal?.commission ?? 0);
+    const swap = Number(deal?.swap ?? 0);
+    const fee = Number(deal?.fee ?? 0);
+    if (!/^\d{1,24}$/.test(ticket) || !symbol || !Number.isInteger(dealTime) || dealTime < 1 ||
+        !type || [volume, price, profit, commission, swap, fee].some(v => !Number.isFinite(v) || Math.abs(v) > 1e12) ||
+        volume < 0 || volume > 1e9) {
+      return res.status(400).json({ error: 'A closed deal contains invalid fields.' });
+    }
+    rows.push({
+      user_id: session.user_id,
+      broker_server: session.broker_server || '',
+      account_login: session.account_login || '',
+      deal_ticket: ticket,
+      position_id: String(deal?.positionId ?? '').slice(0, 24),
+      symbol,
+      deal_type: type,
+      volume,
+      close_price: price,
+      profit,
+      commission,
+      swap,
+      fee,
+      net_pnl: Number((profit + commission + swap + fee).toFixed(8)),
+      deal_time: new Date(dealTime * 1000).toISOString(),
+      magic: String(deal?.magic ?? '').slice(0, 24),
+      comment: typeof deal?.comment === 'string' ? deal.comment.slice(0, 120) : ''
+    });
+  }
+  const { data, error } = await mt5Admin.from('mt5_closed_deals')
+    .upsert(rows, { onConflict: 'user_id,broker_server,account_login,deal_ticket', ignoreDuplicates: true })
+    .select('deal_ticket');
+  if (error) {
+    console.error('MT5 deal history storage error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not save MT5 closed-deal history.' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ ok: true, received: rows.length, inserted: data?.length ?? 0, orderExecution: 'disabled' });
+});
+
 app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const { data, error } = await mt5Admin.from('mt5_sessions')
@@ -336,8 +407,291 @@ app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
   return res.json({ sessions, orderExecution: 'disabled', persistence: 'supabase' });
 });
 
+app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
+  const agent = typeof req.body?.agent === 'string' ? req.body.agent : 'day';
+  const symbol = typeof req.body?.symbol === 'string' ? req.body.symbol.slice(0, 30) : 'XAU/USD';
+  const timeframe = typeof req.body?.timeframe === 'string' && MARKET_INTERVALS.has(req.body.timeframe)
+    ? req.body.timeframe : '15m';
+
+  if (!['scalper', 'day', 'swing'].includes(agent)) {
+    return res.status(400).json({ error: 'Choose a valid Nexus agent.' });
+  }
+  if (!mt5Limit('native-analysis:' + req.authUser.id, 12)) {
+    return res.status(429).json({ error: 'Analysis limit reached. Please wait before requesting another analysis.' });
+  }
+
+  try {
+    const market = await getMarketCandles(symbol, timeframe, 180);
+    const analysis = analyseMarket({
+      candles: market.candles,
+      agent,
+      symbol: market.symbol,
+      timeframe
+    });
+    let learningRecordId = null;
+    let learningSaved = false;
+    if (mt5Admin) {
+      const { data: saved, error: saveError } = await mt5Admin
+        .from('nexus_learning_records')
+        .insert({
+          user_id: req.authUser.id,
+          agent,
+          strategy_version: '1.0.0',
+          symbol: market.symbol,
+          timeframe,
+          direction: analysis.decision || 'WAIT',
+          signal_price: analysis.indicators?.lastClosedPrice ?? null,
+          stop_loss: analysis.setup?.stopLoss ?? null,
+          take_profit: analysis.setup?.takeProfit ?? null,
+          confidence: Number.isInteger(analysis.confluenceScore) ? analysis.confluenceScore * 20 : 0,
+          market_context: {
+            engine: analysis.engine,
+            confluenceScore: analysis.confluenceScore,
+            maxConfluenceScore: analysis.maxConfluenceScore,
+            indicators: analysis.indicators || {},
+            reasons: (analysis.reasons || []).slice(0, 8)
+          }
+        })
+        .select('id')
+        .single();
+      if (saveError) {
+        console.error('Nexus learning record error:', saveError.code || 'database_error');
+      } else {
+        learningRecordId = saved.id;
+        learningSaved = true;
+      }
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({
+      analysis,
+      learning: { saved: learningSaved, recordId: learningRecordId },
+      market: {
+        source: 'biquote',
+        retrievedAt: new Date().toISOString(),
+        priceType: 'indicative; verify against broker quotes',
+        executionEnabled: false
+      }
+    });
+  } catch (error) {
+    console.error('Native Nexus analysis failed:', error.message || 'analysis_error');
+    return res.status(502).json({ error: 'Market data or native analysis is temporarily unavailable. No signal was generated.' });
+  }
+});
+
+app.post('/api/nexus/learning/close', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  if (!mt5Limit('learning-close:' + req.authUser.id, 30)) {
+    return res.status(429).json({ error: 'Learning update limit reached. Please wait before trying again.' });
+  }
+  const id = typeof req.body?.recordId === 'string' ? req.body.recordId : '';
+  const status = typeof req.body?.status === 'string' ? req.body.status.toLowerCase() : '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ error: 'A valid learning record ID is required.' });
+  }
+  if (!['win', 'loss', 'breakeven', 'expired'].includes(status)) {
+    return res.status(400).json({ error: 'Outcome must be win, loss, breakeven or expired.' });
+  }
+  const numeric = (value) => value === undefined || value === null || value === '' ? null : Number(value);
+  const entryPrice = numeric(req.body?.entryPrice);
+  const exitPrice = numeric(req.body?.exitPrice);
+  const pnlAmount = numeric(req.body?.pnlAmount);
+  const riskAmount = numeric(req.body?.riskAmount);
+  if ([entryPrice, exitPrice, pnlAmount, riskAmount].some(value => value !== null && (!Number.isFinite(value) || Math.abs(value) > 1e12))) {
+    return res.status(400).json({ error: 'Outcome values must be finite numbers within the accepted range.' });
+  }
+  if (riskAmount !== null && riskAmount < 0) return res.status(400).json({ error: 'Risk amount cannot be negative.' });
+  const outcomeR = pnlAmount !== null && riskAmount !== null && riskAmount > 0
+    ? Number((pnlAmount / riskAmount).toFixed(4)) : null;
+  const notes = typeof req.body?.notes === 'string' ? req.body.notes.slice(0, 1000) : '';
+  const { data, error } = await mt5Admin.from('nexus_learning_records')
+    .update({
+      status, entry_price: entryPrice, exit_price: exitPrice,
+      pnl_amount: pnlAmount, risk_amount: riskAmount,
+      outcome_r: outcomeR, outcome_notes: notes,
+      closed_at: new Date().toISOString()
+    })
+    .eq('id', id)
+    .eq('user_id', req.authUser.id)
+    .eq('status', 'pending')
+    .select('id,status,outcome_r')
+    .maybeSingle();
+  if (error) {
+    console.error('Nexus learning close error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not save this trade outcome.' });
+  }
+  if (!data) return res.status(404).json({ error: 'Pending learning record not found for this account.' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ saved: true, record: data, executionEnabled: false });
+});
+
+app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  if (!mt5Limit('learning-summary:' + req.authUser.id, 30)) {
+    return res.status(429).json({ error: 'Learning summary limit reached. Please wait before trying again.' });
+  }
+  const { data, error } = await mt5Admin.from('nexus_learning_records')
+    .select('id,agent,symbol,timeframe,direction,status,signal_price,stop_loss,take_profit,pnl_amount,risk_amount,outcome_r,created_at,closed_at')
+    .eq('user_id', req.authUser.id)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) {
+    console.error('Nexus learning summary error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not load the learning summary.' });
+  }
+  const { data: mt5Deals, error: dealsError } = await mt5Admin.from('mt5_closed_deals')
+    .select('deal_ticket,symbol,deal_type,volume,close_price,net_pnl,deal_time,broker_server,account_login')
+    .eq('user_id', req.authUser.id)
+    .order('deal_time', { ascending: false })
+    .limit(1000);
+  if (dealsError) {
+    console.error('MT5 closed-deal history error:', dealsError.code || 'database_error');
+    return res.status(503).json({ error: 'Could not load MT5 closed-deal history.' });
+  }
+  const actualDeals = mt5Deals || [];
+  const actualWins = actualDeals.filter(deal => Number(deal.net_pnl) > 0).length;
+  const actualLosses = actualDeals.filter(deal => Number(deal.net_pnl) < 0).length;
+  const actualNetPnl = actualDeals.reduce((sum, deal) => sum + Number(deal.net_pnl || 0), 0);
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({
+    ...buildLearningSummary(data || []),
+    actualTradeHistory: {
+      source: 'MT5 terminal deal history',
+      totalClosedDeals: actualDeals.length,
+      wins: actualWins,
+      losses: actualLosses,
+      breakeven: actualDeals.length - actualWins - actualLosses,
+      winRatePct: actualDeals.length ? Number((actualWins / actualDeals.length * 100).toFixed(2)) : null,
+      netPnl: Number(actualNetPnl.toFixed(2)),
+      recentDeals: actualDeals.slice(0, 25)
+    },
+    recentRecords: (data || []).slice(0, 25),
+    sampleLimit: 1000,
+    note: 'Performance statistics describe recorded outcomes only. They are not proof of future performance and do not change trading rules automatically.',
+    executionEnabled: false
+  });
+});
+
+app.get('/api/nexus/knowledge', requireYujayUser, (req, res) => {
+  const agent = typeof req.query.agent === 'string' ? req.query.agent : 'day';
+  const knowledge = getNexusKnowledge(agent);
+  if (!knowledge) return res.status(400).json({ error: 'Choose a valid Nexus agent.' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json(knowledge);
+});
+
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, aiConfigured: Boolean(process.env.GEMINI_API_KEY), marketDataConfigured: true, marketDataProvider: 'biquote', model: MODEL });
+  res.json({
+    ok: true,
+    nativeIntelligenceConfigured: true,
+    knowledgeBaseVersion: NEXUS_KNOWLEDGE_VERSION,
+    externalAssistantConfigured: Boolean(process.env.GEMINI_API_KEY),
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    marketDataConfigured: true,
+    marketDataProvider: 'biquote',
+    executionEnabled: false
+  });
+});
+
+app.post('/api/chat', async (req, res) => {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: 'AI service is not configured on the server yet.' });
+
+  const message = typeof req.body?.message === 'string' ? req.body.message.trim() : '';
+  const selectedInstrument = typeof req.body?.instrument === 'string' ? req.body.instrument.slice(0, 30) : 'EUR/USD';
+  const selectedInterval = typeof req.body?.interval === 'string' && MARKET_INTERVALS.has(req.body.interval) ? req.body.interval : '1h';
+  const instrument = resolveRequestedMarket(message, selectedInstrument);
+  const interval = resolveRequestedInterval(message, selectedInterval);
+  const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+
+  if (!message) return res.status(400).json({ error: 'Please enter a question.' });
+  if (message.length > 4000) return res.status(400).json({ error: 'Please keep each message under 4,000 characters.' });
+
+  const safeHistory = history
+    .filter(item => item && ['user', 'model'].includes(item.role) && typeof item.text === 'string')
+    .map(item => ({ role: item.role, parts: [{ text: item.text.slice(0, 2000) }] }));
+
+  let marketContext = 'Live market candles could not be retrieved for this instrument. Do not invent current prices or technical levels; explain the limitation.';
+  try {
+    const market = await getMarketCandles(instrument, interval, 80);
+    const recent = market.candles.slice(-40).map(c => ({
+      time: new Date(c.time * 1000).toISOString(),
+      open: c.open, high: c.high, low: c.low, close: c.close, isOpen: c.isOpen
+    }));
+    marketContext = `Market data source: BiQuote. Instrument: ${market.symbol}. Timeframe: ${interval}. Retrieved at: ${new Date().toISOString()}. These are indicative mid-price candles, not guaranteed executable broker prices. Candle data (oldest to newest): ${JSON.stringify(recent)}`;
+  } catch (error) {
+    console.error('AI market context unavailable:', error.message || 'provider_error');
+  }
+
+  const body = {
+    systemInstruction: {
+      parts: [{ text: `You are YUJAY Trading Nexus AI, an educational trading assistant. For this turn, the active instrument is ${instrument} and timeframe is ${interval}; these values have been resolved from the latest request (and selector defaults only when the user did not specify them). Always analyse the instrument and timeframe explicitly requested in the latest user message, even if earlier conversation turns or the selector used a different market. Never remain locked to a previous instrument. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. For every current-market analysis, finish with a clearly separated section titled TRADE DECISION and include exactly one primary label on its own line in this format: TRADE DECISION: BUY, TRADE DECISION: SELL, TRADE DECISION: WAIT, or TRADE DECISION: NO TRADE. Choose BUY or SELL only when candle evidence supports a defined setup; otherwise choose WAIT or NO TRADE. Follow with a short reason and conditions/invalidation. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
+    },
+    contents: [...safeHistory, { role: 'user', parts: [{ text: message }] }],
+    generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
+  };
+
+  try {
+    const response = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(30_000)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error('Gemini request failed:', response.status, data?.error?.status || 'provider_error');
+      const message = response.status === 429
+        ? 'The AI service has reached its current usage limit. Please try again later.'
+        : response.status === 403
+          ? 'Google has not allowed this API request. Check the project, model access and API quota in AI Studio.'
+          : 'The AI provider could not complete the request. Please try again.';
+      return res.status(response.status === 429 ? 429 : 502).json({ error: message });
+    }
+    const answer = data?.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || '')
+      .join('\n')
+      .trim();
+    if (!answer) return res.status(502).json({ error: 'The AI provider returned an empty response.' });
+    return res.json({ answer, model: data.modelVersion || MODEL, marketDataSource: 'biquote' });
+  } catch (error) {
+    console.error('Gemini connection error:', error.name || 'network_error');
+    return res.status(502).json({ error: 'Could not reach the AI provider. Please try again.' });
+  }
+});
+
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(path.join(__dirname, 'dist'), {
+    index: false,
+    setHeaders(res, filePath) {
+      if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else {
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+      }
+    }
+  }));
+  app.use((_req, res) => {
+    res.setHeader('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, 'dist', 'index.html'));
+  });
+} else {
+  const vite = await createViteServer({ server: { middlewareMode: true }, appType: 'spa' });
+  app.use(vite.middlewares);
+}
+
+app.listen(PORT, HOST, () => {
+  console.log(`YUJAY Trading Nexus running on http://${HOST}:${PORT}`);
+});
+
+  res.json({
+    ok: true,
+    nativeIntelligenceConfigured: true,
+    externalAssistantConfigured: Boolean(process.env.GEMINI_API_KEY),
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    marketDataConfigured: true,
+    marketDataProvider: 'biquote',
+    executionEnabled: false
+  });
 });
 
 app.post('/api/chat', async (req, res) => {

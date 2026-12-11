@@ -1,7 +1,7 @@
 name: Build and verify
 on:
   push:
-    branches: [assistant-foundation]
+    branches: [assistant-foundation, nexus-own-intelligence]
   pull_request:
     branches: [assistant-foundation]
 
@@ -24,3 +24,5 @@ jobs:
         run: npm install
       - name: Build production bundle
         run: npm run build
+      - name: Run native intelligence tests
+        run: npm test
