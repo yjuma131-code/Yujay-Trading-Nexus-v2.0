@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase.js'
 import { calculateRiskPlan } from './lib/nexusRiskEngine.js'
-import { Activity, ArrowLeft, Bot, ShieldCheck, LockKeyhole, Save, AlertTriangle, TrendingUp, Gauge, CheckCircle2 } from 'lucide-react'
+import { Activity, ArrowLeft, Bot, ShieldCheck, LockKeyhole, Save, AlertTriangle, TrendingUp, Gauge, CheckCircle2, Link2, RefreshCw, Unplug, Copy, Clock3 } from 'lucide-react'
 
 const AGENTS = [
   { id:'scalper', name:'Nexus Scalper', tag:'SCALPING AGENT', subtitle:'Short-term setups and fast position management', description:'Focuses on short timeframes, disciplined entries and tightly controlled trade duration.', timeframe:'1m', options:['1m','5m','15m'], accent:'blue' },
@@ -23,12 +23,79 @@ export default function NexusAgents() {
   const [learningError,setLearningError] = useState('')
   const [outcomeDrafts,setOutcomeDrafts] = useState({})
   const [savingOutcome,setSavingOutcome] = useState('')
+  const [mt5Sessions,setMt5Sessions] = useState([])
+  const [mt5Loading,setMt5Loading] = useState(false)
+  const [mt5Error,setMt5Error] = useState('')
+  const [pairingCode,setPairingCode] = useState('')
+  const [pairingLoading,setPairingLoading] = useState(false)
+  const [revokingSession,setRevokingSession] = useState('')
   useEffect(() => {
     try {
       const data=JSON.parse(localStorage.getItem(KEY)||'null')
       if(data){ if(['demo','live'].includes(data.account))setAccount(data.account); if(data.configs)setConfigs(old=>Object.fromEntries(AGENTS.map(a=>[a.id,{...old[a.id],...(data.configs[a.id]||{}),enabled:false}]))); }
     } catch {}
   },[])
+  async function getAccessToken() {
+    const { data: sessionData } = await supabase.auth.getSession()
+    const token = sessionData?.session?.access_token
+    if (!token) throw new Error('Please sign in to manage broker accounts.')
+    return token
+  }
+
+  async function loadMt5Sessions() {
+    setMt5Loading(true); setMt5Error('')
+    try {
+      const token = await getAccessToken()
+      const response = await fetch('/api/mt5/status', { headers: { Authorization: 'Bearer ' + token }, cache: 'no-store' })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'Broker connections could not be loaded.')
+      setMt5Sessions(payload.sessions || [])
+    } catch (error) {
+      setMt5Error(error.message || 'Broker connections could not be loaded.')
+    } finally {
+      setMt5Loading(false)
+    }
+  }
+
+  async function createPairingCode() {
+    setPairingLoading(true); setMt5Error('')
+    try {
+      const token = await getAccessToken()
+      const response = await fetch('/api/mt5/pairing/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({})
+      })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'A pairing code could not be created.')
+      setPairingCode(payload.code || '')
+    } catch (error) {
+      setMt5Error(error.message || 'A pairing code could not be created.')
+    } finally {
+      setPairingLoading(false)
+    }
+  }
+
+  async function revokeMt5Session(sessionRef) {
+    if (!window.confirm('Disconnect this MT5 account from YUJAY Nexus? The terminal will need to be paired again to reconnect.')) return
+    setRevokingSession(sessionRef); setMt5Error('')
+    try {
+      const token = await getAccessToken()
+      const response = await fetch('/api/mt5/sessions/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ sessionRef })
+      })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'The account could not be disconnected.')
+      await loadMt5Sessions()
+    } catch (error) {
+      setMt5Error(error.message || 'The account could not be disconnected.')
+    } finally {
+      setRevokingSession('')
+    }
+  }
+
   async function loadLearning() {
     setLearningLoading(true); setLearningError('')
     try {
@@ -73,7 +140,7 @@ export default function NexusAgents() {
   }
 
   useEffect(() => {
-    if (page === 'home') loadLearning()
+    if (page === 'home') { loadLearning(); loadMt5Sessions() }
   }, [page])
 
   const agent=AGENTS.find(a=>a.id===page)
@@ -106,13 +173,43 @@ export default function NexusAgents() {
     .nax-account{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:17px 0}.nax-account label{font-size:11px;color:#aab8c8}.nax select,.nax input{width:100%;min-width:0;padding:11px 12px;border:1px solid #344253;border-radius:9px;background:#0b1017;color:#e7edf5;outline:none}.nax-account select{width:auto;min-width:190px}.nax-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:15px 0}
     .nax-card{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:190px;padding:17px;border:1px solid #35465b;border-radius:13px;background:linear-gradient(145deg,#151e29,#0d131b);color:#e7edf5;text-align:left;cursor:pointer;transition:border-color .15s,transform .15s}.nax-card:hover{border-color:#398fe0;transform:translateY(-2px)}.nax-card .top{display:flex;justify-content:space-between;width:100%;color:#75bdff}.nax-card h3{font-size:16px;margin:3px 0 0}.nax-card p{font-size:11px;line-height:1.55;color:#aab8c8;margin:0}.nax-card small{margin-top:auto;color:#8ebce7;font-size:10px;letter-spacing:.08em}
     .nax-back{display:inline-flex;gap:7px;align-items:center;padding:8px 0;margin:0 0 12px;border:0;background:none;color:#a9cfff;font-size:12px;cursor:pointer}.nax-subhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}.nax-subhead h2{margin:5px 0}.nax-subhead p{margin:0;color:#aab8c8;font-size:12px;line-height:1.55}.nax-tag{font-size:9px;letter-spacing:.12em;color:#82c5ff}
-    .nax-panel{padding:17px;border:1px solid #344253;border-radius:12px;background:#0d131b;margin:14px 0}.nax-panel h3{margin:0 0 14px;font-size:15px}.nax-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.nax-field{display:grid;gap:7px;color:#b5c1cf;font-size:11px}.nax-field small{color:#8392a4;font-size:9px;line-height:1.45}.nax-result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.nax-metric{padding:13px;border:1px solid #31475e;border-radius:10px;background:rgba(28,91,145,.12)}.nax-metric small{display:block;color:#9eafc2;font-size:10px}.nax-metric strong{display:block;margin-top:5px;color:#d9ecff;font-size:17px;overflow-wrap:anywhere}.nax-confirm{display:flex;align-items:flex-start;gap:9px;margin-top:14px;padding:12px;border:1px solid #3a5268;border-radius:10px;color:#b9c9d9;font-size:11px;line-height:1.55}.nax-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}.nax-primary{display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid #dce7f2;border-radius:9px;background:linear-gradient(110deg,#e4eaf1,#aebdce);color:#111a25;font-size:11px;font-weight:750;cursor:pointer}.nax-primary:disabled{opacity:.45;cursor:not-allowed}.nax-secondary{padding:10px 13px;border:1px solid #40546a;border-radius:9px;background:#121d29;color:#c8d6e5;font-size:11px;cursor:pointer}.nax-muted{font-size:10px;line-height:1.6;color:#94a4b6}.nax-locked{display:flex;gap:8px;align-items:center;margin-top:12px;color:#dfc58d;font-size:10px}.nax-ok{color:#9dd6ae;font-size:11px}.nax-agent-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nax-state-pill{padding:6px 9px;border:1px solid #53677d;border-radius:99px;font-size:10px;color:#b9c9d9}.nax-state-pill.on{border-color:#397c5a;color:#a8e3bb;background:rgba(40,130,75,.12)}.nax-toggle{padding:9px 12px;border:1px solid #47627c;border-radius:9px;background:#122235;color:#d7eaff;font-size:11px;font-weight:700;cursor:pointer}.nax-toggle.stop{border-color:#8c5555;background:#291719;color:#ffd1d1}
+    .nax-panel{padding:17px;border:1px solid #344253;border-radius:12px;background:#0d131b;margin:14px 0}.nax-panel h3{margin:0 0 14px;font-size:15px}.nax-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.nax-field{display:grid;gap:7px;color:#b5c1cf;font-size:11px}.nax-field small{color:#8392a4;font-size:9px;line-height:1.45}.nax-result{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:14px}.nax-metric{padding:13px;border:1px solid #31475e;border-radius:10px;background:rgba(28,91,145,.12)}.nax-metric small{display:block;color:#9eafc2;font-size:10px}.nax-metric strong{display:block;margin-top:5px;color:#d9ecff;font-size:17px;overflow-wrap:anywhere}.nax-confirm{display:flex;align-items:flex-start;gap:9px;margin-top:14px;padding:12px;border:1px solid #3a5268;border-radius:10px;color:#b9c9d9;font-size:11px;line-height:1.55}.nax-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:15px}.nax-primary{display:inline-flex;align-items:center;gap:8px;padding:11px 15px;border:1px solid #dce7f2;border-radius:9px;background:linear-gradient(110deg,#e4eaf1,#aebdce);color:#111a25;font-size:11px;font-weight:750;cursor:pointer}.nax-primary:disabled{opacity:.45;cursor:not-allowed}.nax-secondary{padding:10px 13px;border:1px solid #40546a;border-radius:9px;background:#121d29;color:#c8d6e5;font-size:11px;cursor:pointer}.nax-muted{font-size:10px;line-height:1.6;color:#94a4b6}.nax-locked{display:flex;gap:8px;align-items:center;margin-top:12px;color:#dfc58d;font-size:10px}.nax-ok{color:#9dd6ae;font-size:11px}.nax-code{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px;border:1px dashed #5d7894;border-radius:10px;background:#0b1724}.nax-code strong{font-size:23px;letter-spacing:.16em;color:#d9ecff}.nax-session{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:1px solid #344253;border-radius:10px;background:#111a25}.nax-session strong{font-size:12px}.nax-session small{display:block;color:#91a3b7;font-size:10px;line-height:1.5;margin-top:4px}.nax-status{display:inline-flex;align-items:center;gap:6px;font-size:10px;color:#a9b8c8}.nax-status.online{color:#9dd6ae}.nax-disconnect{padding:8px 10px;border:1px solid #765151;border-radius:8px;background:#261719;color:#ffd0d0;font-size:10px;cursor:pointer}.nax-steps{margin:10px 0 0;padding-left:19px;color:#aab8c8;font-size:11px;line-height:1.8}.nax-agent-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.nax-state-pill{padding:6px 9px;border:1px solid #53677d;border-radius:99px;font-size:10px;color:#b9c9d9}.nax-state-pill.on{border-color:#397c5a;color:#a8e3bb;background:rgba(40,130,75,.12)}.nax-toggle{padding:9px 12px;border:1px solid #47627c;border-radius:9px;background:#122235;color:#d7eaff;font-size:11px;font-weight:700;cursor:pointer}.nax-toggle.stop{border-color:#8c5555;background:#291719;color:#ffd1d1}
     @media(max-width:760px){.nax-grid{grid-template-columns:1fr}.nax-card{min-height:145px}.nax-hero{padding:15px}.nax-result{grid-template-columns:1fr 1fr}}@media(max-width:440px){.nax-fields{grid-template-columns:1fr}.nax-icon{display:none}.nax-panel{padding:13px}.nax-result{grid-template-columns:1fr 1fr}}
   `
   return <section className="panel nax"><style>{css}</style>
     {page==='home'?<>
       <div className="nax-hero"><div><span className="eyebrow">NEXUS AUTONOMOUS TRADING</span><h2>Your AI trading desk</h2><p>Choose a specialist agent to open its own workspace. Each agent has its own instrument selection, risk amount, position sizing, account profile and activity area.</p></div><div className="nax-icon"><Bot size={25}/></div></div>
       <div className="nax-warning"><AlertTriangle size={17}/><span><b>MT5 terminal connection detected; trading is not enabled.</b> The connector currently reports heartbeat status only. Verified account and broker contract data must be received and checked by the server before any agent can be considered ready. No live or demo orders can be placed.</span></div>
+      <div className="nax-panel">
+        <div className="nax-subhead"><div><span className="nax-tag">MULTI-BROKER CONNECTION MANAGER</span><h2>Your broker accounts</h2><p>Connect your own MT5 accounts from brokers that provide MetaTrader 5. Each connection belongs to your Nexus login.</p></div><button type="button" className="nax-secondary" onClick={loadMt5Sessions} disabled={mt5Loading}><RefreshCw size={13}/> {mt5Loading?'Checking…':'Refresh'}</button></div>
+        {mt5Error&&<p className="nax-warning" role="alert">{mt5Error}</p>}
+        <div className="nax-warning"><LockKeyhole size={16}/><span>Do not enter your broker password on this website or send it to anyone. Log in to your own broker account inside MT5 first. Nexus pairs with the running terminal using a one-time code; it does not need your MetaQuotes account.</span></div>
+        <div className="nax-actions"><button type="button" className="nax-primary" onClick={createPairingCode} disabled={pairingLoading}><Link2 size={15}/>{pairingLoading?'Generating…':'Connect an MT5 account'}</button></div>
+        {pairingCode&&<div style={{marginTop:13}}>
+          <div className="nax-code"><div><small className="nax-muted">ONE-TIME PAIRING CODE · EXPIRES IN 5 MINUTES</small><strong>{pairingCode}</strong></div><button type="button" className="nax-secondary" onClick={()=>{navigator.clipboard?.writeText(pairingCode)}}><Copy size={13}/> Copy code</button></div>
+          <ol className="nax-steps">
+            <li>Open the MT5 desktop terminal already logged into the broker account you want to connect.</li>
+            <li>Open the YUJAY Nexus Engine Expert Advisor settings and paste this code into <b>InpPairingCode</b>.</li>
+            <li>In MT5, allow WebRequest to <b>https://yujay-trading-nexus.onrender.com</b>, then attach the EA to a chart.</li>
+            <li>Return here and refresh. The account will appear when its terminal sends a heartbeat.</li>
+          </ol>
+          <p className="nax-muted">To connect another broker account, generate a separate code and pair a separate MT5 terminal instance. Keep order execution disabled while we test.</p>
+        </div>}
+        <h3 style={{marginTop:18}}>Connected accounts</h3>
+        {mt5Loading&&mt5Sessions.length===0?<p className="nax-muted">Checking your broker connections…</p>:mt5Sessions.length===0?<p className="nax-muted">No broker accounts paired yet. Connect an MT5 account to get started.</p>:
+          <div style={{display:'grid',gap:9}}>
+            {mt5Sessions.map(session=><div className="nax-session" key={session.sessionRef}>
+              <div><strong>{session.brokerServer||'MT5 broker'} · {session.accountLogin||'Account login pending'}</strong>
+                <small>{session.account?.company||'Broker'} · {session.environment||'unknown'} account · {session.account?.currency||'currency pending'}</small>
+                <span className={'nax-status'+(session.connected?' online':'')}><span>●</span>{session.connected?'Online · terminal heartbeat received':'Offline · terminal not recently seen'}</span>
+                {session.account?.balance!=null&&<small>Balance {Number(session.account.balance).toFixed(2)} · Equity {Number(session.account.equity??0).toFixed(2)}</small>}
+                {session.lastSeenAt&&<small><Clock3 size={10} style={{verticalAlign:'-2px'}}/> Last seen {new Date(session.lastSeenAt).toLocaleString()}</small>}
+              </div>
+              <button type="button" className="nax-disconnect" onClick={()=>revokeMt5Session(session.sessionRef)} disabled={revokingSession===session.sessionRef}><Unplug size={12}/> {revokingSession===session.sessionRef?'Disconnecting…':'Disconnect'}</button>
+            </div>)}
+          </div>}
+        <p className="nax-muted">Current support: broker accounts that can log in through MT5. Direct broker APIs and cloud-hosted MT5 terminals are separate future integrations. A connection shown here does not mean automated trading is enabled.</p>
+      </div>
       <div className="nax-account"><label htmlFor="nax-account">Account environment</label><select id="nax-account" value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account · test first</option><option value="live">Live account · protected</option></select><span className="nax-muted">Both environments are supported in the design; execution is not active yet.</span></div>
       <div className="nax-grid">{AGENTS.map(a=><button type="button" className="nax-card" key={a.id} onClick={()=>setPage(a.id)}><div className="top"><Bot size={22}/><Activity size={16}/></div><small>{a.tag}</small><h3>{a.name}</h3><p>{a.subtitle}</p><span className="nax-muted">Open {a.name} workspace →</span></button>)}</div>
       <div className="nax-panel">
