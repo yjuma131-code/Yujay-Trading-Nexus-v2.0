@@ -593,3 +593,6 @@ body{background:#0d1117}
   .academy-section-diagram-line { height: 14px; transform: rotate(90deg); width: 45px; }
   .academy-video-search-grid { grid-template-columns: 1fr; }
 }
+
+/* YUJAY NEXUS identity */
+.brand{gap:12px;padding-bottom:32px}.brand-symbol-image{width:48px;height:48px;object-fit:contain;flex:none}.brand-wordmark b{font-size:15px;letter-spacing:2px}.brand-wordmark small{display:block;color:#8b9bb2;font-size:9px;letter-spacing:1.6px;margin-top:3px}.brand-wordmark small span{color:#1687ff}.auth-brand{display:flex;justify-content:center;align-items:center;margin:-4px auto 18px;width:min(100%,330px)}.auth-brand img{display:block;width:100%;height:auto;max-height:225px;object-fit:contain}.auth-card{padding-top:24px}
