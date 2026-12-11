@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { analyseMarket } from './src/lib/nexusIntelligence.js';
 import { getNexusKnowledge, NEXUS_KNOWLEDGE_VERSION } from './src/lib/nexusKnowledge.js';
+import { buildLearningSummary } from './src/lib/nexusLearning.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -359,9 +360,43 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
       symbol: market.symbol,
       timeframe
     });
+    let learningRecordId = null;
+    let learningSaved = false;
+    if (mt5Admin) {
+      const { data: saved, error: saveError } = await mt5Admin
+        .from('nexus_learning_records')
+        .insert({
+          user_id: req.authUser.id,
+          agent,
+          strategy_version: '1.0.0',
+          symbol: market.symbol,
+          timeframe,
+          direction: analysis.decision || 'WAIT',
+          signal_price: analysis.indicators?.lastClosedPrice ?? null,
+          stop_loss: analysis.setup?.stopLoss ?? null,
+          take_profit: analysis.setup?.takeProfit ?? null,
+          confidence: Number.isInteger(analysis.confluenceScore) ? analysis.confluenceScore * 20 : 0,
+          market_context: {
+            engine: analysis.engine,
+            confluenceScore: analysis.confluenceScore,
+            maxConfluenceScore: analysis.maxConfluenceScore,
+            indicators: analysis.indicators || {},
+            reasons: (analysis.reasons || []).slice(0, 8)
+          }
+        })
+        .select('id')
+        .single();
+      if (saveError) {
+        console.error('Nexus learning record error:', saveError.code || 'database_error');
+      } else {
+        learningRecordId = saved.id;
+        learningSaved = true;
+      }
+    }
     res.setHeader('Cache-Control', 'no-store');
     return res.json({
       analysis,
+      learning: { saved: learningSaved, recordId: learningRecordId },
       market: {
         source: 'biquote',
         retrievedAt: new Date().toISOString(),
@@ -373,6 +408,75 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
     console.error('Native Nexus analysis failed:', error.message || 'analysis_error');
     return res.status(502).json({ error: 'Market data or native analysis is temporarily unavailable. No signal was generated.' });
   }
+});
+
+app.post('/api/nexus/learning/close', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  if (!mt5Limit('learning-close:' + req.authUser.id, 30)) {
+    return res.status(429).json({ error: 'Learning update limit reached. Please wait before trying again.' });
+  }
+  const id = typeof req.body?.recordId === 'string' ? req.body.recordId : '';
+  const status = typeof req.body?.status === 'string' ? req.body.status.toLowerCase() : '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ error: 'A valid learning record ID is required.' });
+  }
+  if (!['win', 'loss', 'breakeven', 'expired'].includes(status)) {
+    return res.status(400).json({ error: 'Outcome must be win, loss, breakeven or expired.' });
+  }
+  const numeric = (value) => value === undefined || value === null || value === '' ? null : Number(value);
+  const entryPrice = numeric(req.body?.entryPrice);
+  const exitPrice = numeric(req.body?.exitPrice);
+  const pnlAmount = numeric(req.body?.pnlAmount);
+  const riskAmount = numeric(req.body?.riskAmount);
+  if ([entryPrice, exitPrice, pnlAmount, riskAmount].some(value => value !== null && (!Number.isFinite(value) || Math.abs(value) > 1e12))) {
+    return res.status(400).json({ error: 'Outcome values must be finite numbers within the accepted range.' });
+  }
+  if (riskAmount !== null && riskAmount < 0) return res.status(400).json({ error: 'Risk amount cannot be negative.' });
+  const outcomeR = pnlAmount !== null && riskAmount !== null && riskAmount > 0
+    ? Number((pnlAmount / riskAmount).toFixed(4)) : null;
+  const notes = typeof req.body?.notes === 'string' ? req.body.notes.slice(0, 1000) : '';
+  const { data, error } = await mt5Admin.from('nexus_learning_records')
+    .update({
+      status, entry_price: entryPrice, exit_price: exitPrice,
+      pnl_amount: pnlAmount, risk_amount: riskAmount,
+      outcome_r: outcomeR, outcome_notes: notes,
+      closed_at: new Date().toISOString()
+    })
+    .eq('id', id)
+    .eq('user_id', req.authUser.id)
+    .eq('status', 'pending')
+    .select('id,status,outcome_r')
+    .maybeSingle();
+  if (error) {
+    console.error('Nexus learning close error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not save this trade outcome.' });
+  }
+  if (!data) return res.status(404).json({ error: 'Pending learning record not found for this account.' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ saved: true, record: data, executionEnabled: false });
+});
+
+app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  if (!mt5Limit('learning-summary:' + req.authUser.id, 30)) {
+    return res.status(429).json({ error: 'Learning summary limit reached. Please wait before trying again.' });
+  }
+  const { data, error } = await mt5Admin.from('nexus_learning_records')
+    .select('agent,symbol,timeframe,direction,status,pnl_amount,risk_amount,outcome_r,created_at,closed_at')
+    .eq('user_id', req.authUser.id)
+    .order('created_at', { ascending: false })
+    .limit(1000);
+  if (error) {
+    console.error('Nexus learning summary error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not load the learning summary.' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({
+    ...buildLearningSummary(data || []),
+    sampleLimit: 1000,
+    note: 'Performance statistics describe recorded outcomes only. They are not proof of future performance and do not change trading rules automatically.',
+    executionEnabled: false
+  });
 });
 
 app.get('/api/nexus/knowledge', requireYujayUser, (req, res) => {
