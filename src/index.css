@@ -631,3 +631,72 @@ html,body{background:#07090d;color:#e5e9ef}
 .top-status{color:#c7d0dc;background:#252d38;border-color:#475364}
 .status-dot{background:#1687ff}
 @media(max-width:640px){.brand-symbol-image{width:44px;height:44px;border-radius:13px}}
+
+/* Sidebar layout fix: keep the identity and safety footer anchored while
+   allowing only the workspace navigation list to scroll. */
+.sidebar{
+  height:100vh;
+  height:100dvh;
+  min-height:0;
+  overflow:hidden;
+  padding-top:max(18px, env(safe-area-inset-top));
+  padding-bottom:max(16px, env(safe-area-inset-bottom));
+}
+.sidebar .brand{
+  flex:0 0 auto;
+  min-height:76px;
+  padding:0 8px 22px;
+  margin:0;
+  position:relative;
+  z-index:1;
+}
+.sidebar .brand-symbol-image{
+  display:block;
+  width:48px;
+  height:48px;
+  flex:0 0 48px;
+}
+.sidebar .brand-wordmark{
+  min-width:0;
+  display:block;
+  visibility:visible;
+  opacity:1;
+}
+.sidebar .nav-label{
+  flex:0 0 auto;
+  padding-bottom:12px;
+}
+.sidebar nav{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-gutter:stable;
+  padding-right:4px;
+}
+.sidebar .sidebar-bottom{
+  flex:0 0 auto;
+  margin-top:12px;
+  padding-top:10px;
+  position:relative;
+  z-index:1;
+  background:linear-gradient(180deg,rgba(9,12,17,.94),#090c11 24%);
+}
+.sidebar .secure-note{
+  min-height:72px;
+}
+.sidebar .version{
+  padding-top:14px;
+  padding-bottom:2px;
+}
+@media(max-height:620px){
+  .sidebar{padding-top:max(10px, env(safe-area-inset-top));padding-bottom:max(10px, env(safe-area-inset-bottom))}
+  .sidebar .brand{min-height:62px;padding-bottom:12px}
+  .sidebar .brand-symbol-image{width:42px;height:42px;flex-basis:42px}
+  .sidebar .sidebar-bottom{margin-top:6px;padding-top:6px}
+  .sidebar .secure-note{min-height:58px;padding:9px}
+  .sidebar .version{padding-top:8px}
+}
