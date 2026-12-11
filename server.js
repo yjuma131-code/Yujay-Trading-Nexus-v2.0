@@ -174,7 +174,7 @@ async function getMarketCandles(symbol, interval = '1h', limit = 100) {
  * MT5 bridge bootstrap. Pairing/session state is temporary in-memory storage
  * for connectivity testing only; persist hashed credentials before unattended trading.
  */
-import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
+import { randomBytes, createHash } from 'node:crypto';
 const mt5Pairings = new Map();
 const mt5Sessions = new Map();
 const mt5Rate = new Map();
@@ -186,7 +186,7 @@ function mt5Limit(key, max = 30) {
   recent.push(now); mt5Rate.set(key, recent); return true;
 }
 function requireYujayUser(req, res, next) {
-  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'Sign in to YUJAY first.' });
   authClient.auth.getUser(match[1]).then(({ data, error }) => {
     if (error || !data?.user) return res.status(401).json({ error: 'Your YUJAY session is invalid or expired.' });
@@ -218,7 +218,7 @@ app.post('/api/mt5/pairing/claim', (req, res) => {
   return res.json({ token, tokenType: 'Bearer', status: 'paired', heartbeatSeconds: 30 });
 });
 app.post('/api/mt5/heartbeat', (req, res) => {
-  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
   const tokenHash = sha256(match[1]), session = mt5Sessions.get(tokenHash);
   if (!session) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
