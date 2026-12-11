@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { calculateRiskPlan } from './lib/nexusRiskEngine.js'
 import { Activity, ArrowLeft, Bot, ShieldCheck, LockKeyhole, Save, AlertTriangle, TrendingUp, Gauge, CheckCircle2 } from 'lucide-react'
 
 const AGENTS = [
@@ -27,9 +28,22 @@ export default function NexusAgents() {
   const update=(key,value)=>{setConfigs(old=>({...old,[agent.id]:{...old[agent.id],[key]:value,enabled:false}}));setSaved(false);setConfirmed(old=>({...old,[agent.id]:false}))}
   const calculation=useMemo(()=>{
     if(!config)return null
-    const risk=Number(config.riskAmount), distance=Number(config.stopDistance), tick=Number(config.valuePerLot)
-    const lot=risk/(distance*tick)
-    return {lot:Number.isFinite(lot)&&lot>0?lot:null, balance:Number(config.balance), riskPct:Number(config.balance)>0?risk/Number(config.balance)*100:null}
+    const risk=Number(config.riskAmount), balance=Number(config.balance)
+    const plan=calculateRiskPlan({
+      riskAmount:risk,
+      stopDistance:Number(config.stopDistance),
+      valuePerLot:Number(config.valuePerLot),
+      minLot:0.01,
+      maxLot:100,
+      lotStep:0.01
+    })
+    return {
+      lot:plan.valid?plan.lots:null,
+      balance,
+      riskPct:balance>0?risk/balance*100:null,
+      estimatedRisk:plan.valid?plan.estimatedRisk:null,
+      reason:plan.valid?'':plan.reason
+    }
   },[config])
   function save(){localStorage.setItem(KEY,JSON.stringify({account,configs,savedAt:new Date().toISOString()}));setSaved(true)}
   const css = `
@@ -67,7 +81,7 @@ export default function NexusAgents() {
         <label className="nax-field">Balance growth step for gradual sizing (%)<input type="number" min="1" max="50" step="1" value={config.growthStep} onChange={e=>update('growthStep',e.target.value)}/><small>Lot sizing will recalculate from the risk amount and current equity; increases must be gradual and capped by risk limits.</small></label>
       </div>
       <div className="nax-result"><div className="nax-metric"><small>Estimated position size</small><strong>{calculation?.lot?calculation.lot.toFixed(3)+' lots':'—'}</strong></div><div className="nax-metric"><small>Risk as % of balance</small><strong>{calculation?.riskPct!=null&&Number.isFinite(calculation.riskPct)?calculation.riskPct.toFixed(2)+'%':'—'}</strong></div><div className="nax-metric"><small>Chosen instrument</small><strong>{config.instrument}</strong></div></div>
-      <p className="nax-muted">Illustrative sizing only: risk amount ÷ (stop distance × value per lot). Actual lot sizing must use the broker's live tick size, tick value, contract size, account currency, volume step and minimum/maximum volume from MT5, then round down to a permitted volume. The agent must skip a trade if it cannot keep risk within your chosen amount.</p>
+      <p className="nax-muted">Shared risk engine: the calculated volume is rounded down to the configured volume step so estimated loss does not exceed the cash-risk input. {calculation?.reason||''} These displayed contract limits are placeholders until MT5 reports the broker's actual tick size, tick value, contract size, account currency, volume step and minimum/maximum volume. No order is sent by this calculator.</p>
       </div>
       <div className="nax-panel"><h3><TrendingUp size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Gradual account growth policy</h3><p className="nax-muted">The agent recalculates size from current account equity and your fixed cash-risk rule. As equity grows, position size may rise in small broker-valid increments; it must not jump to arbitrary large lots. If equity falls, size decreases automatically. A hard maximum lot cap and daily loss stop are required.</p><div className="nax-confirm"><ShieldCheck size={17}/><span>Before any order, the agent will present the instrument, direction, entry, stop-loss, take-profit, cash risk, calculated lot size and account balance for your confirmation settings. Automatic execution is enabled only after all pre-trade checks pass.</span></div></div>
       <div className="nax-actions"><button type="button" className="nax-primary" onClick={()=>{save();setConfirmed(old=>({...old,[agent.id]:true}))}}><Save size={15}/> Save {agent.name} setup</button><button type="button" className="nax-secondary" onClick={()=>setPage('home')}>Back to agents</button>{confirmed[agent.id]&&<span className="nax-ok"><CheckCircle2 size={14} style={{verticalAlign:'-3px'}}/> Configuration saved for review.</span>}</div>
