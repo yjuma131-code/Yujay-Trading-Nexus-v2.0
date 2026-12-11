@@ -491,7 +491,16 @@ function MT5Connection({ accessToken }) {
       <div className="module-section-title"><h3>Paired terminals</h3><span>{sessions.length} recorded</span></div>
       {sessions.map((session, index) => <article key={index}>
         <span className={'mt5-session-indicator ' + (session.connected ? 'online' : '')} />
-        <div><b>{session.brokerServer || 'Broker not reported'}</b><small>Account {session.accountLogin || '—'} · {(session.environment || 'unknown').toUpperCase()} · {session.lastSeenAt ? 'Last seen ' + new Date(session.lastSeenAt).toLocaleString() : 'Waiting for first heartbeat'}</small></div>
+        <div className="mt5-session-details">
+          <b>{session.brokerServer || 'Broker not reported'}</b>
+          <small>Account {session.accountLogin || '—'} · {(session.environment || 'unknown').toUpperCase()} · {session.lastSeenAt ? 'Last seen ' + new Date(session.lastSeenAt).toLocaleString() : 'Waiting for first heartbeat'}</small>
+          {session.account && <div className="mt5-account-snapshot">
+            <span>Balance <b>{session.account.balance != null ? Number(session.account.balance).toFixed(2) + ' ' + (session.account.currency || '') : '—'}</b></span>
+            <span>Equity <b>{session.account.equity != null ? Number(session.account.equity).toFixed(2) + ' ' + (session.account.currency || '') : '—'}</b></span>
+            <span>Free margin <b>{session.account.freeMargin != null ? Number(session.account.freeMargin).toFixed(2) : '—'}</b></span>
+            <span>Margin level <b>{session.account.marginLevel != null ? Number(session.account.marginLevel).toFixed(2) + '%' : '—'}</b></span>
+          </div>}
+        </div>
         <strong>{session.connected ? 'Connected' : 'Offline'}</strong>
       </article>)}
     </div>}
