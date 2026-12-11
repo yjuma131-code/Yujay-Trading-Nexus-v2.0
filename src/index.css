@@ -700,3 +700,60 @@ html,body{background:#07090d;color:#e5e9ef}
   .sidebar .secure-note{min-height:58px;padding:9px}
   .sidebar .version{padding-top:8px}
 }
+
+
+/* YUJAY NEXUS logo visibility and alignment correction */
+.sidebar .brand{
+  min-height:116px;
+  height:116px;
+  flex:0 0 116px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  padding:0 4px 12px;
+  margin:0 0 12px;
+  overflow:visible;
+  border-bottom:1px solid #303b49;
+}
+.sidebar .brand-full-logo{
+  display:block;
+  visibility:visible;
+  opacity:1;
+  width:116px;
+  min-width:0;
+  max-width:116px;
+  height:116px;
+  min-height:0;
+  max-height:116px;
+  flex:0 0 116px;
+  object-fit:contain;
+  object-position:center;
+  background:transparent;
+  border:0;
+  border-radius:0;
+  padding:0;
+  margin:0 auto;
+}
+.sidebar .brand .close-menu{position:absolute;right:0;top:0}
+.auth-logo{
+  display:block;
+  visibility:visible;
+  opacity:1;
+  width:min(100%,250px);
+  height:250px;
+  max-height:none;
+  object-fit:contain;
+  object-position:center;
+  margin:0 auto 20px;
+  padding:0;
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+.auth-card{overflow:visible}
+@media(max-width:640px){
+  .sidebar .brand{height:104px;min-height:104px;flex-basis:104px;padding-bottom:8px}
+  .sidebar .brand-full-logo{width:104px;height:104px;max-width:104px;max-height:104px;flex-basis:104px}
+  .auth-logo{width:min(100%,220px);height:220px;margin-bottom:16px}
+}
