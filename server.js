@@ -4,6 +4,7 @@ import { createServer as createViteServer } from 'vite';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
+import { analyseMarket } from './src/lib/nexusIntelligence.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -336,8 +337,53 @@ app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
   return res.json({ sessions, orderExecution: 'disabled', persistence: 'supabase' });
 });
 
+app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
+  const agent = typeof req.body?.agent === 'string' ? req.body.agent : 'day';
+  const symbol = typeof req.body?.symbol === 'string' ? req.body.symbol.slice(0, 30) : 'XAU/USD';
+  const timeframe = typeof req.body?.timeframe === 'string' && MARKET_INTERVALS.has(req.body.timeframe)
+    ? req.body.timeframe : '15m';
+
+  if (!['scalper', 'day', 'swing'].includes(agent)) {
+    return res.status(400).json({ error: 'Choose a valid Nexus agent.' });
+  }
+  if (!mt5Limit('native-analysis:' + req.authUser.id, 12)) {
+    return res.status(429).json({ error: 'Analysis limit reached. Please wait before requesting another analysis.' });
+  }
+
+  try {
+    const market = await getMarketCandles(symbol, timeframe, 180);
+    const analysis = analyseMarket({
+      candles: market.candles,
+      agent,
+      symbol: market.symbol,
+      timeframe
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({
+      analysis,
+      market: {
+        source: 'biquote',
+        retrievedAt: new Date().toISOString(),
+        priceType: 'indicative; verify against broker quotes',
+        executionEnabled: false
+      }
+    });
+  } catch (error) {
+    console.error('Native Nexus analysis failed:', error.message || 'analysis_error');
+    return res.status(502).json({ error: 'Market data or native analysis is temporarily unavailable. No signal was generated.' });
+  }
+});
+
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, aiConfigured: Boolean(process.env.GEMINI_API_KEY), marketDataConfigured: true, marketDataProvider: 'biquote', model: MODEL });
+  res.json({
+    ok: true,
+    nativeIntelligenceConfigured: true,
+    externalAssistantConfigured: Boolean(process.env.GEMINI_API_KEY),
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    marketDataConfigured: true,
+    marketDataProvider: 'biquote',
+    executionEnabled: false
+  });
 });
 
 app.post('/api/chat', async (req, res) => {
