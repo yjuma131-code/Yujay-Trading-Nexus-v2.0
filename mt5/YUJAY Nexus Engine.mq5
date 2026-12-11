@@ -168,6 +168,76 @@ string BuildAccountPayload()
    return "{\"account\":" + account + "}";
 }
 
+// Re-sends the latest 30 days of closed exit deals. The server deduplicates by
+// account + deal ticket, so repeating this window is safe after reconnects.
+bool SendClosedDeals()
+{
+   datetime fromTime = TimeCurrent() - 30 * 86400;
+   if(!HistorySelect(fromTime, TimeCurrent()))
+   {
+      PrintFormat("YUJAY Nexus: Could not select deal history. Error %d", GetLastError());
+      return false;
+   }
+
+   string deals = "[";
+   int count = 0;
+   int total = HistoryDealsTotal();
+   for(int i = 0; i < total && count < 100; i++)
+   {
+      ulong ticket = HistoryDealGetTicket(i);
+      if(ticket == 0) continue;
+      ENUM_DEAL_ENTRY entry = (ENUM_DEAL_ENTRY)HistoryDealGetInteger(ticket, DEAL_ENTRY);
+      if(entry != DEAL_ENTRY_OUT && entry != DEAL_ENTRY_OUT_BY && entry != DEAL_ENTRY_INOUT)
+         continue;
+
+      string symbol = HistoryDealGetString(ticket, DEAL_SYMBOL);
+      datetime dealTime = (datetime)HistoryDealGetInteger(ticket, DEAL_TIME);
+      double volume = HistoryDealGetDouble(ticket, DEAL_VOLUME);
+      double price = HistoryDealGetDouble(ticket, DEAL_PRICE);
+      double profit = HistoryDealGetDouble(ticket, DEAL_PROFIT);
+      double commission = HistoryDealGetDouble(ticket, DEAL_COMMISSION);
+      double swap = HistoryDealGetDouble(ticket, DEAL_SWAP);
+      double fee = HistoryDealGetDouble(ticket, DEAL_FEE);
+      long positionId = HistoryDealGetInteger(ticket, DEAL_POSITION_ID);
+      long magic = HistoryDealGetInteger(ticket, DEAL_MAGIC);
+      string comment = HistoryDealGetString(ticket, DEAL_COMMENT);
+      string type = EnumToString((ENUM_DEAL_TYPE)HistoryDealGetInteger(ticket, DEAL_TYPE));
+
+      if(count > 0) deals += ",";
+      deals += "{"
+         + "\"ticket\":\"" + IntegerToString((long)ticket) + "\","
+         + "\"positionId\":\"" + IntegerToString(positionId) + "\","
+         + "\"symbol\":\"" + JsonEscape(symbol) + "\","
+         + "\"type\":\"" + JsonEscape(type) + "\","
+         + "\"volume\":" + DoubleToString(volume, 8) + ","
+         + "\"price\":" + DoubleToString(price, 10) + ","
+         + "\"profit\":" + DoubleToString(profit, 2) + ","
+         + "\"commission\":" + DoubleToString(commission, 2) + ","
+         + "\"swap\":" + DoubleToString(swap, 2) + ","
+         + "\"fee\":" + DoubleToString(fee, 2) + ","
+         + "\"time\":" + IntegerToString((long)dealTime) + ","
+         + "\"magic\":\"" + IntegerToString(magic) + "\","
+         + "\"comment\":\"" + JsonEscape(comment) + "\""
+         + "}";
+      count++;
+   }
+   deals += "]";
+   if(count == 0) return true;
+
+   string response;
+   int status = 0;
+   bool ok = PostJson("/api/mt5/deals/sync", "{\"deals\":" + deals + "}",
+                      g_deviceToken, response, status);
+   if(!ok)
+   {
+      PrintFormat("YUJAY Nexus: Closed-deal sync failed. HTTP %d. Response: %s", status, response);
+      if(status == 401) g_deviceToken = "";
+      return false;
+   }
+   PrintFormat("YUJAY Nexus: Closed-deal history sync sent. Deals in batch: %d", count);
+   return true;
+}
+
 bool SendHeartbeat()
 {
    if(g_deviceToken == "")
@@ -219,6 +289,7 @@ int OnInit()
    }
 
    SendHeartbeat();
+   SendClosedDeals();
    Print("YUJAY Nexus: Account reporter active. This EA is telemetry-only; order execution is disabled.");
    return INIT_SUCCEEDED;
 }
@@ -233,6 +304,7 @@ void OnDeinit(const int reason)
 void OnTimer()
 {
    SendHeartbeat();
+   SendClosedDeals();
 }
 
 void OnTick()
