@@ -118,42 +118,49 @@ export default function NexusAgents() {
   }
 
   useEffect(() => {
-    const cfg = configs.scalper
-    if (!cfg.enabled) { setMonitorStatus('idle'); return undefined }
-    let stopped = false
-    let timer
-    const tick = async () => {
-      if (stopped) return
-      setMonitorStatus('running')
-      setAnalysisLoading(true)
+    const activeAgents = AGENTS.filter(item => configs[item.id]?.enabled);
+    if (!activeAgents.length) { setMonitorStatus('idle'); return undefined; }
+    let stopped = false;
+    const timers = {};
+    const intervals = { scalper: 60_000, day: 5 * 60_000, swing: 15 * 60_000 };
+    const tick = async (item) => {
+      if (stopped) return;
+      setMonitorStatus('running');
       try {
-        const { data: sessionData } = await supabase.auth.getSession()
-        const token = sessionData?.session?.access_token
-        if (!token) throw new Error('Sign in again to keep Nexus Scalper monitoring.')
+        const { data: sessionData } = await supabase.auth.getSession();
+        const token = sessionData?.session?.access_token;
+        if (!token) throw new Error('Sign in again to keep Nexus agent monitoring.');
+        const cfg = configs[item.id];
         const response = await fetch('/api/nexus/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ agent: 'scalper', symbol: cfg.instrument, timeframe: cfg.timeframe, recordLearning: false })
-        })
-        const payload = await response.json()
-        if (!response.ok) throw new Error(payload.error || 'Automatic market analysis failed.')
+          body: JSON.stringify({ agent: item.id, symbol: cfg.instrument, timeframe: cfg.timeframe, recordLearning: false })
+        });
+        const payload = await response.json();
+        if (!response.ok) throw new Error(payload.error || 'Automatic market analysis failed.');
         if (!stopped) {
-          setAnalysisResults(old => ({ ...old, scalper: payload }))
-          setMonitorLastRun(new Date().toISOString())
-          setMonitorStatus('running')
-          loadLearning()
-          setAnalysisError('')
+          setAnalysisResults(old => ({ ...old, [item.id]: payload }));
+          setMonitorLastRun(new Date().toISOString());
+          setMonitorStatus('running');
+          loadLearning();
+          setAnalysisError('');
         }
       } catch (error) {
-        if (!stopped) { setMonitorStatus('error'); setAnalysisError(error.message || 'Automatic market analysis failed.') }
+        if (!stopped) { setMonitorStatus('error'); setAnalysisError(error.message || 'Automatic market analysis failed.'); }
       } finally {
-        if (!stopped) setAnalysisLoading(false)
-        if (!stopped) timer = setTimeout(tick, 60_000)
+        if (!stopped) timers[item.id] = setTimeout(() => tick(item), intervals[item.id]);
       }
-    }
-    tick()
-    return () => { stopped = true; clearTimeout(timer) }
-  }, [configs.scalper.enabled, configs.scalper.instrument, configs.scalper.timeframe])
+    };
+    activeAgents.forEach(tick);
+    return () => {
+      stopped = true;
+      Object.values(timers).forEach(clearTimeout);
+    };
+  }, [
+    configs.scalper.enabled, configs.scalper.instrument, configs.scalper.timeframe,
+    configs.day.enabled, configs.day.instrument, configs.day.timeframe,
+    configs.swing.enabled, configs.swing.instrument, configs.swing.timeframe
+  ])
 
   async function revokeMt5Session(sessionRef) {
     if (!window.confirm('Disconnect this MT5 account from YUJAY Nexus? The terminal will need to be paired again to reconnect.')) return
@@ -344,11 +351,11 @@ export default function NexusAgents() {
       <div className="nax-actions"><button type="button" className="nax-primary" onClick={save}><Save size={15}/> Save account and agent setup</button>{saved&&<span className="nax-ok">Saved on this device.</span>}</div>
     </>:<>
       <button type="button" className="nax-back" onClick={()=>setPage('home')}><ArrowLeft size={16}/> All AI agents</button>
-      <div className="nax-subhead"><div><span className="nax-tag">{agent.tag}</span><h2>{agent.name}</h2><p>{agent.description}</p></div><div className="nax-agent-state"><span className={'nax-state-pill'+(agent.id==='scalper'&&config.enabled?' on':'')}>{agent.id!=='scalper'?'NOT ENABLED YET':config.enabled?'AUTO-MONITORING':'STOPPED'}</span><button type="button" className={'nax-toggle'+(config.enabled?' stop':'')} disabled={agent.id!=='scalper'} onClick={()=>{setConfigs(old=>({...old,[agent.id]:{...old[agent.id],enabled:!old[agent.id].enabled}}));setSaved(false)}}>{agent.id!=='scalper'?'Coming next':config.enabled?'Stop monitoring':'Start monitoring'}</button></div></div>
+      <div className="nax-subhead"><div><span className="nax-tag">{agent.tag}</span><h2>{agent.name}</h2><p>{agent.description}</p></div><div className="nax-agent-state"><span className={'nax-state-pill'+(config.enabled?' on':'')}>{config.enabled?'AUTO-MONITORING':'STOPPED'}</span><button type="button" className={'nax-toggle'+(config.enabled?' stop':'')} onClick={()=>{setConfigs(old=>({...old,[agent.id]:{...old[agent.id],enabled:!old[agent.id].enabled}}));setSaved(false)}}>{config.enabled?'Stop monitoring':'Start monitoring'}</button></div></div>
       <div className="nax-warning"><AlertTriangle size={17}/><span>This is the <b>{agent.name}</b> workspace. Settings and calculations are preparation only until MT5 supplies verified account and instrument contract data.</span></div>
       <div className="nax-panel"><h3><Bot size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Broker account assignment · {agent.name}</h3><div className="nax-fields"><label className="nax-field">Choose this agent's broker account<select value={config.sessionRef||''} onChange={e=>update('sessionRef',e.target.value)}><option value="">Select a connected MT5 account</option>{mt5Sessions.map(session=><option key={session.sessionRef} value={session.sessionRef}>{session.brokerServer||'MT5 broker'} · {session.accountLogin||'Account'} · {session.connected?'Online':'Offline'}</option>)}</select><small>Each AI agent can be assigned to one of your own connected broker accounts. The selected account is currently saved as a local setup preference; server-side routing is a later implementation step.</small></label><div className="nax-field"><span>Connection availability</span><small>{mt5Sessions.length===0?'No MT5 accounts are paired yet. Return to Your broker accounts and connect one.':'Your paired accounts appear in the selector. An offline terminal cannot receive broker-side orders.'}</small></div></div><div className="nax-warning"><LockKeyhole size={16}/><span>Never enter your broker password here. Log in through the broker's MT5 terminal and pair it with the one-time Nexus code. Order execution remains disabled.</span></div></div>
       <div className="nax-panel"><h3><Activity size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Native market analysis · {agent.name}</h3>
-        {agent.id==='scalper'&&<div className="nax-metric" style={{marginBottom:12}}><small>Automatic monitoring · every 60 seconds</small><strong>{monitorStatus==='running'?'RUNNING':monitorStatus==='error'?'NEEDS ATTENTION':'STOPPED'}</strong><p className="nax-muted">{monitorLastRun?'Last check: '+new Date(monitorLastRun).toLocaleString():'No automatic check yet.'} · Runs while this Nexus page remains open and active. It uses indicative BiQuote candles, not broker-executable prices.</p></div>}
+        <div className="nax-metric" style={{marginBottom:12}}><small>Automatic monitoring · {agent.id==='scalper'?'every 60 seconds':agent.id==='day'?'every 5 minutes':'every 15 minutes'}</small><strong>{config.enabled?(monitorStatus==='error'?'NEEDS ATTENTION':'RUNNING'):'STOPPED'}</strong><p className="nax-muted">{monitorLastRun?'Last check: '+new Date(monitorLastRun).toLocaleString():'No automatic check yet.'} · Runs while this Nexus page remains open and active. It uses indicative BiQuote candles, not broker-executable prices.</p></div>
         <p className="nax-muted">Run the YUJAY native strategy against recent closed market candles for this agent's selected instrument and timeframe. Manual analysis can be saved to learning history; automatic monitoring checks do not create repetitive records. No orders are placed or prepared.</p>
         <div className="nax-actions"><button type="button" className="nax-primary" onClick={runAgentAnalysis} disabled={analysisLoading}><Activity size={15}/>{analysisLoading?'Analysing market…':'Run market analysis'}</button><span className="nax-muted">Source: BiQuote indicative candles · 180-bar request</span></div>
         {analysisError&&<p className="nax-warning" role="alert">{analysisError}</p>}
@@ -422,7 +429,7 @@ export default function NexusAgents() {
       </div>
       <div className="nax-panel"><h3><TrendingUp size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Gradual account growth policy</h3><p className="nax-muted">The agent recalculates size from current account equity and your fixed cash-risk rule. As equity grows, position size may rise in small broker-valid increments; it must not jump to arbitrary large lots. If equity falls, size decreases automatically. A hard maximum lot cap and daily loss stop are required.</p><div className="nax-confirm"><ShieldCheck size={17}/><span>Before any order, the agent will present the instrument, direction, entry, stop-loss, take-profit, cash risk, calculated lot size and account balance for your confirmation settings. Automatic execution is enabled only after all pre-trade checks pass.</span></div></div>
       <div className="nax-actions"><button type="button" className="nax-primary" onClick={()=>{save();setConfirmed(old=>({...old,[agent.id]:true}))}}><Save size={15}/> Save {agent.name} setup</button><button type="button" className="nax-secondary" onClick={()=>setPage('home')}>Back to agents</button>{confirmed[agent.id]&&<span className="nax-ok"><CheckCircle2 size={14} style={{verticalAlign:'-3px'}}/> Configuration saved for review.</span>}</div>
-      <div className="nax-locked"><LockKeyhole size={14}/> {config.enabled?'Monitoring is active while Nexus stays open. No orders are sent.':'Monitoring is stopped. No orders are sent.'}</div><p className="nax-muted">Automatic monitoring only requests analysis while Nexus is open; it does not run 24/7 in the background. All orders remain disabled.</p>
+      <div className="nax-locked"><LockKeyhole size={14}/> {config.enabled?'Monitoring is active while Nexus stays open. No orders are sent.':'Monitoring is stopped. No orders are sent.'}</div><p className="nax-muted">Automatic monitoring checks Scalper every minute, Day Trader every 5 minutes and Swing Trader every 15 minutes while Nexus stays open. It does not run 24/7 in the background. All orders remain disabled.</p>
     </>}
   </section>
 }
