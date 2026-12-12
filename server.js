@@ -467,6 +467,90 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
       symbol: market.symbol,
       timeframe
     });
+    let paperTradeUpdate = null;
+    // Paper-trade tracking runs only during the Scalper's automatic monitoring requests.
+    // It uses completed BiQuote candles and never sends orders to MT5.
+    if (agent === 'scalper' && req.body?.recordLearning === false && mt5Admin) {
+      const { data: openRows, error: openError } = await mt5Admin.from('nexus_learning_records')
+        .select('id,direction,signal_price,entry_price,stop_loss,take_profit,created_at,market_context')
+        .eq('user_id', req.authUser.id).eq('agent', agent).eq('symbol', market.symbol)
+        .eq('status', 'pending').order('created_at', { ascending: true }).limit(100);
+      if (openError) throw new Error('Paper-trade history could not be checked.');
+      const openPaper = (openRows || []).filter(row => row.market_context?.paperTrade === true);
+      if (openPaper.length) {
+        const trade = openPaper[0];
+        const entryTime = Date.parse(trade.created_at);
+        let hit = null;
+        for (const candle of market.candles) {
+          if (!Number.isFinite(entryTime) || candle.time * 1000 <= entryTime) continue;
+          const hitStop = trade.direction === 'BUY'
+            ? candle.low <= Number(trade.stop_loss) : candle.high >= Number(trade.stop_loss);
+          const hitTarget = trade.direction === 'BUY'
+            ? candle.high >= Number(trade.take_profit) : candle.low <= Number(trade.take_profit);
+          if (hitStop || hitTarget) {
+            // If both levels fall inside one OHLC candle, assume the stop was hit first.
+            hit = hitStop
+              ? { status: 'loss', price: Number(trade.stop_loss), reason: hitTarget ? 'Both TP and SL were inside the same candle; conservatively counted as SL.' : 'Stop loss touched.' }
+              : { status: 'win', price: Number(trade.take_profit), reason: 'Take profit touched.' };
+            break;
+          }
+        }
+        if (hit) {
+          const risk = Math.abs(Number(trade.entry_price ?? trade.signal_price) - Number(trade.stop_loss));
+          const reward = Math.abs(Number(trade.take_profit) - Number(trade.entry_price ?? trade.signal_price));
+          const outcomeR = risk > 0 ? Number(((hit.status === 'win' ? reward : -risk) / risk).toFixed(4)) : null;
+          const { error: closeError } = await mt5Admin.from('nexus_learning_records').update({
+            status: hit.status, exit_price: hit.price, outcome_r: outcomeR,
+            outcome_notes: 'SIMULATED PAPER TRADE · BiQuote candle outcome. ' + hit.reason,
+            closed_at: new Date().toISOString()
+          }).eq('id', trade.id).eq('user_id', req.authUser.id).eq('status', 'pending');
+          if (closeError) throw new Error('Paper-trade outcome could not be saved.');
+          paperTradeUpdate = { closed: true, outcome: hit.status, exitPrice: hit.price, recordId: trade.id };
+        } else {
+          paperTradeUpdate = { open: true, recordId: trade.id };
+        }
+      } else {
+        const direction = String(analysis.decision || '').toUpperCase();
+        const entry = Number(analysis.setup?.entryReference);
+        const stop = Number(analysis.setup?.stopLoss);
+        const target = Number(analysis.setup?.takeProfit);
+        if (['BUY', 'SELL'].includes(direction) && Number(analysis.confluenceScore) >= 4 &&
+            [entry, stop, target].every(Number.isFinite) &&
+            (direction === 'BUY' ? stop < entry && target > entry : stop > entry && target < entry)) {
+          const closedBars = market.candles.filter(c => !c.isOpen);
+          const signalBar = closedBars[closedBars.length - 1];
+          const signalBarTime = signalBar?.time || Math.floor(Date.now() / 1000);
+          const { data: duplicateRows, error: duplicateError } = await mt5Admin.from('nexus_learning_records')
+            .select('id,market_context').eq('user_id', req.authUser.id).eq('agent', agent)
+            .eq('symbol', market.symbol).eq('status', 'pending')
+            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).limit(100);
+          if (duplicateError) throw new Error('Paper-trade duplicate check failed.');
+          const duplicate = (duplicateRows || []).some(row =>
+            row.market_context?.paperTrade === true &&
+            row.market_context?.signalBarTime === signalBarTime &&
+            row.market_context?.direction === direction
+          );
+          if (!duplicate) {
+            const { data: created, error: createError } = await mt5Admin.from('nexus_learning_records').insert({
+              user_id: req.authUser.id, agent, strategy_version: 'paper-1.0',
+              symbol: market.symbol, timeframe, direction, signal_price: entry,
+              entry_price: entry, stop_loss: stop, take_profit: target,
+              confidence: Number(analysis.confluenceScore) * 20, status: 'pending',
+              market_context: {
+                paperTrade: true, direction, signalBarTime, source: 'BiQuote OHLC',
+                priceType: 'indicative', confluenceScore: analysis.confluenceScore,
+                maxConfluenceScore: analysis.maxConfluenceScore
+              },
+              outcome_notes: 'SIMULATED PAPER TRADE · No broker order was placed.'
+            }).select('id').single();
+            if (createError) throw new Error('Paper trade could not be recorded.');
+            paperTradeUpdate = { opened: true, recordId: created.id };
+          } else {
+            paperTradeUpdate = { duplicate: true };
+          }
+        }
+      }
+    }
     let learningRecordId = null;
     let learningSaved = false;
     const recordLearning = req.body?.recordLearning !== false;
@@ -505,6 +589,7 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
     return res.json({
       analysis,
       learning: { saved: learningSaved, recordId: learningRecordId },
+      paperTrade: paperTradeUpdate,
       market: {
         source: 'biquote',
         retrievedAt: new Date().toISOString(),
@@ -570,7 +655,7 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
     return res.status(429).json({ error: 'Learning summary limit reached. Please wait before trying again.' });
   }
   const { data, error } = await mt5Admin.from('nexus_learning_records')
-    .select('id,agent,symbol,timeframe,direction,status,signal_price,stop_loss,take_profit,pnl_amount,risk_amount,outcome_r,created_at,closed_at')
+    .select('id,agent,symbol,timeframe,direction,status,signal_price,entry_price,stop_loss,take_profit,pnl_amount,risk_amount,outcome_r,created_at,closed_at,market_context,outcome_notes')
     .eq('user_id', req.authUser.id)
     .order('created_at', { ascending: false })
     .limit(1000);
