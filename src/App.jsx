@@ -761,7 +761,7 @@ function App() {
         {active === 'performance' && <PerformanceCentre trades={trades} />}
         {active === 'calendar' && <EconomicCalendar />}
         {active === 'brokers' && <BrokerDirectory />}
-        {active === 'community' && <CommunityHub />}
+        {active === 'community' && <CommunityHub user={user} />}
         {active === 'security' && <SecurityCentre user={user} />}
         {active === 'settings' && <SettingsCentre user={user} />}
         {active === 'help' && <HelpLegal />}
