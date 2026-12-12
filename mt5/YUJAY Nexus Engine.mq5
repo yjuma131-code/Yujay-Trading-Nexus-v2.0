@@ -254,13 +254,11 @@ bool IsDemoTradingAccount(string &reason)
    return true;
 }
 
-// Cash movements are excluded from the daily trading-loss calculation.
-// They are removed from both the reconstructed opening balance and current
-// equity, so a deposit cannot hide losses and a withdrawal cannot create one.
-bool IsDailyCashFlowDealType(const ENUM_DEAL_TYPE dealType)
+// Balance cash movements are neutralised in the daily risk baseline.
+// Credit is tracked separately because MT5 reports it outside ACCOUNT_BALANCE.
+bool IsDailyBalanceCashFlowDealType(const ENUM_DEAL_TYPE dealType)
 {
    return (dealType == DEAL_TYPE_BALANCE ||
-           dealType == DEAL_TYPE_CREDIT ||
            dealType == DEAL_TYPE_BONUS ||
            dealType == DEAL_TYPE_CORRECTION ||
            dealType == DEAL_TYPE_DIVIDEND ||
@@ -288,7 +286,8 @@ bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason)
    }
 
    double realisedTradingPnl = 0.0;
-   double externalCashFlows = 0.0;
+   double balanceCashFlows = 0.0;
+   double creditCashFlows = 0.0;
    const int totalDeals = HistoryDealsTotal();
    for(int i = 0; i < totalDeals; i++)
    {
@@ -313,25 +312,30 @@ bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason)
          return false;
       }
 
-      if(IsDailyCashFlowDealType(dealType))
-         externalCashFlows += netDealAmount;
+      if(dealType == DEAL_TYPE_CREDIT)
+         creditCashFlows += netDealAmount;
+      else if(IsDailyBalanceCashFlowDealType(dealType))
+         balanceCashFlows += netDealAmount;
       else
          realisedTradingPnl += netDealAmount;
    }
 
    const double balance = AccountInfoDouble(ACCOUNT_BALANCE);
+   const double credit = AccountInfoDouble(ACCOUNT_CREDIT);
    const double equity = AccountInfoDouble(ACCOUNT_EQUITY);
-   if(!MathIsValidNumber(balance) || !MathIsValidNumber(equity) ||
-      balance <= 0.0 || equity <= 0.0)
+   if(!MathIsValidNumber(balance) || !MathIsValidNumber(credit) ||
+      !MathIsValidNumber(equity) || balance <= 0.0 || equity <= 0.0)
    {
-      reason = "Current account balance or equity is invalid; trading blocked.";
+      reason = "Current account balance, credit or equity is invalid; trading blocked.";
       return false;
    }
 
-   // Reconstruct the broker-day opening balance while neutralising deposits,
-   // withdrawals, credits, bonuses, corrections and dividends.
-   startingBalance = balance - realisedTradingPnl - externalCashFlows;
-   const double cashflowAdjustedEquity = equity - externalCashFlows;
+   // Reconstruct opening account equity. Balance-changing cash flows and
+   // credit movements are separated because MT5 stores credit outside balance.
+   startingBalance = balance + credit - realisedTradingPnl -
+                     balanceCashFlows - creditCashFlows;
+   const double cashflowAdjustedEquity = equity -
+                                         balanceCashFlows - creditCashFlows;
    if(!MathIsValidNumber(startingBalance) ||
       !MathIsValidNumber(cashflowAdjustedEquity) ||
       startingBalance <= 0.0 || cashflowAdjustedEquity <= 0.0)
