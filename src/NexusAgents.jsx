@@ -53,7 +53,7 @@ export default function NexusAgents() {
   useEffect(() => {
     try {
       const data=JSON.parse(localStorage.getItem(KEY)||'null')
-      if(data){ if(['demo','live'].includes(data.account))setAccount(data.account); if(data.configs)setConfigs(old=>Object.fromEntries(AGENTS.map(a=>[a.id,{...old[a.id],...(data.configs[a.id]||{}),enabled:false}]))); }
+      if(data){ setAccount('demo'); if(data.configs)setConfigs(old=>Object.fromEntries(AGENTS.map(a=>{const merged={...old[a.id],...(data.configs[a.id]||{}),enabled:false};const equity=Number(merged.balance);const maxCashRisk=Number.isFinite(equity)&&equity>0?equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100:0;merged.riskAmount=String(Math.min(Math.max(0,Number(merged.riskAmount)||0),maxCashRisk));merged.maxTrades=String(NEXUS_DEMO_RISK_POLICY.maxOpenPositions);merged.dailyLoss=String(Math.min(Math.max(0.1,Number(merged.dailyLoss)||NEXUS_DEMO_RISK_POLICY.maxDailyLossPct),NEXUS_DEMO_RISK_POLICY.maxDailyLossPct));return [a.id,merged]}))); }
     } catch {}
   },[])
   async function getAccessToken() {
