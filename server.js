@@ -674,7 +674,7 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
     return res.status(429).json({ error: 'Learning summary limit reached. Please wait before trying again.' });
   }
   const { data, error } = await mt5Admin.from('nexus_learning_records')
-    .select('id,agent,symbol,timeframe,direction,status,signal_price,entry_price,stop_loss,take_profit,pnl_amount,risk_amount,outcome_r,created_at,closed_at,market_context,outcome_notes')
+    .select('id,agent,symbol,timeframe,direction,status,signal_price,entry_price,exit_price,stop_loss,take_profit,pnl_amount,risk_amount,outcome_r,created_at,closed_at,market_context,outcome_notes')
     .eq('user_id', req.authUser.id)
     .order('created_at', { ascending: false })
     .limit(1000);
