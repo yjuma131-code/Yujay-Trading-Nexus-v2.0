@@ -5,6 +5,13 @@
 
 const finitePositive = value => Number.isFinite(Number(value)) && Number(value) > 0;
 
+export const NEXUS_DEMO_RISK_POLICY = Object.freeze({
+  demoOnly: true,
+  riskPerTradePct: 0.5,
+  maxDailyLossPct: 2,
+  maxOpenPositions: 1
+});
+
 export function calculateRiskPlan({
   riskAmount,
   stopDistance,
@@ -53,11 +60,11 @@ export function evaluateRiskGuards({
   accountEnvironment = 'demo',
   equity,
   dailyStartingEquity,
-  dailyLossLimitPct = 3,
+  dailyLossLimitPct = NEXUS_DEMO_RISK_POLICY.maxDailyLossPct,
   openPositions = 0,
-  maxOpenPositions = 1,
+  maxOpenPositions = NEXUS_DEMO_RISK_POLICY.maxOpenPositions,
   proposedRiskAmount,
-  maxRiskPct = 1
+  maxRiskPct = NEXUS_DEMO_RISK_POLICY.riskPerTradePct
 }) {
   const checks = [];
   const add = (name, passed, detail) => checks.push({ name, passed: Boolean(passed), detail });
