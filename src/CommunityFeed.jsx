@@ -274,6 +274,12 @@ export default function CommunityFeed({ user }) {
 
         {notice && <div className="nc-notice"><Check size={15}/>{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
         {error && <div className="nc-error">{error}</div>}
+        {profile?.role === 'admin' && <section className="nc-admin-panel">
+          <div className="nc-admin-heading"><div><span className="nc-eyebrow">OWNER CONTROLS</span><h2><ShieldAlert size={19}/> Admin Management</h2><p>Manage community content and review activity. Deletions are permanent.</p></div><span className="nc-admin-badge">SUPER ADMIN</span></div>
+          <div className="nc-admin-stats"><div><b>{posts.length}</b><small>Recent posts loaded</small></div><div><b>{posts.reduce((sum, post) => sum + post.commentCount, 0)}</b><small>Comments</small></div><div><b>{reports.length}</b><small>Open reports</small></div></div>
+          <div className="nc-admin-list-head"><b>Recent post management</b><span>Newest first · latest 60</span></div>
+          {posts.length ? posts.map(post => <article className="nc-admin-post" key={post.id}><div><b>{post.title}</b><small>{post.author} · {post.category} · {timeAgo(post.created_at)}</small><p>{post.body.slice(0, 150)}{post.body.length > 150 ? '…' : ''}</p></div><button onClick={() => { if (window.confirm('Permanently delete this post and its associated content?')) removeContent('post', post.id) }}>Delete post</button></article>) : <p className="nc-side-muted">No posts to manage.</p>}
+        </section>}
         {moderator && <section className="nc-moderation"><div className="nc-section-title"><h3>Moderation queue</h3><span>{reports.length} open reports</span></div>{reports.map(report => <article key={report.id}><div><b>{report.reason}</b><small>{report.target_type} · {timeAgo(report.created_at)}</small><p>{report.details}</p></div><div><button onClick={() => removeContent(report.target_type, report.target_id)}>Remove</button><button onClick={() => closeReport(report.id, 'reviewed')}>Review</button><button onClick={() => closeReport(report.id, 'dismissed')}>Dismiss</button></div></article>)}</section>}
 
         <div className="nc-feed-heading"><div><span className="nc-eyebrow">FROM THE NETWORK</span><h2>Latest conversations</h2></div><button onClick={loadFeed}><Activity size={15}/> Refresh</button></div>
