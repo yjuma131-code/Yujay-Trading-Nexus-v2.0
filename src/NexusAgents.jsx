@@ -295,7 +295,19 @@ export default function NexusAgents() {
 
   const agent=AGENTS.find(a=>a.id===page)
   const config=agent?configs[agent.id]:null
-  const update=(key,value)=>{let next=value;const equity=key==='balance'?Number(value):Number(config.balance);if(key==='riskAmount'&&value!==''&&Number.isFinite(equity))next=String(Math.min(Math.max(0,Number(value)),equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100));if(key==='balance'&&Number.isFinite(equity)&&equity>=0&&Number(config.riskAmount)>equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100)setConfigs(old=>({...old,[agent.id]:{...old[agent.id],riskAmount:String(equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100),enabled:false}}));if(key==='dailyLoss'&&value!=='')next=String(Math.min(Number(value),NEXUS_DEMO_RISK_POLICY.maxDailyLossPct));if(key==='maxTrades')next=String(NEXUS_DEMO_RISK_POLICY.maxOpenPositions);setConfigs(old=>({...old,[agent.id]:{...old[agent.id],[key]:next,enabled:false}}));setSaved(false);setConfirmed(old=>({...old,[agent.id]:false}))}
+  const update=(key,value)=>{
+    let next=value
+    const equity=key==='balance'?Number(value):Number(config.balance)
+    if(key==='riskAmount'&&value!==''&&Number.isFinite(equity))next=String(Math.min(Math.max(0,Number(value)),equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100))
+    if(key==='dailyLoss'&&value!=='')next=String(Math.min(Number(value),NEXUS_DEMO_RISK_POLICY.maxDailyLossPct))
+    if(key==='maxTrades')next=String(NEXUS_DEMO_RISK_POLICY.maxOpenPositions)
+    const nextConfig={...config,[key]:next,enabled:false}
+    if(key==='balance'&&Number.isFinite(equity)&&equity>=0&&Number(config.riskAmount)>equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100)nextConfig.riskAmount=String(equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100)
+    setConfigs(old=>({...old,[agent.id]:nextConfig}))
+    setSaved(false)
+    setConfirmed(old=>({...old,[agent.id]:false}))
+    persistAgentConfig(agent.id,nextConfig).catch(error=>setAnalysisError(error.message||'Agent schedule could not be paused while settings changed.'))
+  }
   const calculation=useMemo(()=>{
     if(!config)return null
     const risk=Number(config.riskAmount), balance=Number(config.balance)
