@@ -251,6 +251,9 @@ app.post('/api/mt5/pairing/claim', async (req, res) => {
   const brokerServer = typeof req.body?.brokerServer === 'string' ? req.body.brokerServer.slice(0, 100) : '';
   const accountLogin = typeof req.body?.accountLogin === 'string' ? req.body.accountLogin.slice(0, 40) : '';
   if (!/^[A-F0-9]{10}$/.test(code)) return res.status(400).json({ error: 'Invalid pairing code.' });
+  if (!brokerServer.trim() || !/^\\d{1,40}$/.test(accountLogin)) {
+    return res.status(400).json({ error: 'A valid broker server and MT5 account login are required for secure pairing.' });
+  }
 
   const { data: pairing, error: pairingError } = await mt5Admin
     .from('mt5_pairings')
@@ -291,9 +294,26 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
   if (!mt5Limit('heartbeat:' + tokenHash, 4)) return res.status(429).json({ error: 'Heartbeat rate too high.' });
 
   const account = req.body?.account && typeof req.body.account === 'object' ? req.body.account : {};
+  const { data: boundSession, error: boundError } = await mt5Admin.from('mt5_sessions')
+    .select('broker_server,account_login')
+    .eq('token_hash', tokenHash)
+    .is('revoked_at', null)
+    .maybeSingle();
+  if (boundError) {
+    console.error('MT5 heartbeat identity lookup error:', boundError.code || 'database_error');
+    return res.status(503).json({ error: 'Could not verify the paired MT5 account.' });
+  }
+  if (!boundSession) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
+
+  const reportedServer = typeof account.brokerServer === 'string' ? account.brokerServer.trim().slice(0, 100) : '';
+  const reportedLogin = String(account.login ?? '').trim().slice(0, 40);
+  if (!reportedServer || !reportedLogin ||
+      reportedServer !== String(boundSession.broker_server || '') ||
+      reportedLogin !== String(boundSession.account_login || '')) {
+    return res.status(409).json({ error: 'The connected MT5 account does not match the account originally paired. No execution is permitted.' });
+  }
+
   const update = { last_seen_at: new Date().toISOString() };
-  if (typeof account.brokerServer === 'string') update.broker_server = account.brokerServer.slice(0, 100);
-  if (typeof account.login === 'string' || typeof account.login === 'number') update.account_login = String(account.login).slice(0, 40);
   if (typeof account.demo === 'boolean') update.environment = account.demo ? 'demo' : 'live';
 
   // Accept only known, finite account metrics. Never trust arbitrary terminal payload fields.
