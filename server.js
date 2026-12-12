@@ -437,6 +437,118 @@ app.post('/api/mt5/commands/ack', async (_req, res) => {
   return res.status(423).json({ accepted: false, executionEnabled: false, error: 'MT5 command acknowledgements are locked until terminal execution is implemented and tested.' });
 });
 
+// Preflight-only delivery channel. It may claim demo commands for terminal risk
+// validation, but it never authorizes or records broker order execution.
+app.get('/api/mt5/commands/preflight-next', async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
+  const tokenHash = sha256(match[1]);
+  if (!mt5Limit('mt5-preflight-poll:' + tokenHash, 4)) {
+    return res.status(429).json({ error: 'Preflight polling rate too high.' });
+  }
+
+  const { data: session, error: sessionError } = await mt5Admin.from('mt5_sessions')
+    .select('user_id,broker_server,account_login,environment,last_seen_at')
+    .eq('token_hash', tokenHash).is('revoked_at', null).maybeSingle();
+  if (sessionError) return res.status(503).json({ error: 'Could not verify the paired MT5 session.' });
+  if (!session) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
+  if (session.environment !== 'demo' || !session.last_seen_at ||
+      Date.now() - Date.parse(session.last_seen_at) >= 90_000) {
+    return res.status(423).json({ enabled: false, executionEnabled: false, error: 'A fresh demo heartbeat is required for preflight delivery.' });
+  }
+
+  const now = new Date().toISOString();
+  await mt5Admin.from('mt5_order_commands')
+    .update({ status: 'expired', completed_at: now, error_message: 'Command expired before terminal preflight.' })
+    .eq('user_id', session.user_id).eq('broker_server', session.broker_server)
+    .eq('account_login', session.account_login).eq('environment', 'demo')
+    .eq('status', 'pending').lt('expires_at', now);
+
+  const { data: pending, error: pendingError } = await mt5Admin.from('mt5_order_commands')
+    .select('id,agent,command_type,payload,expires_at')
+    .eq('user_id', session.user_id).eq('broker_server', session.broker_server)
+    .eq('account_login', session.account_login).eq('environment', 'demo')
+    .eq('status', 'pending').gt('expires_at', now)
+    .order('created_at', { ascending: true }).limit(5);
+  if (pendingError) return res.status(503).json({ error: 'Could not load pending demo commands.' });
+
+  for (const candidate of pending || []) {
+    const { data: claimed, error: claimError } = await mt5Admin.from('mt5_order_commands')
+      .update({ status: 'claimed', claimed_at: now })
+      .eq('id', candidate.id).eq('user_id', session.user_id)
+      .eq('broker_server', session.broker_server).eq('account_login', session.account_login)
+      .eq('environment', 'demo').eq('status', 'pending').gt('expires_at', now)
+      .select('id,agent,command_type,payload,expires_at').maybeSingle();
+    if (claimError) {
+      console.error('MT5 preflight claim error:', claimError.code || 'database_error');
+      return res.status(503).json({ error: 'Could not claim the demo preflight command.' });
+    }
+    if (!claimed) continue;
+    const payload = claimed.payload && typeof claimed.payload === 'object' ? claimed.payload : {};
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({
+      enabled: true, deliveryMode: 'preflight_only', executionEnabled: false,
+      command: {
+        id: claimed.id, agent: claimed.agent, commandType: claimed.command_type,
+        symbol: payload.symbol, direction: payload.direction,
+        stopLoss: payload.stopLoss, takeProfit: payload.takeProfit,
+        expiresAt: claimed.expires_at
+      }
+    });
+  }
+
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ enabled: true, deliveryMode: 'preflight_only', executionEnabled: false, command: null });
+});
+
+app.post('/api/mt5/commands/preflight-ack', async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
+  const tokenHash = sha256(match[1]);
+  if (!mt5Limit('mt5-preflight-ack:' + tokenHash, 10)) {
+    return res.status(429).json({ error: 'Preflight acknowledgement rate too high.' });
+  }
+
+  const { data: session, error: sessionError } = await mt5Admin.from('mt5_sessions')
+    .select('user_id,broker_server,account_login,environment,last_seen_at')
+    .eq('token_hash', tokenHash).is('revoked_at', null).maybeSingle();
+  if (sessionError) return res.status(503).json({ error: 'Could not verify the paired MT5 session.' });
+  if (!session) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
+  if (session.environment !== 'demo' || !session.last_seen_at ||
+      Date.now() - Date.parse(session.last_seen_at) >= 90_000) {
+    return res.status(423).json({ accepted: false, executionEnabled: false, error: 'A fresh demo heartbeat is required.' });
+  }
+
+  const commandId = typeof req.body?.commandId === 'string' ? req.body.commandId : '';
+  const preflightPassed = req.body?.preflightPassed === true;
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.slice(0, 500) : '';
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(commandId) || !reason) {
+    return res.status(400).json({ accepted: false, executionEnabled: false, error: 'A valid command ID and preflight result are required.' });
+  }
+
+  const now = new Date().toISOString();
+  const { data: command, error } = await mt5Admin.from('mt5_order_commands')
+    .update({
+      status: 'rejected',
+      result: { stage: 'terminal_preflight_only', preflightPassed, executionEnabled: false, reason },
+      error_message: preflightPassed ? 'Preflight passed; order submission remains locked.' : reason,
+      completed_at: now
+    })
+    .eq('id', commandId).eq('user_id', session.user_id)
+    .eq('broker_server', session.broker_server).eq('account_login', session.account_login)
+    .eq('environment', 'demo').eq('status', 'claimed').gt('expires_at', now)
+    .select('id,status,result,completed_at').maybeSingle();
+  if (error) {
+    console.error('MT5 preflight acknowledgement error:', error.code || 'database_error');
+    return res.status(503).json({ accepted: false, executionEnabled: false, error: 'Could not save the preflight result.' });
+  }
+  if (!command) return res.status(409).json({ accepted: false, executionEnabled: false, error: 'Command is no longer claimable or does not belong to this terminal session.' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ accepted: true, command, deliveryMode: 'preflight_only', executionEnabled: false });
+});
+
 app.post('/api/mt5/deals/sync', async (req, res) => {
   if (!requireMt5Store(res)) return;
   const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
