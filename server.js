@@ -7,6 +7,7 @@ import { createClient } from '@supabase/supabase-js';
 import { analyseMarket } from './src/lib/nexusIntelligence.js';
 import { getNexusKnowledge, NEXUS_KNOWLEDGE_VERSION } from './src/lib/nexusKnowledge.js';
 import { buildLearningSummary } from './src/lib/nexusLearning.js';
+import { evaluateMt5SnapshotRisk } from './src/lib/mt5ServerRiskGate.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -340,12 +341,18 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
   if (typeof account.demo === 'boolean') update.environment = account.demo ? 'demo' : 'live';
 
   // Accept only known, finite account metrics. Never trust arbitrary terminal payload fields.
-  const numericFields = ['balance', 'equity', 'profit', 'margin', 'freeMargin', 'marginLevel'];
+  const numericFields = ['balance', 'equity', 'profit', 'margin', 'freeMargin', 'marginLevel', 'dailyDrawdownPct', 'maxRiskPerTradePct'];
   const snapshot = {};
   for (const field of numericFields) {
     const value = Number(account[field]);
     if (account[field] !== undefined && Number.isFinite(value) && Math.abs(value) <= 1e12) snapshot[field] = value;
   }
+  for (const field of ['openPositions', 'pendingOrders']) {
+    const value = Number(account[field]);
+    if (Number.isInteger(value) && value >= 0 && value <= 1000000) snapshot[field] = value;
+  }
+  if (typeof account.dailyRiskVerified === 'boolean') snapshot.dailyRiskVerified = account.dailyRiskVerified;
+  if (typeof account.dailyRiskReason === 'string') snapshot.dailyRiskReason = account.dailyRiskReason.slice(0, 300);
   for (const field of ['currency', 'company', 'name', 'tradeMode']) {
     if (typeof account[field] === 'string') snapshot[field] = account[field].slice(0, 80);
   }
@@ -379,12 +386,16 @@ app.post('/api/mt5/commands/queue', requireYujayUser, async (req, res) => {
     return res.status(429).json({ error: 'Too many command requests. Wait before trying again.' });
   }
   const { data: sessions, error: sessionError } = await mt5Admin.from('mt5_sessions')
-    .select('user_id,broker_server,account_login,environment,last_seen_at,revoked_at')
+    .select('user_id,broker_server,account_login,environment,last_seen_at,revoked_at,account_snapshot')
     .eq('user_id', req.authUser.id).is('revoked_at', null)
     .order('created_at', { ascending: false }).limit(10);
   if (sessionError) return res.status(503).json({ error: 'Could not verify the paired MT5 account.' });
   const session = (sessions || []).find(item => item.environment === 'demo' && item.last_seen_at && Date.now() - Date.parse(item.last_seen_at) < 90_000);
   if (!session) return res.status(409).json({ error: 'A recently connected demo MT5 account is required. Live accounts are not eligible.' });
+  const serverRisk = evaluateMt5SnapshotRisk(session.account_snapshot);
+  if (!serverRisk.allowed) {
+    return res.status(409).json({ error: serverRisk.reason, executionEnabled: false });
+  }
 
   const agent = typeof req.body?.agent === 'string' ? req.body.agent : '';
   const requestedSymbolRaw = typeof req.body?.symbol === 'string' ? req.body.symbol.trim() : '';
@@ -453,13 +464,17 @@ app.get('/api/mt5/commands/preflight-next', async (req, res) => {
   }
 
   const { data: session, error: sessionError } = await mt5Admin.from('mt5_sessions')
-    .select('user_id,broker_server,account_login,environment,last_seen_at')
+    .select('user_id,broker_server,account_login,environment,last_seen_at,account_snapshot')
     .eq('token_hash', tokenHash).is('revoked_at', null).maybeSingle();
   if (sessionError) return res.status(503).json({ error: 'Could not verify the paired MT5 session.' });
   if (!session) return res.status(401).json({ error: 'MT5 session is invalid. Pair this terminal again.' });
   if (session.environment !== 'demo' || !session.last_seen_at ||
       Date.now() - Date.parse(session.last_seen_at) >= 90_000) {
     return res.status(423).json({ enabled: false, executionEnabled: false, error: 'A fresh demo heartbeat is required for preflight delivery.' });
+  }
+  const serverRisk = evaluateMt5SnapshotRisk(session.account_snapshot);
+  if (!serverRisk.allowed) {
+    return res.status(423).json({ enabled: false, deliveryMode: 'preflight_only', executionEnabled: false, error: serverRisk.reason });
   }
 
   const now = new Date().toISOString();
