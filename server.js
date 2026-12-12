@@ -117,11 +117,12 @@ function resolveRequestedMarket(message, fallback) {
 }
 function resolveRequestedInterval(message, fallback) {
   const text = message.toLowerCase();
-  const match = text.match(/\b(1|5|15|30)\s*(?:-| )?min(?:ute)?s?\b|\b(1|4)\s*(?:-| )?hours?\b|\b(1)\s*(?:-| )?day\b/);
+  const match = text.match(/\b(1|5|15|30)\s*(?:-| )?min(?:ute)?s?\b|\b(1|4)\s*(?:-| )?hours?\b|\b(1)\s*(?:-| )?days?\b|\b(1)\s*(?:-| )?weeks?\b|\bweekly\b/);
   if (!match) return fallback;
   if (match[1]) return match[1] + 'm';
   if (match[2]) return match[2] + 'h';
-  return '1d';
+  if (match[3]) return '1d';
+  return '1w';
 }
 
 const SYMBOL_ALIASES = {
