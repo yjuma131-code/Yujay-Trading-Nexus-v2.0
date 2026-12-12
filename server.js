@@ -441,7 +441,7 @@ app.post('/api/mt5/commands/ack', async (_req, res) => {
 // validation, but it never authorizes or records broker order execution.
 app.get('/api/mt5/commands/preflight-next', async (req, res) => {
   if (!requireMt5Store(res)) return;
-  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
   const tokenHash = sha256(match[1]);
   if (!mt5Limit('mt5-preflight-poll:' + tokenHash, 4)) {
@@ -504,7 +504,7 @@ app.get('/api/mt5/commands/preflight-next', async (req, res) => {
 
 app.post('/api/mt5/commands/preflight-ack', async (req, res) => {
   if (!requireMt5Store(res)) return;
-  const match = String(req.headers.authorization || '').match(/^Bearer\\s+(.+)$/i);
+  const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: 'MT5 device token required.' });
   const tokenHash = sha256(match[1]);
   if (!mt5Limit('mt5-preflight-ack:' + tokenHash, 10)) {
