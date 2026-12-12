@@ -3,8 +3,8 @@
 //| Telemetry only: this EA does NOT place, modify, or close orders.   |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "1.12"
-#property description "Pairs an MT5 terminal with YUJAY Nexus, reports account metrics and provides demo-only risk checks and preflight command polling. No trade execution."
+#property version   "1.13"
+#property description "Pairs an MT5 terminal with YUJAY Nexus, reports account metrics and provides cashflow-adjusted demo-only risk checks and preflight polling. No trade execution."
 
 input string InpApiBaseUrl       = "https://yujay-trading-nexus.onrender.com";
 input string InpPairingCode      = "";       // One-time code from the YUJAY website
@@ -254,55 +254,99 @@ bool IsDemoTradingAccount(string &reason)
    return true;
 }
 
+// Cash movements are excluded from the daily trading-loss calculation.
+// They are removed from both the reconstructed opening balance and current
+// equity, so a deposit cannot hide losses and a withdrawal cannot create one.
+bool IsDailyCashFlowDealType(const ENUM_DEAL_TYPE dealType)
+{
+   return (dealType == DEAL_TYPE_BALANCE ||
+           dealType == DEAL_TYPE_CREDIT ||
+           dealType == DEAL_TYPE_BONUS ||
+           dealType == DEAL_TYPE_CORRECTION ||
+           dealType == DEAL_TYPE_DIVIDEND ||
+           dealType == DEAL_TYPE_DIVIDEND_FRANKED);
+}
+
 bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason)
 {
    startingBalance = 0.0;
    lossPct = 0.0;
+   reason = "";
 
    MqlDateTime today;
    TimeToStruct(TimeCurrent(), today);
    today.hour = 0;
    today.min = 0;
    today.sec = 0;
-   datetime dayStart = StructToTime(today);
+   const datetime dayStart = StructToTime(today);
+   const datetime now = TimeCurrent();
 
-   if(!HistorySelect(dayStart, TimeCurrent()))
+   if(now <= dayStart || !HistorySelect(dayStart, now))
    {
-      reason = "Could not verify today's account history; trading blocked.";
+      reason = "Could not verify the complete current broker-day history; trading blocked.";
       return false;
    }
 
-   double realisedToday = 0.0;
+   double realisedTradingPnl = 0.0;
+   double externalCashFlows = 0.0;
    const int totalDeals = HistoryDealsTotal();
    for(int i = 0; i < totalDeals; i++)
    {
       const ulong ticket = HistoryDealGetTicket(i);
-      if(ticket == 0) continue;
-      ENUM_DEAL_TYPE dealType = (ENUM_DEAL_TYPE)HistoryDealGetInteger(ticket, DEAL_TYPE);
-      if(dealType == DEAL_TYPE_BALANCE || dealType == DEAL_TYPE_CREDIT ||
-         dealType == DEAL_TYPE_CHARGE || dealType == DEAL_TYPE_CORRECTION ||
-         dealType == DEAL_TYPE_BONUS)
+      if(ticket == 0)
       {
-         reason = "A deposit, withdrawal or account adjustment occurred today; daily risk baseline cannot be verified safely. Trading blocked.";
+         reason = "Account history contains an unreadable deal; trading blocked.";
          return false;
       }
-      realisedToday += HistoryDealGetDouble(ticket, DEAL_PROFIT);
-      realisedToday += HistoryDealGetDouble(ticket, DEAL_COMMISSION);
-      realisedToday += HistoryDealGetDouble(ticket, DEAL_SWAP);
-      realisedToday += HistoryDealGetDouble(ticket, DEAL_FEE);
+
+      const ENUM_DEAL_TYPE dealType =
+         (ENUM_DEAL_TYPE)HistoryDealGetInteger(ticket, DEAL_TYPE);
+      const double netDealAmount =
+         HistoryDealGetDouble(ticket, DEAL_PROFIT) +
+         HistoryDealGetDouble(ticket, DEAL_COMMISSION) +
+         HistoryDealGetDouble(ticket, DEAL_SWAP) +
+         HistoryDealGetDouble(ticket, DEAL_FEE);
+
+      if(!MathIsValidNumber(netDealAmount))
+      {
+         reason = "Account history contains an invalid deal amount; trading blocked.";
+         return false;
+      }
+
+      if(IsDailyCashFlowDealType(dealType))
+         externalCashFlows += netDealAmount;
+      else
+         realisedTradingPnl += netDealAmount;
    }
 
    const double balance = AccountInfoDouble(ACCOUNT_BALANCE);
    const double equity = AccountInfoDouble(ACCOUNT_EQUITY);
-   startingBalance = balance - realisedToday;
-   if(startingBalance <= 0.0 || equity <= 0.0)
+   if(!MathIsValidNumber(balance) || !MathIsValidNumber(equity) ||
+      balance <= 0.0 || equity <= 0.0)
    {
-      reason = "Daily starting balance or current equity is invalid; trading blocked.";
+      reason = "Current account balance or equity is invalid; trading blocked.";
       return false;
    }
 
-   const double lossMoney = MathMax(0.0, startingBalance - equity);
+   // Reconstruct the broker-day opening balance while neutralising deposits,
+   // withdrawals, credits, bonuses, corrections and dividends.
+   startingBalance = balance - realisedTradingPnl - externalCashFlows;
+   const double cashflowAdjustedEquity = equity - externalCashFlows;
+   if(!MathIsValidNumber(startingBalance) ||
+      !MathIsValidNumber(cashflowAdjustedEquity) ||
+      startingBalance <= 0.0 || cashflowAdjustedEquity <= 0.0)
+   {
+      reason = "Cashflow-adjusted daily risk baseline is invalid; trading blocked.";
+      return false;
+   }
+
+   const double lossMoney = MathMax(0.0, startingBalance - cashflowAdjustedEquity);
    lossPct = lossMoney / startingBalance * 100.0;
+   if(!MathIsValidNumber(lossPct) || lossPct < 0.0)
+   {
+      reason = "Daily drawdown calculation is invalid; trading blocked.";
+      return false;
+   }
    if(lossPct >= NEXUS_MAX_DAILY_LOSS_PCT)
    {
       reason = StringFormat("Daily loss stop reached (%.2f%% / %.2f%%).",
