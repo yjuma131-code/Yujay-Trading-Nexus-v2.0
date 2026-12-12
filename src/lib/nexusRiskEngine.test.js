@@ -75,3 +75,31 @@ test('demo risk gate blocks a second open position', () => {
   assert.equal(result.allowed, false);
   assert.equal(result.checks.find(check => check.name === 'Position limit').passed, false);
 });
+
+test('caller cannot relax the demo risk ceilings', () => {
+  const result = evaluateRiskGuards({
+    enabled: true,
+    accountEnvironment: 'demo',
+    equity: 1000,
+    dailyStartingEquity: 1000,
+    proposedRiskAmount: 6,
+    openPositions: 0,
+    maxRiskPct: 5,
+    dailyLossLimitPct: 10,
+    maxOpenPositions: 10
+  });
+  assert.equal(result.allowed, false);
+  assert.equal(result.checks.find(check => check.name === 'Per-trade risk limit').passed, false);
+});
+
+test('caller cannot disable the demo-only account restriction', () => {
+  const result = evaluateRiskGuards({
+    enabled: true,
+    accountEnvironment: 'live',
+    equity: 1000,
+    dailyStartingEquity: 1000,
+    proposedRiskAmount: 5,
+    openPositions: 0
+  });
+  assert.equal(result.allowed, false);
+});
