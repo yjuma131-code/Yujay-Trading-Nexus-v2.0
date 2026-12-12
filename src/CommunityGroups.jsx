@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { supabase } from './lib/supabase.js'\nimport './community-groups.css'
+import { supabase } from './lib/supabase.js'
+import './community-groups.css'
 import { Users, Plus, Search, Lock, Globe, Send, Hash, ShieldCheck, UserPlus, MessageSquare, X, Check, Settings, Trash2 } from 'lucide-react'
 
 const STARTER_CHANNELS = ['General chat', 'Forex', 'Gold', 'Crypto', 'Stock market', 'Beginners', 'Trading psychology']
