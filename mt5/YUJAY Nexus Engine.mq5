@@ -261,8 +261,8 @@ bool IsDailyBalanceCashFlowDealType(const ENUM_DEAL_TYPE dealType)
    return (dealType == DEAL_TYPE_BALANCE ||
            dealType == DEAL_TYPE_BONUS ||
            dealType == DEAL_TYPE_CORRECTION ||
-           dealType == DEAL_TYPE_DIVIDEND ||
-           dealType == DEAL_TYPE_DIVIDEND_FRANKED);
+           dealType == DEAL_DIVIDEND ||
+           dealType == DEAL_DIVIDEND_FRANKED);
 }
 
 bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason)
