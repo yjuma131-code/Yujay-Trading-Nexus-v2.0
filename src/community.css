@@ -117,3 +117,7 @@
 .nc-admin-post small,.nc-admin-post p{margin:0;color:#aaa8c6;font-size:9px;line-height:1.5}
 .nc-admin-post button{flex:none;padding:7px 9px;border:1px solid #a64d70;border-radius:8px;background:#4a2037;color:#ffdce8;font-size:9px;font-weight:800}
 @media(max-width:560px){.nc-admin-panel{padding:12px}.nc-admin-post{align-items:flex-start}.nc-admin-post button{padding:7px 6px}.nc-admin-stats small{font-size:8px}}
+
+.nc-verified-tick{display:inline-grid;place-items:center;width:16px;height:16px;margin-left:4px;border-radius:50%;background:#1877f2;color:#fff;vertical-align:middle;box-shadow:0 0 0 2px #0d1730}
+.nc-profile-badge{display:inline-flex;align-items:center;gap:5px}
+.nc-welcome-art{display:flex;align-items:center;gap:8px;color:#a88cff}
