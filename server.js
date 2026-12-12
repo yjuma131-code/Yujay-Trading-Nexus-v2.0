@@ -8,6 +8,7 @@ import { analyseMarket } from './src/lib/nexusIntelligence.js';
 import { getNexusKnowledge, NEXUS_KNOWLEDGE_VERSION } from './src/lib/nexusKnowledge.js';
 import { buildLearningSummary } from './src/lib/nexusLearning.js';
 import { evaluateMt5SnapshotRisk } from './src/lib/mt5ServerRiskGate.js';
+import { getNexusAgentInterval, toNexusProviderSymbol, validateNexusAgentConfig } from './src/lib/nexusAgentScheduler.js';
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
@@ -214,7 +215,7 @@ async function getMarketCandles(symbol, interval = '1h', limit = 100) {
  * MT5 bridge with persistent Supabase storage.
  * The secret key is server-only and is never sent to the browser or MT5 terminal.
  */
-import { randomBytes, createHash } from 'node:crypto';
+import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 const mt5Admin = process.env.SUPABASE_SECRET_KEY
   ? createClient(SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, {
       auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
@@ -706,6 +707,149 @@ app.post('/api/mt5/sessions/revoke', requireYujayUser, async (req, res) => {
   if (!data) return res.status(404).json({ error: 'That connection is already disconnected.' });
   res.setHeader('Cache-Control', 'no-store');
   return res.json({ ok: true, disconnected: true, orderExecution: 'disabled' });
+});
+
+
+app.get('/api/nexus/agents/config', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const { data, error } = await mt5Admin.from('nexus_agent_configs')
+    .select('agent,enabled,symbol,timeframe,next_run_at,last_run_at,last_status,last_error,updated_at')
+    .eq('user_id', req.authUser.id);
+  if (error) return res.status(503).json({ error: 'Could not load saved agent schedules.' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ configs: data || [], scheduling: 'server_side', executionEnabled: false });
+});
+
+app.post('/api/nexus/agents/config', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const config = {
+    agent: typeof req.body?.agent === 'string' ? req.body.agent : '',
+    symbol: typeof req.body?.symbol === 'string' ? req.body.symbol.trim() : '',
+    timeframe: typeof req.body?.timeframe === 'string' ? req.body.timeframe : '',
+    enabled: req.body?.enabled
+  };
+  const validation = validateNexusAgentConfig(config);
+  if (!validation.valid) return res.status(400).json({ error: validation.errors.join(' ') });
+  const now = new Date().toISOString();
+  const interval = getNexusAgentInterval(config.agent);
+  const { data, error } = await mt5Admin.from('nexus_agent_configs').upsert({
+    user_id: req.authUser.id,
+    agent: config.agent,
+    enabled: config.enabled,
+    symbol: config.symbol,
+    timeframe: config.timeframe,
+    next_run_at: config.enabled ? now : null,
+    last_error: null,
+    updated_at: now
+  }, { onConflict: 'user_id,agent' })
+    .select('agent,enabled,symbol,timeframe,next_run_at,last_run_at,last_status,last_error,updated_at')
+    .single();
+  if (error) {
+    console.error('Nexus agent config save error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not save the agent schedule.' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ config: data, intervalSeconds: interval, scheduling: 'server_side', executionEnabled: false });
+});
+
+app.get('/api/nexus/agents/runs', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  const { data, error } = await mt5Admin.from('nexus_agent_runs')
+    .select('id,agent,symbol,timeframe,decision,confluence_score,run_status,analysis,data_source,error_message,created_at')
+    .eq('user_id', req.authUser.id)
+    .order('created_at', { ascending: false })
+    .limit(60);
+  if (error) return res.status(503).json({ error: 'Could not load agent analysis history.' });
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ runs: data || [], executionEnabled: false });
+});
+
+// Called by Supabase Cron. This endpoint is not exposed to browser sessions.
+app.post('/api/nexus/internal/agent-cycle', async (req, res) => {
+  const expected = process.env.NEXUS_WORKER_SECRET || '';
+  const supplied = String(req.headers['x-nexus-worker-secret'] || '');
+  const expectedBytes = Buffer.from(expected);
+  const suppliedBytes = Buffer.from(supplied);
+  if (!expected || expectedBytes.length !== suppliedBytes.length ||
+      !timingSafeEqual(expectedBytes, suppliedBytes)) {
+    return res.status(401).json({ error: 'Internal scheduler authentication failed.' });
+  }
+  if (!requireMt5Store(res)) return;
+  const now = new Date();
+  const nowIso = now.toISOString();
+  const { data: due, error: dueError } = await mt5Admin.from('nexus_agent_configs')
+    .select('user_id,agent,symbol,timeframe,next_run_at')
+    .eq('enabled', true)
+    .lte('next_run_at', nowIso)
+    .order('next_run_at', { ascending: true })
+    .limit(20);
+  if (dueError) return res.status(503).json({ error: 'Could not load due agent schedules.' });
+
+  let processed = 0;
+  let skipped = 0;
+  const failures = [];
+  for (const config of due || []) {
+    const intervalSeconds = getNexusAgentInterval(config.agent);
+    if (!intervalSeconds || !config.next_run_at) { skipped++; continue; }
+    const nextRun = new Date(now.getTime() + intervalSeconds * 1000).toISOString();
+    const { data: claim, error: claimError } = await mt5Admin.from('nexus_agent_configs')
+      .update({ next_run_at: nextRun, last_status: 'running', last_error: null, updated_at: nowIso })
+      .eq('user_id', config.user_id).eq('agent', config.agent)
+      .eq('enabled', true).eq('next_run_at', config.next_run_at)
+      .select('user_id')
+      .maybeSingle();
+    if (claimError || !claim) { skipped++; continue; }
+    try {
+      const providerSymbol = toNexusProviderSymbol(config.symbol);
+      const market = await getMarketCandles(providerSymbol, config.timeframe, 180);
+      const analysis = analyseMarket({
+        candles: market.candles,
+        agent: config.agent,
+        symbol: config.symbol,
+        timeframe: config.timeframe
+      });
+      const { error: insertError } = await mt5Admin.from('nexus_agent_runs').insert({
+        user_id: config.user_id,
+        agent: config.agent,
+        symbol: config.symbol,
+        timeframe: config.timeframe,
+        decision: analysis.decision || 'WAIT',
+        confluence_score: Number.isInteger(analysis.confluenceScore) ? analysis.confluenceScore : 0,
+        run_status: analysis.status === 'candidate' ? 'candidate' : 'no_setup',
+        analysis,
+        data_source: 'biquote'
+      });
+      if (insertError) throw new Error('Analysis could not be saved.');
+      await mt5Admin.from('nexus_agent_configs').update({
+        last_run_at: new Date().toISOString(),
+        last_status: analysis.decision || 'WAIT',
+        last_error: null
+      }).eq('user_id', config.user_id).eq('agent', config.agent);
+      processed++;
+    } catch (error) {
+      const message = String(error?.message || 'Market analysis failed.').slice(0, 300);
+      await mt5Admin.from('nexus_agent_runs').insert({
+        user_id: config.user_id,
+        agent: config.agent,
+        symbol: config.symbol,
+        timeframe: config.timeframe,
+        decision: 'WAIT',
+        confluence_score: 0,
+        run_status: 'error',
+        analysis: {},
+        data_source: 'biquote',
+        error_message: message
+      });
+      await mt5Admin.from('nexus_agent_configs').update({
+        last_run_at: new Date().toISOString(),
+        last_status: 'error',
+        last_error: message
+      }).eq('user_id', config.user_id).eq('agent', config.agent);
+      failures.push({ agent: config.agent, error: message });
+    }
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ ok: true, due: due?.length || 0, processed, skipped, failures, executionEnabled: false });
 });
 
 app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
