@@ -52,7 +52,7 @@ export default function CommunityFeed({ user }) {
     const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Trader'
     const created = await supabase.from('community_profiles').insert({
       id: user.id, display_name: String(metaName).trim().slice(0, 32) || 'Trader', bio: ''
-    }).select('id,display_name,bio,role').single()
+    }).select('id,display_name,bio,role,is_verified').single()
     if (created.error) throw created.error
     return created.data
   }
