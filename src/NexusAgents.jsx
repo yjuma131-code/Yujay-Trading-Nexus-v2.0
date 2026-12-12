@@ -160,7 +160,7 @@ export default function NexusAgents() {
     configs.scalper.enabled, configs.scalper.instrument, configs.scalper.timeframe,
     configs.day.enabled, configs.day.instrument, configs.day.timeframe,
     configs.swing.enabled, configs.swing.instrument, configs.swing.timeframe
-  ])
+  ]);
 
   async function revokeMt5Session(sessionRef) {
     if (!window.confirm('Disconnect this MT5 account from YUJAY Nexus? The terminal will need to be paired again to reconnect.')) return
