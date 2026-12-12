@@ -137,7 +137,7 @@ export default function NexusAgents() {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           agent: agent.id,
-          symbol: String(config.instrument || '').replace(/\\//g, '').toUpperCase(),
+          symbol: String(config.instrument || '').split('/').join('').toUpperCase(),
           direction,
           entry: Number(setup.entryReference),
           stopLoss: Number(setup.stopLoss),
