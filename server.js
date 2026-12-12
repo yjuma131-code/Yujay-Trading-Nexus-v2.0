@@ -469,7 +469,8 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
     });
     let learningRecordId = null;
     let learningSaved = false;
-    if (mt5Admin) {
+    const recordLearning = req.body?.recordLearning !== false;
+    if (mt5Admin && recordLearning) {
       const { data: saved, error: saveError } = await mt5Admin
         .from('nexus_learning_records')
         .insert({
