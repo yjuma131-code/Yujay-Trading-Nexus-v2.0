@@ -346,7 +346,7 @@ export default function NexusAgents() {
             <h3><Activity size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Simulated trade outcomes</h3>
             <p className="nax-muted">Automatic paper trades from strong BUY/SELL signals (4/5 or higher). Outcomes are checked against completed BiQuote candles, not Exness fills. If one candle touches both SL and TP, it is conservatively counted as a stop loss.</p>
             {learningLoading&&!learning?<p className="nax-muted">Loading simulated trade history…</p>:(()=>{
-              const trades=(learning?.recentRecords||[]).filter(record=>record.agent===agent.id && record.market_context?.paperTrade===true).slice(0,12);
+              const trades=(learning?.paperTradeHistory?.records||learning?.recentRecords||[]).filter(record=>record.agent===agent.id && record.market_context?.paperTrade===true);
               return trades.length===0?<p className="nax-muted">No simulated trades recorded yet. Keep automatic monitoring active; the next qualifying setup will be tracked.</p>:
                 <div style={{display:'grid',gap:9}}>
                   {trades.map(trade=>{
