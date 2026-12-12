@@ -1,3 +1,6 @@
+create extension if not exists pg_cron;
+create extension if not exists pg_net with schema extensions;
+
 -- Persist agent preferences and server-side analysis history.
 -- All writes are performed by the trusted server service role only.
 create table if not exists public.nexus_agent_configs (
