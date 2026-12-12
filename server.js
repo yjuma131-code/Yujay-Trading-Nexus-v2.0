@@ -463,7 +463,15 @@ app.get('/api/mt5/commands/preflight-next', async (req, res) => {
     .update({ status: 'expired', completed_at: now, error_message: 'Command expired before terminal preflight.' })
     .eq('user_id', session.user_id).eq('broker_server', session.broker_server)
     .eq('account_login', session.account_login).eq('environment', 'demo')
-    .eq('status', 'pending').lt('expires_at', now);
+    .in('status', ['pending', 'claimed']).lt('expires_at', now);
+
+  // Recover a preview claim if the terminal disappeared before acknowledging it.
+  const staleClaimCutoff = new Date(Date.now() - 60_000).toISOString();
+  await mt5Admin.from('mt5_order_commands')
+    .update({ status: 'pending', claimed_at: null })
+    .eq('user_id', session.user_id).eq('broker_server', session.broker_server)
+    .eq('account_login', session.account_login).eq('environment', 'demo')
+    .eq('status', 'claimed').lt('claimed_at', staleClaimCutoff).gt('expires_at', now);
 
   const { data: pending, error: pendingError } = await mt5Admin.from('mt5_order_commands')
     .select('id,agent,command_type,payload,expires_at')
