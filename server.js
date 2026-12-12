@@ -387,16 +387,17 @@ app.post('/api/mt5/commands/queue', requireYujayUser, async (req, res) => {
   if (!session) return res.status(409).json({ error: 'A recently connected demo MT5 account is required. Live accounts are not eligible.' });
 
   const agent = typeof req.body?.agent === 'string' ? req.body.agent : '';
-  const requestedSymbol = typeof req.body?.symbol === 'string' ? req.body.symbol.trim().toUpperCase() : '';
-  // Normalize old website Bitcoin aliases to the exact Exness Market Watch contract.
+  const requestedSymbolRaw = typeof req.body?.symbol === 'string' ? req.body.symbol.trim() : '';
+  const requestedSymbol = requestedSymbolRaw.toUpperCase();
+  // Normalize Bitcoin aliases to Exness's exact Market Watch spelling while preserving other broker symbols.
   const isExness = /^EXNESS-/i.test(session.broker_server);
-  const symbol = isExness && ['BTCUSDT', 'BTCUSD'].includes(requestedSymbol) ? 'BTCUSDm' : requestedSymbol;
+  const symbol = isExness && ['BTCUSDT', 'BTCUSD', 'BTCUSDM'].includes(requestedSymbol) ? 'BTCUSDm' : requestedSymbolRaw;
   const direction = typeof req.body?.direction === 'string' ? req.body.direction.toUpperCase() : '';
   const entry = Number(req.body?.entry);
   const stopLoss = Number(req.body?.stopLoss);
   const takeProfit = Number(req.body?.takeProfit);
   const idempotencyKey = typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey.trim() : '';
-  if (!['scalper', 'day', 'swing'].includes(agent) || !/^[A-Z0-9._-]{3,30}$/.test(symbol) ||
+  if (!['scalper', 'day', 'swing'].includes(agent) || !/^[A-Za-z0-9._-]{3,30}$/.test(symbol) ||
       !['BUY', 'SELL'].includes(direction) || ![entry, stopLoss, takeProfit].every(Number.isFinite) ||
       entry <= 0 || stopLoss <= 0 || takeProfit <= 0 ||
       (direction === 'BUY' ? !(stopLoss < entry && takeProfit > entry) : !(stopLoss > entry && takeProfit < entry)) ||
