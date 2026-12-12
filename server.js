@@ -344,12 +344,12 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
   const numericFields = ['balance', 'equity', 'profit', 'margin', 'freeMargin', 'marginLevel', 'dailyDrawdownPct', 'maxRiskPerTradePct'];
   const snapshot = {};
   for (const field of numericFields) {
-    const value = Number(account[field]);
-    if (account[field] !== undefined && Number.isFinite(value) && Math.abs(value) <= 1e12) snapshot[field] = value;
+    const value = account[field];
+    if (typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= 1e12) snapshot[field] = value;
   }
   for (const field of ['openPositions', 'pendingOrders']) {
-    const value = Number(account[field]);
-    if (Number.isInteger(value) && value >= 0 && value <= 1000000) snapshot[field] = value;
+    const value = account[field];
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 1000000) snapshot[field] = value;
   }
   if (typeof account.dailyRiskVerified === 'boolean') snapshot.dailyRiskVerified = account.dailyRiskVerified;
   if (typeof account.dailyRiskReason === 'string') snapshot.dailyRiskReason = account.dailyRiskReason.slice(0, 300);
