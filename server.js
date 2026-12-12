@@ -469,7 +469,7 @@ app.get('/api/mt5/commands/preflight-next', async (req, res) => {
     .select('id,agent,command_type,payload,expires_at')
     .eq('user_id', session.user_id).eq('broker_server', session.broker_server)
     .eq('account_login', session.account_login).eq('environment', 'demo')
-    .eq('status', 'pending').gt('expires_at', now)
+    .eq('command_type', 'open_market').eq('status', 'pending').gt('expires_at', now)
     .order('created_at', { ascending: true }).limit(5);
   if (pendingError) return res.status(503).json({ error: 'Could not load pending demo commands.' });
 
@@ -478,7 +478,8 @@ app.get('/api/mt5/commands/preflight-next', async (req, res) => {
       .update({ status: 'claimed', claimed_at: now })
       .eq('id', candidate.id).eq('user_id', session.user_id)
       .eq('broker_server', session.broker_server).eq('account_login', session.account_login)
-      .eq('environment', 'demo').eq('status', 'pending').gt('expires_at', now)
+      .eq('environment', 'demo').eq('command_type', 'open_market')
+      .eq('status', 'pending').gt('expires_at', now)
       .select('id,agent,command_type,payload,expires_at').maybeSingle();
     if (claimError) {
       console.error('MT5 preflight claim error:', claimError.code || 'database_error');
