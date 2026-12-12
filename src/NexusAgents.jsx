@@ -8,9 +8,9 @@ const AGENTS = [
   { id:'swing', name:'Nexus Swing', tag:'SWING TRADING AGENT', subtitle:'Multi-session market opportunities', description:'Looks for broader market moves and manages positions across multiple sessions.', timeframe:'4h', options:['1h','4h','1d','1w'], accent:'silver' },
   { id:'day', name:'Nexus Day', tag:'DAY TRADING AGENT', subtitle:'Intraday analysis and execution', description:'Finds and manages opportunities during the trading day, with session-aware risk controls.', timeframe:'15m', options:['5m','15m','30m','1h','4h','1d','1w'], accent:'cyan' }
 ]
-const INSTRUMENTS = ['XAU/USD','XAG/USD','EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','USD/CHF','NZD/USD','EUR/GBP','EUR/JPY','GBP/JPY','BTCUSD','ETH/USDT','US30','US500','US100','UK100','GER40']
+const INSTRUMENTS = ['XAU/USD','XAG/USD','EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','USD/CHF','NZD/USD','EUR/GBP','EUR/JPY','GBP/JPY','BTCUSDm','ETH/USDT','US30','US500','US100','UK100','GER40']
 const KEY = 'yujay-nexus-agent-config-v2'
-const defaults = Object.fromEntries(AGENTS.map(a => [a.id,{ timeframe:a.timeframe, instrument:a.id==='scalper'?'BTCUSD':'XAU/USD', balance:'100', riskAmount:'0.5', stopDistance:'5', valuePerLot:'1', maxTrades:'1', dailyLoss:'2', growthStep:'10', brokerServer:'', accountLogin:'', enabled:false }]))
+const defaults = Object.fromEntries(AGENTS.map(a => [a.id,{ timeframe:a.timeframe, instrument:a.id==='scalper'?'BTCUSDm':'XAU/USD', balance:'100', riskAmount:'0.5', stopDistance:'5', valuePerLot:'1', maxTrades:'1', dailyLoss:'2', growthStep:'10', brokerServer:'', accountLogin:'', enabled:false }]))
 
 function getTradePipResult(trade) {
   const symbol = String(trade.symbol || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -56,7 +56,7 @@ export default function NexusAgents() {
   useEffect(() => {
     try {
       const data=JSON.parse(localStorage.getItem(KEY)||'null')
-      if(data){ setAccount('demo'); if(data.configs)setConfigs(old=>Object.fromEntries(AGENTS.map(a=>{const merged={...old[a.id],...(data.configs[a.id]||{}),enabled:false};if(merged.instrument==='BTC/USDT'||merged.instrument==='BTCUSDT')merged.instrument='BTCUSD';const equity=Number(merged.balance);const maxCashRisk=Number.isFinite(equity)&&equity>0?equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100:0;merged.riskAmount=String(Math.min(Math.max(0,Number(merged.riskAmount)||0),maxCashRisk));merged.maxTrades=String(NEXUS_DEMO_RISK_POLICY.maxOpenPositions);merged.dailyLoss=String(Math.min(Math.max(0.1,Number(merged.dailyLoss)||NEXUS_DEMO_RISK_POLICY.maxDailyLossPct),NEXUS_DEMO_RISK_POLICY.maxDailyLossPct));return [a.id,merged]}))); }
+      if(data){ setAccount('demo'); if(data.configs)setConfigs(old=>Object.fromEntries(AGENTS.map(a=>{const merged={...old[a.id],...(data.configs[a.id]||{}),enabled:false};if(['BTC/USDT','BTCUSDT','BTCUSD'].includes(merged.instrument))merged.instrument='BTCUSDm';const equity=Number(merged.balance);const maxCashRisk=Number.isFinite(equity)&&equity>0?equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100:0;merged.riskAmount=String(Math.min(Math.max(0,Number(merged.riskAmount)||0),maxCashRisk));merged.maxTrades=String(NEXUS_DEMO_RISK_POLICY.maxOpenPositions);merged.dailyLoss=String(Math.min(Math.max(0.1,Number(merged.dailyLoss)||NEXUS_DEMO_RISK_POLICY.maxDailyLossPct),NEXUS_DEMO_RISK_POLICY.maxDailyLossPct));return [a.id,merged]}))); }
     } catch {}
   },[])
   async function getAccessToken() {
@@ -108,7 +108,7 @@ export default function NexusAgents() {
       const response = await fetch('/api/nexus/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-        body: JSON.stringify({ agent: agent.id, symbol: config.instrument, timeframe: config.timeframe, recordLearning })
+        body: JSON.stringify({ agent: agent.id, symbol: config.instrument === 'BTCUSDm' ? 'BTCUSD' : config.instrument, timeframe: config.timeframe, recordLearning })
       })
       const payload = await response.json()
       if (!response.ok) throw new Error(payload.error || 'Market analysis could not be completed.')
@@ -137,7 +137,7 @@ export default function NexusAgents() {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           agent: agent.id,
-          symbol: (() => { const brokerSymbol = String(config.instrument || '').split('/').join('').toUpperCase(); return brokerSymbol === 'BTCUSDT' ? 'BTCUSD' : brokerSymbol; })(),
+          symbol: (() => { const brokerSymbol = String(config.instrument || '').split('/').join('').toUpperCase(); return ['BTCUSDT','BTCUSD'].includes(brokerSymbol) ? 'BTCUSDm' : brokerSymbol; })(),
           direction,
           entry: Number(setup.entryReference),
           stopLoss: Number(setup.stopLoss),
@@ -172,7 +172,7 @@ export default function NexusAgents() {
         const response = await fetch('/api/nexus/analyze', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-          body: JSON.stringify({ agent: item.id, symbol: cfg.instrument, timeframe: cfg.timeframe, recordLearning: false })
+          body: JSON.stringify({ agent: item.id, symbol: cfg.instrument === 'BTCUSDm' ? 'BTCUSD' : cfg.instrument, timeframe: cfg.timeframe, recordLearning: false })
         });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || 'Automatic market analysis failed.');
