@@ -251,7 +251,7 @@ app.post('/api/mt5/pairing/claim', async (req, res) => {
   const brokerServer = typeof req.body?.brokerServer === 'string' ? req.body.brokerServer.slice(0, 100) : '';
   const accountLogin = typeof req.body?.accountLogin === 'string' ? req.body.accountLogin.slice(0, 40) : '';
   if (!/^[A-F0-9]{10}$/.test(code)) return res.status(400).json({ error: 'Invalid pairing code.' });
-  if (!brokerServer.trim() || !/^\\d{1,40}$/.test(accountLogin)) {
+  if (!brokerServer.trim() || !/^\d{1,40}$/.test(accountLogin)) {
     return res.status(400).json({ error: 'A valid broker server and MT5 account login are required for secure pairing.' });
   }
 
