@@ -29,6 +29,9 @@ export default function NexusAgents() {
   const [pairingCode,setPairingCode] = useState('')
   const [pairingLoading,setPairingLoading] = useState(false)
   const [revokingSession,setRevokingSession] = useState('')
+  const [analysisResults,setAnalysisResults] = useState({})
+  const [analysisLoading,setAnalysisLoading] = useState(false)
+  const [analysisError,setAnalysisError] = useState('')
   useEffect(() => {
     try {
       const data=JSON.parse(localStorage.getItem(KEY)||'null')
@@ -73,6 +76,26 @@ export default function NexusAgents() {
       setMt5Error(error.message || 'A pairing code could not be created.')
     } finally {
       setPairingLoading(false)
+    }
+  }
+
+  async function runAgentAnalysis() {
+    if (!agent || !config) return
+    setAnalysisLoading(true); setAnalysisError('')
+    try {
+      const token = await getAccessToken()
+      const response = await fetch('/api/nexus/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({ agent: agent.id, symbol: config.instrument, timeframe: config.timeframe })
+      })
+      const payload = await response.json()
+      if (!response.ok) throw new Error(payload.error || 'Market analysis could not be completed.')
+      setAnalysisResults(old => ({ ...old, [agent.id]: payload }))
+    } catch (error) {
+      setAnalysisError(error.message || 'Market analysis could not be completed.')
+    } finally {
+      setAnalysisLoading(false)
     }
   }
 
@@ -267,6 +290,18 @@ export default function NexusAgents() {
       <div className="nax-subhead"><div><span className="nax-tag">{agent.tag}</span><h2>{agent.name}</h2><p>{agent.description}</p></div><div className="nax-agent-state"><span className={'nax-state-pill'+(config.enabled?' on':'')}>{config.enabled?'ENABLED · WAITING FOR MT5':'STOPPED'}</span><button type="button" className={'nax-toggle'+(config.enabled?' stop':'')} onClick={()=>{setConfigs(old=>({...old,[agent.id]:{...old[agent.id],enabled:!old[agent.id].enabled}}));setSaved(false)}}>{config.enabled?'Stop agent':'Enable agent'}</button></div></div>
       <div className="nax-warning"><AlertTriangle size={17}/><span>This is the <b>{agent.name}</b> workspace. Settings and calculations are preparation only until MT5 supplies verified account and instrument contract data.</span></div>
       <div className="nax-panel"><h3><Bot size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Broker account assignment · {agent.name}</h3><div className="nax-fields"><label className="nax-field">Choose this agent's broker account<select value={config.sessionRef||''} onChange={e=>update('sessionRef',e.target.value)}><option value="">Select a connected MT5 account</option>{mt5Sessions.map(session=><option key={session.sessionRef} value={session.sessionRef}>{session.brokerServer||'MT5 broker'} · {session.accountLogin||'Account'} · {session.connected?'Online':'Offline'}</option>)}</select><small>Each AI agent can be assigned to one of your own connected broker accounts. The selected account is currently saved as a local setup preference; server-side routing is a later implementation step.</small></label><div className="nax-field"><span>Connection availability</span><small>{mt5Sessions.length===0?'No MT5 accounts are paired yet. Return to Your broker accounts and connect one.':'Your paired accounts appear in the selector. An offline terminal cannot receive broker-side orders.'}</small></div></div><div className="nax-warning"><LockKeyhole size={16}/><span>Never enter your broker password here. Log in through the broker's MT5 terminal and pair it with the one-time Nexus code. Order execution remains disabled.</span></div></div>
+      <div className="nax-panel"><h3><Activity size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Native market analysis · {agent.name}</h3>
+        <p className="nax-muted">Run the YUJAY native strategy against recent closed market candles for this agent's selected instrument and timeframe. This creates an analysis record; it does not place or prepare an order for execution.</p>
+        <div className="nax-actions"><button type="button" className="nax-primary" onClick={runAgentAnalysis} disabled={analysisLoading}><Activity size={15}/>{analysisLoading?'Analysing market…':'Run market analysis'}</button><span className="nax-muted">Source: BiQuote indicative candles · 180-bar request</span></div>
+        {analysisError&&<p className="nax-warning" role="alert">{analysisError}</p>}
+        {analysisResults[agent.id]&&(()=>{const result=analysisResults[agent.id].analysis;return <div style={{marginTop:14}}>
+          <div className="nax-result"><div className="nax-metric"><small>Decision</small><strong>{result.decision||'WAIT'}</strong></div><div className="nax-metric"><small>Confluence</small><strong>{result.confluenceScore??0}/{result.maxConfluenceScore??5}</strong></div><div className="nax-metric"><small>Last closed price</small><strong>{result.indicators?.lastClosedPrice??'—'}</strong></div></div>
+          {result.setup&&<div className="nax-result"><div className="nax-metric"><small>Entry reference</small><strong>{result.setup.entryReference}</strong></div><div className="nax-metric"><small>Stop loss</small><strong>{result.setup.stopLoss}</strong></div><div className="nax-metric"><small>Take profit</small><strong>{result.setup.takeProfit}</strong></div></div>}
+          <p className="nax-muted"><b>Analysis reasons</b></p><ul className="nax-steps">{(result.reasons||[]).map((reason,index)=><li key={index}>{reason}</li>)}</ul>
+          <p className="nax-muted">{result.confidenceMeaning||'Confluence is not a probability of profit.'} · {analysisResults[agent.id].market?.priceType||'Indicative market data'} · {result.analysedAt?new Date(result.analysedAt).toLocaleString():''}</p>
+          <p className="nax-warning"><LockKeyhole size={15}/><span>This is a research signal only. Verify it against your broker's MT5 prices. Spread, slippage, commission, news, contract specifications and margin are not yet validated. No order has been sent.</span></p>
+        </div>})()}
+      </div>
       <div className="nax-panel"><h3><Gauge size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Account and trade instructions</h3><div className="nax-fields">
         <label className="nax-field">Account environment<select value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account</option><option value="live">Live account · locked pending validation</option></select></label>
         <label className="nax-field">Account balance ({account==='demo'?'demo':'live'} currency units)<input type="number" min="0" step="0.01" value={config.balance} onChange={e=>update('balance',e.target.value)}/><small>Temporary manual value. MT5 will provide the verified balance after connection.</small></label>
