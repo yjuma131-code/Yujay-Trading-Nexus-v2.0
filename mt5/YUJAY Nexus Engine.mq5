@@ -348,13 +348,30 @@ bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason)
    // credit movements are separated because MT5 stores credit outside balance.
    startingBalance = balance + credit - realisedTradingPnl -
                      balanceCashFlows - creditCashFlows;
-   const double cashflowAdjustedEquity = equity -
-                                         balanceCashFlows - creditCashFlows;
+   double cashflowAdjustedEquity = equity -
+                                   balanceCashFlows - creditCashFlows;
+
+   // A newly funded demo account can legitimately have zero opening equity
+   // before its first deposit today. In that case anchor the daily baseline
+   // to the first funded balance, reconstructed from current balance and
+   // today's realised trading P/L. This preserves the loss calculation while
+   // avoiding a false verification failure on a zero opening balance.
+   if(!MathIsValidNumber(startingBalance) ||
+      !MathIsValidNumber(cashflowAdjustedEquity))
+   {
+      reason = "Daily risk baseline contains an invalid value; trading blocked.";
+      return false;
+   }
+   if(startingBalance <= 0.0 || cashflowAdjustedEquity <= 0.0)
+   {
+      startingBalance = balance + credit - realisedTradingPnl;
+      cashflowAdjustedEquity = equity;
+   }
    if(!MathIsValidNumber(startingBalance) ||
       !MathIsValidNumber(cashflowAdjustedEquity) ||
       startingBalance <= 0.0 || cashflowAdjustedEquity <= 0.0)
    {
-      reason = "Cashflow-adjusted daily risk baseline is invalid; trading blocked.";
+      reason = "Daily risk baseline remains invalid after first-funding adjustment; trading blocked.";
       return false;
    }
 
