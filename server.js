@@ -348,6 +348,72 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
   return res.json({ ok: true, paired: true, orderExecution: 'disabled', serverTime: new Date().toISOString() });
 });
 
+// Secure command-queue foundation. Queueing is separate from execution: the MT5
+// terminal poll remains hard-disabled until its independent risk/execution layer is tested.
+app.post('/api/mt5/commands/queue', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  if (!mt5Limit('mt5-command-queue:' + req.authUser.id, 10)) {
+    return res.status(429).json({ error: 'Too many command requests. Wait before trying again.' });
+  }
+  const { data: sessions, error: sessionError } = await mt5Admin.from('mt5_sessions')
+    .select('user_id,broker_server,account_login,environment,last_seen_at,revoked_at')
+    .eq('user_id', req.authUser.id).is('revoked_at', null)
+    .order('created_at', { ascending: false }).limit(10);
+  if (sessionError) return res.status(503).json({ error: 'Could not verify the paired MT5 account.' });
+  const session = (sessions || []).find(item => item.environment === 'demo' && item.last_seen_at && Date.now() - Date.parse(item.last_seen_at) < 90_000);
+  if (!session) return res.status(409).json({ error: 'A recently connected demo MT5 account is required. Live accounts are not eligible.' });
+
+  const agent = typeof req.body?.agent === 'string' ? req.body.agent : '';
+  const symbol = typeof req.body?.symbol === 'string' ? req.body.symbol.trim().toUpperCase() : '';
+  const direction = typeof req.body?.direction === 'string' ? req.body.direction.toUpperCase() : '';
+  const entry = Number(req.body?.entry);
+  const stopLoss = Number(req.body?.stopLoss);
+  const takeProfit = Number(req.body?.takeProfit);
+  const idempotencyKey = typeof req.body?.idempotencyKey === 'string' ? req.body.idempotencyKey.trim() : '';
+  if (!['scalper', 'day', 'swing'].includes(agent) || !/^[A-Z0-9._-]{3,30}$/.test(symbol) ||
+      !['BUY', 'SELL'].includes(direction) || ![entry, stopLoss, takeProfit].every(Number.isFinite) ||
+      entry <= 0 || stopLoss <= 0 || takeProfit <= 0 ||
+      (direction === 'BUY' ? !(stopLoss < entry && takeProfit > entry) : !(stopLoss > entry && takeProfit < entry)) ||
+      !/^[A-Za-z0-9._:-]{8,128}$/.test(idempotencyKey)) {
+    return res.status(400).json({ error: 'Invalid signal. A valid agent, symbol, direction, entry, stop loss, take profit and idempotency key are required.' });
+  }
+  const { data: existing, error: existingError } = await mt5Admin.from('mt5_order_commands')
+    .select('id,status,expires_at').eq('user_id', req.authUser.id).eq('idempotency_key', idempotencyKey).maybeSingle();
+  if (existingError) return res.status(503).json({ error: 'Could not check command idempotency.' });
+  if (existing) return res.json({ queued: true, duplicate: true, command: existing, executionEnabled: false });
+
+  const { data: command, error } = await mt5Admin.from('mt5_order_commands').insert({
+    user_id: req.authUser.id,
+    broker_server: session.broker_server,
+    account_login: session.account_login,
+    environment: 'demo',
+    agent,
+    command_type: 'open_market',
+    payload: { symbol, direction, entryReference: entry, stopLoss, takeProfit, riskPolicy: { maxRiskPct: 0.5, maxDailyLossPct: 2, maxOpenPositions: 1 } },
+    idempotency_key: idempotencyKey,
+    status: 'pending',
+    expires_at: new Date(Date.now() + 5 * 60_000).toISOString()
+  }).select('id,status,expires_at').single();
+  if (error) {
+    if (error.code === '23505') return res.status(409).json({ error: 'This signal was already submitted. Use a new idempotency key for a new signal.' });
+    console.error('MT5 command queue error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not queue the demo command.' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(201).json({ queued: true, command, executionEnabled: false, message: 'Stored for integration testing only. The MT5 terminal is not permitted to retrieve or execute commands yet.' });
+});
+
+// Deliberately locked: no terminal polling or order acknowledgement is enabled in this build.
+app.get('/api/mt5/commands/next', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(423).json({ enabled: false, commands: [], executionEnabled: false, error: 'MT5 command delivery is locked pending terminal-side risk validation and demo execution tests.' });
+});
+
+app.post('/api/mt5/commands/ack', async (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.status(423).json({ accepted: false, executionEnabled: false, error: 'MT5 command acknowledgements are locked until terminal execution is implemented and tested.' });
+});
+
 app.post('/api/mt5/deals/sync', async (req, res) => {
   if (!requireMt5Store(res)) return;
   const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
