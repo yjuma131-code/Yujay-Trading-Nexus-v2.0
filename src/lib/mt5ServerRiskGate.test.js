@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { evaluateMt5SnapshotRisk, NEXUS_SERVER_RISK_LIMITS } from './mt5ServerRiskGate.js';
@@ -56,4 +57,10 @@ test('server fails closed for missing or invalid account metrics', () => {
   const snapshot = safeSnapshot();
   snapshot.equity = NaN;
   assert.equal(evaluateMt5SnapshotRisk(snapshot).allowed, false);
+});
+
+test('server applies the risk gate before queueing and before terminal preflight delivery', () => {
+  const server = readFileSync(new URL('../../server.js', import.meta.url), 'utf8');
+  const matches = server.match(/evaluateMt5SnapshotRisk\(session\.account_snapshot\)/g) || [];
+  assert.equal(matches.length, 2);
 });
