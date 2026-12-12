@@ -78,7 +78,7 @@ app.use('/api/chat', (req, res, next) => {
   next();
 });
 
-const MARKET_INTERVALS = new Set(['1m', '5m', '15m', '30m', '1h', '4h', '1d']);
+const MARKET_INTERVALS = new Set(['1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w']);
 
 const MARKET_NAME_PATTERNS = [
   [/\b(?:gold|xau\s*[/_-]?\s*usd|xauusd)\b/i, 'XAU/USD'],
@@ -157,10 +157,13 @@ async function getMarketCandles(symbol, interval = '1h', limit = 100) {
   const providerSymbol = resolveProviderSymbol(symbol);
   if (!providerSymbol) throw new Error('Unsupported market symbol.');
   if (!MARKET_INTERVALS.has(interval)) throw new Error('Unsupported candle interval.');
+  // BiQuote's daily feed is aggregated into Monday-based UTC weekly bars here.
+  // This avoids relying on an undocumented native weekly interval.
+  const providerInterval = interval === '1w' ? '1d' : interval;
   const safeLimit = Math.min(500, Math.max(1, Number(limit) || 100));
   const url = new URL(`${BIQUOTE_URL}/${encodeURIComponent(providerSymbol)}/ohlc`);
-  url.searchParams.set('interval', interval);
-  url.searchParams.set('limit', String(safeLimit));
+  url.searchParams.set('interval', providerInterval);
+  url.searchParams.set('limit', String(interval === '1w' ? 500 : safeLimit));
   const response = await fetch(url, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(12_000) });
   const payload = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -168,8 +171,7 @@ async function getMarketCandles(symbol, interval = '1h', limit = 100) {
     error.status = response.status;
     throw error;
   }
-  const bars = Array.isArray(payload?.bars) ? payload.bars : [];
-  const candles = bars.map(bar => ({
+  let candles = (Array.isArray(payload?.bars) ? payload.bars : []).map(bar => ({
     time: Math.floor(Date.parse(bar.openTime) / 1000),
     open: Number(bar.open),
     high: Number(bar.high),
@@ -181,6 +183,26 @@ async function getMarketCandles(symbol, interval = '1h', limit = 100) {
     Number.isFinite(bar.time) && Number.isFinite(bar.open) &&
     Number.isFinite(bar.high) && Number.isFinite(bar.low) && Number.isFinite(bar.close)
   ).sort((a, b) => a.time - b.time);
+  if (interval === '1w') {
+    const weekly = new Map();
+    for (const bar of candles) {
+      const date = new Date(bar.time * 1000);
+      const day = (date.getUTCDay() + 6) % 7;
+      date.setUTCDate(date.getUTCDate() - day);
+      date.setUTCHours(0, 0, 0, 0);
+      const weekTime = Math.floor(date.getTime() / 1000);
+      const current = weekly.get(weekTime);
+      if (!current) weekly.set(weekTime, { ...bar, time: weekTime });
+      else {
+        current.high = Math.max(current.high, bar.high);
+        current.low = Math.min(current.low, bar.low);
+        current.close = bar.close;
+        current.volume += bar.volume;
+        current.isOpen = bar.isOpen;
+      }
+    }
+    candles = Array.from(weekly.values()).slice(-safeLimit);
+  }
   if (!candles.length) throw new Error('The provider returned no usable candles for this instrument.');
   return { symbol: payload.symbol || providerSymbol, interval, source: 'biquote', candles };
 }
