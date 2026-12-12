@@ -71,6 +71,34 @@ bool PostJson(const string path,
    return (httpStatus >= 200 && httpStatus < 300);
 }
 
+bool GetJson(const string path,
+             const string bearerToken,
+             string &responseText,
+             int &httpStatus)
+{
+   string url = g_apiBaseUrl + path;
+   string headers = "Accept: application/json\r\n";
+   if(bearerToken != "")
+      headers += "Authorization: Bearer " + bearerToken + "\r\n";
+
+   char requestData[];
+   ArrayResize(requestData, 0);
+   char responseData[];
+   string responseHeaders = "";
+   ResetLastError();
+   httpStatus = WebRequest("GET", url, headers, InpRequestTimeoutMs,
+                           requestData, responseData, responseHeaders);
+   if(httpStatus == -1)
+   {
+      int errorCode = GetLastError();
+      PrintFormat("YUJAY Nexus: Command poll WebRequest failed. Error %d.", errorCode);
+      responseText = "";
+      return false;
+   }
+   responseText = CharArrayToString(responseData, 0, -1, CP_UTF8);
+   return (httpStatus >= 200 && httpStatus < 300);
+}
+
 // The server returns a simple JSON token string. The token contains no escaped characters.
 string ExtractJsonString(const string json, const string key)
 {
@@ -92,6 +120,35 @@ string ExtractJsonString(const string json, const string key)
       return "";
 
    return StringSubstr(json, quoteStart + 1, quoteEnd - quoteStart - 1);
+}
+
+bool ExtractJsonNumber(const string json, const string key, double &value)
+{
+   value = 0.0;
+   string marker = "\"" + key + "\"";
+   int keyPos = StringFind(json, marker);
+   if(keyPos < 0) return false;
+   int colonPos = StringFind(json, ":", keyPos + StringLen(marker));
+   if(colonPos < 0) return false;
+
+   int start = colonPos + 1;
+   int length = StringLen(json);
+   while(start < length)
+   {
+      ushort ch = StringGetCharacter(json, start);
+      if(ch != 32 && ch != 9 && ch != 10 && ch != 13) break;
+      start++;
+   }
+   int finish = start;
+   while(finish < length)
+   {
+      string ch = StringSubstr(json, finish, 1);
+      if(StringFind("0123456789+-.eE", ch) < 0) break;
+      finish++;
+   }
+   if(finish <= start) return false;
+   value = StringToDouble(StringSubstr(json, start, finish - start));
+   return MathIsValidNumber(value);
 }
 
 bool PairTerminal()
@@ -458,14 +515,14 @@ bool ValidateOpenCommand(const string symbol,
                                   safeLots, reason);
 }
 
-// Deliberately non-executing command handler. It runs every terminal-side
-// safety check, but refuses to submit an order while the delivery/execution
-// release gate is closed. No OrderSend/CTrade call exists in this EA.
+// Preflight only. A true return means the safety checks passed; it NEVER
+// means an order was sent. There is no OrderSend/CTrade call in this EA.
 bool ProcessOpenMarketCommand(const string commandId,
                               const string symbol,
                               const bool isBuy,
                               const double stopLoss,
-                              const double takeProfit)
+                              const double takeProfit,
+                              string &resultReason)
 {
    double lots = 0.0;
    double entry = 0.0;
@@ -476,15 +533,79 @@ bool ProcessOpenMarketCommand(const string commandId,
    if(!ValidateOpenCommand(symbol, isBuy, stopLoss, takeProfit,
                            lots, entry, safeSL, safeTP, reason))
    {
+      resultReason = reason;
       PrintFormat("YUJAY Nexus: Command %s BLOCKED by terminal risk gate: %s",
                   commandId, reason);
       return false;
    }
 
-   PrintFormat("YUJAY Nexus: Command %s PASSED preflight only. %s",
+   resultReason = reason + " Order submission remains LOCKED; no trade was placed.";
+   PrintFormat("YUJAY Nexus: Command %s PASSED terminal preflight only. %s",
                commandId, reason);
    Print("YUJAY Nexus: Order submission remains LOCKED. No trade was placed.");
-   return false;
+   return true;
+}
+
+// Polls one demo command for preflight only. The server records the result as
+// rejected/preview-only even when checks pass, because execution is disabled.
+void PollPreflightCommand()
+{
+   if(g_deviceToken == "") return;
+
+   string response = "";
+   int status = 0;
+   if(!GetJson("/api/mt5/commands/preflight-next", g_deviceToken, response, status))
+   {
+      if(status == 401)
+      {
+         g_deviceToken = "";
+         Print("YUJAY Nexus: Preflight poll session rejected. Pair this terminal again.");
+      }
+      else if(status != 423 && status != 429)
+      {
+         PrintFormat("YUJAY Nexus: Preflight poll failed. HTTP %d. Response: %s", status, response);
+      }
+      return;
+   }
+
+   string commandId = ExtractJsonString(response, "id");
+   if(commandId == "") return; // No pending command.
+   string commandType = ExtractJsonString(response, "commandType");
+   string symbol = ExtractJsonString(response, "symbol");
+   string direction = ExtractJsonString(response, "direction");
+   double stopLoss = 0.0;
+   double takeProfit = 0.0;
+   bool fieldsValid = (commandType == "open_market" && symbol != "" &&
+                       (direction == "BUY" || direction == "SELL") &&
+                       ExtractJsonNumber(response, "stopLoss", stopLoss) &&
+                       ExtractJsonNumber(response, "takeProfit", takeProfit));
+
+   bool preflightPassed = false;
+   string reason = "Command payload is incomplete or unsupported; no order was sent.";
+   if(fieldsValid)
+      preflightPassed = ProcessOpenMarketCommand(commandId, symbol,
+                                                  direction == "BUY",
+                                                  stopLoss, takeProfit,
+                                                  reason);
+   else
+      PrintFormat("YUJAY Nexus: Command %s rejected by preflight parser. No order was sent.", commandId);
+
+   string ackPayload = "{"
+      + "\"commandId\":\"" + JsonEscape(commandId) + "\","
+      + "\"preflightPassed\":" + (preflightPassed ? "true" : "false") + ","
+      + "\"reason\":\"" + JsonEscape(reason) + "\""
+      + "}";
+   string ackResponse = "";
+   int ackStatus = 0;
+   if(!PostJson("/api/mt5/commands/preflight-ack", ackPayload,
+                g_deviceToken, ackResponse, ackStatus))
+   {
+      PrintFormat("YUJAY Nexus: Preflight acknowledgement failed. HTTP %d. Response: %s", ackStatus, ackResponse);
+      if(ackStatus == 401) g_deviceToken = "";
+      return;
+   }
+   PrintFormat("YUJAY Nexus: Preflight result recorded for command %s. Passed: %s. Execution remains disabled.",
+               commandId, preflightPassed ? "YES" : "NO");
 }
 
 // Re-sends the latest 30 days of closed exit deals. The server deduplicates by
@@ -628,8 +749,9 @@ void OnDeinit(const int reason)
 
 void OnTimer()
 {
-   SendHeartbeat();
+   bool heartbeatOk = SendHeartbeat();
    SendClosedDeals();
+   if(heartbeatOk) PollPreflightCommand();
 }
 
 void OnTick()
