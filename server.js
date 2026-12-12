@@ -388,8 +388,9 @@ app.post('/api/mt5/commands/queue', requireYujayUser, async (req, res) => {
 
   const agent = typeof req.body?.agent === 'string' ? req.body.agent : '';
   const requestedSymbol = typeof req.body?.symbol === 'string' ? req.body.symbol.trim().toUpperCase() : '';
-  // Normalize the public BTC/USDT analysis feed to the confirmed Exness BTCUSD Market Watch symbol.
-  const symbol = requestedSymbol === 'BTCUSDT' && /^EXNESS-/i.test(session.broker_server) ? 'BTCUSD' : requestedSymbol;
+  // Normalize old website Bitcoin aliases to the exact Exness Market Watch contract.
+  const isExness = /^EXNESS-/i.test(session.broker_server);
+  const symbol = isExness && ['BTCUSDT', 'BTCUSD'].includes(requestedSymbol) ? 'BTCUSDm' : requestedSymbol;
   const direction = typeof req.body?.direction === 'string' ? req.body.direction.toUpperCase() : '';
   const entry = Number(req.body?.entry);
   const stopLoss = Number(req.body?.stopLoss);
