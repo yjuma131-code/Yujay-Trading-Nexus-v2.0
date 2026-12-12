@@ -481,9 +481,9 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
       timeframe
     });
     let paperTradeUpdate = null;
-    // Paper-trade tracking runs only during the Scalper's automatic monitoring requests.
+    // Paper-trade tracking runs during each agent's automatic monitoring requests.
     // It uses completed BiQuote candles and never sends orders to MT5.
-    if (agent === 'scalper' && req.body?.recordLearning === false && mt5Admin) {
+    if (['scalper', 'day', 'swing'].includes(agent) && req.body?.recordLearning === false && mt5Admin) {
       const { data: openRows, error: openError } = await mt5Admin.from('nexus_learning_records')
         .select('id,direction,signal_price,entry_price,stop_loss,take_profit,created_at,market_context')
         .eq('user_id', req.authUser.id).eq('agent', agent).eq('symbol', market.symbol)
