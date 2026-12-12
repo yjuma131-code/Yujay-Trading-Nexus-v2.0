@@ -46,7 +46,7 @@ export default function CommunityFeed({ user }) {
   const moderator = ['moderator', 'admin'].includes(profile?.role)
 
   async function ensureProfile() {
-    const found = await supabase.from('community_profiles').select('id,display_name,bio,role').eq('id', user.id).maybeSingle()
+    const found = await supabase.from('community_profiles').select('id,display_name,bio,role,is_verified').eq('id', user.id).maybeSingle()
     if (found.error) throw found.error
     if (found.data) return found.data
     const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Trader'
@@ -68,7 +68,7 @@ export default function CommunityFeed({ user }) {
       const postIds = rows.map(row => row.id)
       const authorIds = [...new Set(rows.map(row => row.author_id))]
       const [people, reactions, replies, views] = await Promise.all([
-        authorIds.length ? supabase.from('community_profiles').select('id,display_name,role').in('id', authorIds) : Promise.resolve({ data: [], error: null }),
+        authorIds.length ? supabase.from('community_profiles').select('id,display_name,role,is_verified').in('id', authorIds) : Promise.resolve({ data: [], error: null }),
         postIds.length ? supabase.from('community_reactions').select('post_id,user_id,reaction').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
         postIds.length ? supabase.from('community_comments').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
         postIds.length ? supabase.from('community_post_views').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null })
@@ -253,23 +253,23 @@ export default function CommunityFeed({ user }) {
 
     <div className="nc-layout">
       <aside className="nc-left">
-        <div className="nc-profile-card"><span className="nc-avatar nc-avatar-you">{initials(profile?.display_name || 'Trader')}</span><b>{profile?.display_name || 'Your profile'}</b><small>{moderator ? 'Community moderator' : 'Nexus member'}</small><span className="nc-profile-badge"><Sparkles size={12} /> TRADER</span></div>
+        <div className="nc-profile-card"><span className="nc-avatar nc-avatar-you">{initials(profile?.display_name || 'Trader')}</span><b>{profile?.display_name || 'Your profile'} {profile?.is_verified && <span className="nc-verified-tick" title="Verified profile"><Check size={11}/></span>}</b><small>{profile?.role === 'admin' ? 'Platform Super Admin' : moderator ? 'Community moderator' : 'Nexus member'}</small>{profile?.is_verified && <span className="nc-profile-badge"><Check size={12}/> VERIFIED</span>}</div>
         <nav className="nc-nav">
           <span className="nc-nav-label">YOUR SPACE</span>
           {['For you', 'All posts', 'Trade idea', 'Discussion', 'Learning', 'Question'].map((item, index) => <button key={item} className={activeFilter === item ? 'active' : ''} onClick={() => setActiveFilter(item)}>{[<Activity size={16}/>,<Users size={16}/>,<TrendingUp size={16}/>,<MessageCircle size={16}/>,<BarChart3 size={16}/>,<ShieldAlert size={16}/>][index]} {item}</button>)}
         </nav>
-        <div className="nc-left-note"><span>💡</span><b>Trade. Share. Grow.</b><small>Better decisions start with better conversations.</small></div>
+        <div className="nc-left-note"><span><TrendingUp size={23}/></span><b>Trade. Share. Grow.</b><small>Better decisions start with better conversations.</small></div>
       </aside>
 
       <main className="nc-main">
-        <div className="nc-welcome"><div><span className="nc-eyebrow">THE TRADER NETWORK</span><h1>Community <span>Hub</span></h1><p>Ideas move markets. Great conversations build better traders. 🚀</p></div><div className="nc-welcome-art">📈<span>💬</span></div></div>
+        <div className="nc-welcome"><div><span className="nc-eyebrow">THE TRADER NETWORK</span><h1>Community <span>Hub</span></h1><p>Ideas move markets. Great conversations build better traders.</p></div><div className="nc-welcome-art"><TrendingUp size={42}/><MessageCircle size={22}/></div></div>
 
         <form className="nc-composer" onSubmit={publishPost}>
           <div className="nc-composer-head"><span className="nc-avatar">{initials(profile?.display_name || 'Trader')}</span><div><b>What's on your mind, {profile?.display_name?.split(' ')[0] || 'trader'}?</b><small>Share a setup, lesson, question or market thought.</small></div></div>
           <input className="nc-title-input" value={title} onChange={event => setTitle(event.target.value)} minLength={4} maxLength={120} placeholder="Give your post a headline…" required />
           <textarea value={body} onChange={event => setBody(event.target.value)} minLength={10} maxLength={5000} rows={3} placeholder="Write something valuable for the community…" required />
           {composerEmoji && <div className="nc-emoji-picker">{['🚀','📈','📉','🔥','💎','💰','🧠','🎯','🏆','💡','🐂','🐻','🙌','😂','❤️','⚡'].map(emoji => <button type="button" key={emoji} onClick={() => setBody(value => value + emoji)}>{emoji}</button>)}</div>}
-          <div className="nc-compose-footer"><div className="nc-compose-tools"><select value={category} onChange={event => setCategory(event.target.value)} aria-label="Post category"><option>Discussion</option><option>Trade idea</option><option>Learning</option><option>Question</option></select><button type="button" onClick={() => setComposerEmoji(value => !value)}>😊 Emoji & stickers</button><span className="nc-coming-soon"><ImagePlus size={14}/> Media soon</span></div><button className="nc-post-button" type="submit" disabled={busy || !profile}>{busy ? 'Posting…' : 'Post to community'} <Send size={15}/></button></div>
+          <div className="nc-compose-footer"><div className="nc-compose-tools"><select value={category} onChange={event => setCategory(event.target.value)} aria-label="Post category"><option>Discussion</option><option>Trade idea</option><option>Learning</option><option>Question</option></select><button type="button" onClick={() => setComposerEmoji(value => !value)}>😊 Emoji & stickers</button><span className="nc-coming-soon"><ImagePlus size={14}/> Media tools</span></div><button className="nc-post-button" type="submit" disabled={busy || !profile}>{busy ? 'Posting…' : 'Post to community'} <Send size={15}/></button></div>
         </form>
 
         {notice && <div className="nc-notice"><Check size={15}/>{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
@@ -285,7 +285,7 @@ export default function CommunityFeed({ user }) {
         <div className="nc-feed-heading"><div><span className="nc-eyebrow">FROM THE NETWORK</span><h2>Latest conversations</h2></div><button onClick={loadFeed}><Activity size={15}/> Refresh</button></div>
         <div className="nc-feed-tabs">{['For you','All posts','Trade idea','Discussion','Learning','Question'].map(item => <button key={item} className={activeFilter === item ? 'active' : ''} onClick={() => setActiveFilter(item)}>{item}</button>)}</div>
         {loading ? <div className="nc-empty">Loading conversations…</div> : filteredPosts.length ? <div className="nc-feed">{filteredPosts.map(post => <article className="nc-post" key={post.id}>
-          <div className="nc-post-head"><span className="nc-avatar">{initials(post.author)}</span><div className="nc-post-author"><b>{post.author} {post.authorRole !== 'member' && <span className="nc-role">{post.authorRole}</span>}</b><small>{timeAgo(post.created_at)} · {post.category}</small></div><button className="nc-more" title="Post options" onClick={() => post.author_id !== user.id ? setReportTarget({type:'post',id:post.id}) : removeContent('post',post.id)}><MoreHorizontal size={20}/></button></div>
+          <div className="nc-post-head"><span className="nc-avatar">{initials(post.author)}</span><div className="nc-post-author"><b>{post.author} {post.authorRole === 'admin' && <span className="nc-verified-tick" title="Verified platform administrator"><Check size={10}/></span>} {post.authorRole !== 'member' && <span className="nc-role">{post.authorRole === 'admin' ? 'Super Admin' : post.authorRole}</span>}</b><small>{timeAgo(post.created_at)} · {post.category}</small></div><button className="nc-more" title="Post options" onClick={() => post.author_id !== user.id ? setReportTarget({type:'post',id:post.id}) : removeContent('post',post.id)}><MoreHorizontal size={20}/></button></div>
           <h3>{post.title}</h3><p className="nc-post-body">{post.body}</p>
           <div className="nc-reaction-row">{REACTIONS.map(emoji => <button key={emoji} className={post.myReaction === emoji ? 'selected' : ''} onClick={() => reactToPost(post, emoji)}>{emoji}<small>{post.reactions[emoji] || ''}</small></button>)}<span className="nc-reaction-total">{post.likes} reactions</span></div>
           <div className="nc-post-stats"><span><Eye size={15}/> {post.views} views</span><span><MessageCircle size={15}/> {post.commentCount} comments</span><button onClick={() => sharePost(post)}><Share2 size={15}/> Share</button></div>
