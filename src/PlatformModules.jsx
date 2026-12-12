@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Activity, ArrowUpRight, CalendarDays, CheckCircle2, ExternalLink, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
@@ -93,11 +93,190 @@ export function BrokerDirectory() {
   </section>
 }
 
-export function CommunityHub() {
-  return <section className="panel">
-    <span className="eyebrow">YUJAY COMMUNITY</span><h2>Community hub</h2>
-    <div className="module-coming-soon"><Users size={30} /><b>A safer trading community is being prepared.</b><p>We are keeping public posting disabled until member profiles, moderation, reporting, anti-spam controls and privacy rules are ready. This prevents an empty or unsafe public forum from being presented as a finished feature.</p></div>
-    <div className="module-metric-grid"><div><small>Planned</small><b>Trade ideas &amp; journals</b></div><div><small>Planned</small><b>Learning discussions</b></div><div><small>Planned</small><b>Community guidelines</b></div></div>
+export function CommunityHub({ user }) {
+  const [profile, setProfile] = useState(null)
+  const [posts, setPosts] = useState([])
+  const [comments, setComments] = useState({})
+  const [openComments, setOpenComments] = useState({})
+  const [reports, setReports] = useState([])
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [category, setCategory] = useState('Discussion')
+  const [commentDrafts, setCommentDrafts] = useState({})
+  const [reportTarget, setReportTarget] = useState(null)
+  const [reportReason, setReportReason] = useState('Spam or scam')
+  const [reportDetails, setReportDetails] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  async function ensureProfile() {
+    if (!user?.id) return null
+    const found = await supabase.from('community_profiles').select('id,display_name,bio,role').eq('id', user.id).maybeSingle()
+    if (found.error) throw found.error
+    if (found.data) return found.data
+    const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Trader'
+    const displayName = String(metaName).trim().slice(0, 32) || 'Trader'
+    const created = await supabase.from('community_profiles').insert({ id: user.id, display_name: displayName, bio: '' }).select('id,display_name,bio,role').single()
+    if (created.error) throw created.error
+    return created.data
+  }
+
+  async function loadFeed() {
+    if (!user?.id) { setLoading(false); return }
+    setError('')
+    try {
+      const p = await supabase.from('community_posts').select('id,author_id,title,body,category,created_at').order('created_at', { ascending: false }).limit(60)
+      if (p.error) throw p.error
+      const rows = p.data || []
+      const ids = [...new Set(rows.map(x => x.author_id))]
+      const postIds = rows.map(x => x.id)
+      const [profilesResult, reactionsResult, commentsResult] = await Promise.all([
+        ids.length ? supabase.from('community_profiles').select('id,display_name,role').in('id', ids) : Promise.resolve({ data: [], error: null }),
+        postIds.length ? supabase.from('community_reactions').select('post_id,user_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
+        postIds.length ? supabase.from('community_comments').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null })
+      ])
+      if (profilesResult.error) throw profilesResult.error
+      if (reactionsResult.error) throw reactionsResult.error
+      if (commentsResult.error) throw commentsResult.error
+      const profileMap = Object.fromEntries((profilesResult.data || []).map(x => [x.id, x]))
+      const reactionRows = reactionsResult.data || []
+      const commentRows = commentsResult.data || []
+      setPosts(rows.map(row => ({
+        ...row,
+        author: profileMap[row.author_id]?.display_name || 'Community member',
+        authorRole: profileMap[row.author_id]?.role || 'member',
+        likes: reactionRows.filter(x => x.post_id === row.id).length,
+        liked: reactionRows.some(x => x.post_id === row.id && x.user_id === user.id),
+        commentCount: commentRows.filter(x => x.post_id === row.id).length
+      })))
+    } catch (e) {
+      setError(e.message || 'Could not load the community feed.')
+    } finally { setLoading(false) }
+  }
+
+  async function loadReports() {
+    if (!['moderator','admin'].includes(profile?.role)) return
+    const result = await supabase.from('community_reports').select('id,target_type,target_id,reason,details,created_at').eq('status','open').order('created_at', { ascending: true }).limit(50)
+    if (result.error) setError(result.error.message)
+    else setReports(result.data || [])
+  }
+
+  useEffect(() => {
+    let active = true
+    async function start() {
+      if (!user?.id) { setLoading(false); return }
+      try {
+        const current = await ensureProfile()
+        if (!active) return
+        setProfile(current)
+      } catch (e) { if (active) { setError(e.message || 'Could not prepare your community profile.'); setLoading(false) } }
+    }
+    start()
+    return () => { active = false }
+  }, [user?.id])
+
+  useEffect(() => { loadFeed() }, [user?.id])
+  useEffect(() => { loadReports() }, [profile?.role])
+
+  async function publishPost(event) {
+    event.preventDefault()
+    if (busy || !profile) return
+    setBusy(true); setError(''); setNotice('')
+    try {
+      const result = await supabase.from('community_posts').insert({ author_id: user.id, title: title.trim(), body: body.trim(), category }).select('id').single()
+      if (result.error) throw result.error
+      setTitle(''); setBody(''); setCategory('Discussion')
+      setNotice('Your post is now published.')
+      await loadFeed()
+    } catch (e) { setError(e.message || 'Could not publish your post.') }
+    finally { setBusy(false) }
+  }
+
+  async function toggleLike(post) {
+    setError('')
+    const result = post.liked
+      ? await supabase.from('community_reactions').delete().eq('post_id', post.id).eq('user_id', user.id)
+      : await supabase.from('community_reactions').insert({ post_id: post.id, user_id: user.id })
+    if (result.error) setError(result.error.message)
+    else await loadFeed()
+  }
+
+  async function loadComments(postId) {
+    const result = await supabase.from('community_comments').select('id,author_id,body,created_at').eq('post_id', postId).order('created_at', { ascending: true }).limit(100)
+    if (result.error) { setError(result.error.message); return }
+    const rows = result.data || []
+    const ids = [...new Set(rows.map(x => x.author_id))]
+    const people = ids.length ? await supabase.from('community_profiles').select('id,display_name,role').in('id', ids) : { data: [], error: null }
+    if (people.error) { setError(people.error.message); return }
+    const names = Object.fromEntries((people.data || []).map(x => [x.id, x.display_name]))
+    setComments(current => ({ ...current, [postId]: rows.map(x => ({ ...x, author: names[x.author_id] || 'Community member' })) }))
+  }
+
+  async function addComment(postId) {
+    const text = (commentDrafts[postId] || '').trim()
+    if (!text) return
+    const result = await supabase.from('community_comments').insert({ post_id: postId, author_id: user.id, body: text })
+    if (result.error) setError(result.error.message)
+    else {
+      setCommentDrafts(current => ({ ...current, [postId]: '' }))
+      await loadComments(postId)
+      await loadFeed()
+    }
+  }
+
+  async function submitReport() {
+    if (!reportTarget) return
+    const result = await supabase.from('community_reports').insert({
+      reporter_id: user.id, target_type: reportTarget.type, target_id: reportTarget.id,
+      reason: reportReason, details: reportDetails.trim()
+    })
+    if (result.error) setError(result.error.code === '23505' ? 'You have already reported this item.' : result.error.message)
+    else { setNotice('Report sent to the moderation queue.'); setReportTarget(null); setReportDetails('') }
+  }
+
+  async function removeContent(type, id) {
+    const result = type === 'post'
+      ? await supabase.from('community_posts').delete().eq('id', id)
+      : await supabase.from('community_comments').delete().eq('id', id)
+    if (result.error) setError(result.error.message)
+    else { setNotice('Content removed.'); await loadFeed(); await loadReports() }
+  }
+
+  async function closeReport(id, status) {
+    const result = await supabase.from('community_reports').update({ status }).eq('id', id)
+    if (result.error) setError(result.error.message)
+    else await loadReports()
+  }
+
+  const moderator = ['moderator','admin'].includes(profile?.role)
+  if (!user?.id) return <section className="panel community-panel"><span className="eyebrow">YUJAY COMMUNITY</span><h2>Community</h2><div className="community-empty">Sign in to join discussions and view member posts.</div></section>
+
+  return <section className="panel community-panel">
+    <div className="community-heading">
+      <div><span className="eyebrow">YUJAY COMMUNITY / MEMBER NETWORK</span><h2>Community</h2><p>Share ideas, learn together and discuss your trading process. No guaranteed-profit claims or requests for account credentials.</p></div>
+      <button className="community-refresh" type="button" onClick={loadFeed} aria-label="Refresh community feed">↻ Refresh</button>
+    </div>
+    <div className="community-toolbar"><span className="community-avatar">{(profile?.display_name || 'T').slice(0,1).toUpperCase()}</span><div><b>{profile?.display_name || 'Your profile'}</b><small>{moderator ? 'Community moderator' : 'Community member'}</small></div><span className="community-member-tag">MEMBER</span></div>
+    <form className="community-compose" onSubmit={publishPost}>
+      <div className="community-compose-top"><b>Start a discussion</b><select value={category} onChange={e => setCategory(e.target.value)} aria-label="Post category"><option>Discussion</option><option>Trade idea</option><option>Learning</option><option>Question</option></select></div>
+      <input value={title} onChange={e => setTitle(e.target.value)} minLength={4} maxLength={120} placeholder="Give your post a clear title" required />
+      <textarea value={body} onChange={e => setBody(e.target.value)} minLength={10} maxLength={5000} rows={4} placeholder="Share your idea, question or learning..." required />
+      <div className="community-compose-bottom"><small>{body.length}/5000 characters · Be respectful and protect private information.</small><button className="primary-button" type="submit" disabled={busy || !profile}>{busy ? 'Publishing…' : 'Publish post'}</button></div>
+    </form>
+    {notice && <p className="community-notice">{notice}</p>}
+    {error && <p className="assistant-error">{error}</p>}
+    {moderator && <div className="community-moderation"><div className="community-section-head"><h3>Moderation queue</h3><span>{reports.length} open reports</span></div>{reports.length ? reports.map(report => <article className="community-report" key={report.id}><div><b>{report.reason}</b><small>{report.target_type} · {new Date(report.created_at).toLocaleString()}</small>{report.details && <p>{report.details}</p>}<code>{report.target_id}</code></div><div className="community-report-actions"><button type="button" onClick={() => removeContent(report.target_type, report.target_id)}>Remove content</button><button type="button" onClick={() => closeReport(report.id,'reviewed')}>Mark reviewed</button><button type="button" onClick={() => closeReport(report.id,'dismissed')}>Dismiss</button></div></article>) : <small>No open reports.</small>}</div>}
+    <div className="community-section-head"><h3>Latest discussions</h3><span>{posts.length} posts</span></div>
+    {loading ? <div className="community-empty">Loading community…</div> : posts.length ? <div className="community-feed">{posts.map(post => <article className="community-post" key={post.id}>
+      <div className="community-post-meta"><span className="community-avatar small">{post.author.slice(0,1).toUpperCase()}</span><div><b>{post.author}</b><small>{new Date(post.created_at).toLocaleString()} · {post.category}</small></div><div className="community-post-menu">{moderator && <button type="button" onClick={() => removeContent('post',post.id)}>Remove</button>}{post.author_id !== user.id && <button type="button" onClick={() => { setReportTarget({type:'post',id:post.id}); setReportReason('Spam or scam') }}>Report</button>}</div></div>
+      <h3>{post.title}</h3><p className="community-post-body">{post.body}</p>
+      <div className="community-post-actions"><button type="button" className={post.liked ? 'is-liked' : ''} onClick={() => toggleLike(post)}>♥ {post.likes} · {post.liked ? 'Liked' : 'Like'}</button><button type="button" onClick={async () => { const next = !openComments[post.id]; setOpenComments(v => ({...v,[post.id]:next})); if (next) await loadComments(post.id) }}>▤ {post.commentCount} · Comments</button></div>
+      {openComments[post.id] && <div className="community-comments">{(comments[post.id] || []).map(comment => <div className="community-comment" key={comment.id}><b>{comment.author}</b><small>{new Date(comment.created_at).toLocaleString()}</small><p>{comment.body}</p>{moderator && <button type="button" onClick={() => removeContent('comment',comment.id)}>Remove</button>}</div>)}<div className="community-comment-compose"><input value={commentDrafts[post.id] || ''} onChange={e => setCommentDrafts(v => ({...v,[post.id]:e.target.value}))} maxLength={2000} placeholder="Write a reply…" /><button type="button" onClick={() => addComment(post.id)}>Reply</button></div></div>}
+    </article>)}</div> : <div className="community-empty">No posts yet. Start the first discussion.</div>}
+    {reportTarget && <div className="community-report-dialog"><div><b>Report {reportTarget.type}</b><button type="button" onClick={() => setReportTarget(null)}>Cancel</button></div><select value={reportReason} onChange={e => setReportReason(e.target.value)}><option>Spam or scam</option><option>Abusive or harassing</option><option>Misleading financial claim</option><option>Impersonation</option><option>Other</option></select><textarea value={reportDetails} onChange={e => setReportDetails(e.target.value)} maxLength={1000} rows={2} placeholder="Additional details (optional)" /><button className="primary-button" type="button" onClick={submitReport}>Send report</button></div>}
+    <div className="community-guidelines"><b>Community guidelines</b><span>No scams, harassment, impersonation, account-selling, guaranteed-return promises, or requests for passwords and one-time codes. Trading ideas are educational, not financial advice.</span></div>
   </section>
 }
 
