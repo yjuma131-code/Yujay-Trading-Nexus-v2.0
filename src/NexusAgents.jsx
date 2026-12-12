@@ -137,7 +137,7 @@ export default function NexusAgents() {
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
         body: JSON.stringify({
           agent: agent.id,
-          symbol: String(config.instrument || '').split('/').join('').toUpperCase(),
+          symbol: (() => { const brokerSymbol = String(config.instrument || '').split('/').join('').toUpperCase(); return brokerSymbol === 'BTCUSDT' ? 'BTCUSD' : brokerSymbol; })(),
           direction,
           entry: Number(setup.entryReference),
           stopLoss: Number(setup.stopLoss),
