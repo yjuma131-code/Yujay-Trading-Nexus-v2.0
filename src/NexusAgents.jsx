@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase.js'
-import { calculateRiskPlan } from './lib/nexusRiskEngine.js'
+import { calculateRiskPlan, NEXUS_DEMO_RISK_POLICY } from './lib/nexusRiskEngine.js'
 import { Activity, ArrowLeft, Bot, ShieldCheck, LockKeyhole, Save, AlertTriangle, TrendingUp, Gauge, CheckCircle2, Link2, RefreshCw, Unplug, Copy, Clock3 } from 'lucide-react'
 
 const AGENTS = [
@@ -10,7 +10,7 @@ const AGENTS = [
 ]
 const INSTRUMENTS = ['XAU/USD','XAG/USD','EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','USD/CHF','NZD/USD','EUR/GBP','EUR/JPY','GBP/JPY','BTC/USDT','ETH/USDT','US30','US500','US100','UK100','GER40']
 const KEY = 'yujay-nexus-agent-config-v2'
-const defaults = Object.fromEntries(AGENTS.map(a => [a.id,{ timeframe:a.timeframe, instrument:a.id==='scalper'?'BTC/USDT':'XAU/USD', balance:'100', riskAmount:'1', stopDistance:'5', valuePerLot:'1', maxTrades:'3', dailyLoss:'3', growthStep:'10', brokerServer:'', accountLogin:'', enabled:false }]))
+const defaults = Object.fromEntries(AGENTS.map(a => [a.id,{ timeframe:a.timeframe, instrument:a.id==='scalper'?'BTC/USDT':'XAU/USD', balance:'100', riskAmount:'0.5', stopDistance:'5', valuePerLot:'1', maxTrades:'1', dailyLoss:'2', growthStep:'10', brokerServer:'', accountLogin:'', enabled:false }]))
 
 function getTradePipResult(trade) {
   const symbol = String(trade.symbol || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -232,7 +232,7 @@ export default function NexusAgents() {
 
   const agent=AGENTS.find(a=>a.id===page)
   const config=agent?configs[agent.id]:null
-  const update=(key,value)=>{setConfigs(old=>({...old,[agent.id]:{...old[agent.id],[key]:value,enabled:false}}));setSaved(false);setConfirmed(old=>({...old,[agent.id]:false}))}
+  const update=(key,value)=>{let next=value;const equity=key==='balance'?Number(value):Number(config.balance);if(key==='riskAmount'&&value!==''&&Number.isFinite(equity))next=String(Math.min(Math.max(0,Number(value)),equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100));if(key==='balance'&&Number.isFinite(equity)&&equity>=0&&Number(config.riskAmount)>equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100)setConfigs(old=>({...old,[agent.id]:{...old[agent.id],riskAmount:String(equity*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100),enabled:false}}));if(key==='dailyLoss'&&value!=='')next=String(Math.min(Number(value),NEXUS_DEMO_RISK_POLICY.maxDailyLossPct));if(key==='maxTrades')next=String(NEXUS_DEMO_RISK_POLICY.maxOpenPositions);setConfigs(old=>({...old,[agent.id]:{...old[agent.id],[key]:next,enabled:false}}));setSaved(false);setConfirmed(old=>({...old,[agent.id]:false}))}
   const calculation=useMemo(()=>{
     if(!config)return null
     const risk=Number(config.riskAmount), balance=Number(config.balance)
@@ -413,15 +413,15 @@ export default function NexusAgents() {
         </div>})()}
       </div>
       <div className="nax-panel"><h3><Gauge size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Account and trade instructions</h3><div className="nax-fields">
-        <label className="nax-field">Account environment<select value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account</option><option value="live">Live account · locked pending validation</option></select></label>
+        <label className="nax-field">Account environment<select value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account</option><option value="live" disabled>Live account · locked pending validation</option></select></label>
         <label className="nax-field">Account balance ({account==='demo'?'demo':'live'} currency units)<input type="number" min="0" step="0.01" value={config.balance} onChange={e=>update('balance',e.target.value)}/><small>Temporary manual value. MT5 will provide the verified balance after connection.</small></label>
         <label className="nax-field">Instrument<select value={config.instrument} onChange={e=>update('instrument',e.target.value)}>{INSTRUMENTS.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label className="nax-field">Amount to risk per trade<input type="number" min="0.01" step="0.01" value={config.riskAmount} onChange={e=>update('riskAmount',e.target.value)}/><small>You choose the cash amount you are willing to risk. The agent must never exceed it.</small></label>
+        <label className="nax-field">Amount to risk per trade<input type="number" min="0" max={Math.max(0,Number(config.balance)*NEXUS_DEMO_RISK_POLICY.riskPerTradePct/100)} step="0.01" value={config.riskAmount} onChange={e=>update('riskAmount',e.target.value)}/><small>Hard cap: {NEXUS_DEMO_RISK_POLICY.riskPerTradePct}% of verified demo equity per trade.</small></label>
         <label className="nax-field">Stop-loss distance (price units / points)<input type="number" min="0.00001" step="any" value={config.stopDistance} onChange={e=>update('stopDistance',e.target.value)}/><small>Position sizing needs the planned stop distance.</small></label>
         <label className="nax-field">Value per 1.00 lot for this stop distance<input type="number" min="0.00001" step="any" value={config.valuePerLot} onChange={e=>update('valuePerLot',e.target.value)}/><small>Temporary contract-value input. The MT5 bridge must fetch broker-specific tick/contract values before a real calculation.</small></label>
         <label className="nax-field">Analysis timeframe<select value={config.timeframe} onChange={e=>update('timeframe',e.target.value)}>{agent.options.map(x=><option key={x}>{x}</option>)}</select></label>
-        <label className="nax-field">Maximum simultaneous positions<input type="number" min="1" max="10" step="1" value={config.maxTrades} onChange={e=>update('maxTrades',e.target.value)}/></label>
-        <label className="nax-field">Daily loss stop (% of starting daily equity)<input type="number" min="0.1" max="5" step="0.1" value={config.dailyLoss} onChange={e=>update('dailyLoss',e.target.value)}/></label>
+        <label className="nax-field">Maximum simultaneous positions<input type="number" min="1" max={NEXUS_DEMO_RISK_POLICY.maxOpenPositions} step="1" value={config.maxTrades} onChange={e=>update('maxTrades',e.target.value)}/><small>Hard cap: one open position across this connected demo account.</small></label>
+        <label className="nax-field">Daily loss stop (% of starting daily equity)<input type="number" min="0.1" max={NEXUS_DEMO_RISK_POLICY.maxDailyLossPct} step="0.1" value={config.dailyLoss} onChange={e=>update('dailyLoss',e.target.value)}/><small>Hard cap: {NEXUS_DEMO_RISK_POLICY.maxDailyLossPct}% daily loss.</small></label>
         <label className="nax-field">Balance growth step for gradual sizing (%)<input type="number" min="1" max="50" step="1" value={config.growthStep} onChange={e=>update('growthStep',e.target.value)}/><small>Lot sizing will recalculate from the risk amount and current equity; increases must be gradual and capped by risk limits.</small></label>
       </div>
       <div className="nax-result"><div className="nax-metric"><small>Estimated position size</small><strong>{calculation?.lot?calculation.lot.toFixed(3)+' lots':'—'}</strong></div><div className="nax-metric"><small>Risk as % of balance</small><strong>{calculation?.riskPct!=null&&Number.isFinite(calculation.riskPct)?calculation.riskPct.toFixed(2)+'%':'—'}</strong></div><div className="nax-metric"><small>Chosen instrument</small><strong>{config.instrument}</strong></div></div>
