@@ -347,22 +347,38 @@ export default function NexusAgents() {
             <p className="nax-muted">Automatic paper trades from strong BUY/SELL signals (4/5 or higher). Outcomes are checked against completed BiQuote candles, not Exness fills. If one candle touches both SL and TP, it is conservatively counted as a stop loss.</p>
             {learningLoading&&!learning?<p className="nax-muted">Loading simulated trade history…</p>:(()=>{
               const trades=(learning?.paperTradeHistory?.records||learning?.recentRecords||[]).filter(record=>record.agent===agent.id && record.market_context?.paperTrade===true);
-              return trades.length===0?<p className="nax-muted">No simulated trades recorded yet. Keep automatic monitoring active; the next qualifying setup will be tracked.</p>:
-                <div style={{display:'grid',gap:9}}>
-                  {trades.map(trade=>{
-                    const status=trade.status==='win'?'TAKE PROFIT':trade.status==='loss'?'STOP LOSS':'OPEN';
-                    const tone=trade.status==='win'?'#55d6a2':trade.status==='loss'?'#ff8585':'#f0c674';
-                    return <div className="nax-metric" key={trade.id}>
-                      <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
-                        <strong>{trade.direction} · {trade.symbol}</strong>
-                        <strong style={{color:tone}}>{status}</strong>
-                      </div>
-                      <p className="nax-muted">Entry {trade.entry_price??trade.signal_price??'—'} · SL {trade.stop_loss??'—'} · TP {trade.take_profit??'—'}</p>
-                      <p className="nax-muted">Opened {trade.created_at?new Date(trade.created_at).toLocaleString():'—'}{trade.closed_at?' · Closed '+new Date(trade.closed_at).toLocaleString():''}{trade.outcome_r!=null?' · Result '+trade.outcome_r+'R':''}</p>
-                      {trade.outcome_notes&&<p className="nax-muted">{trade.outcome_notes}</p>}
-                    </div>
-                  })}
+              const wins=trades.filter(trade=>trade.status==='win').length;
+              const losses=trades.filter(trade=>trade.status==='loss').length;
+              const open=trades.filter(trade=>trade.status==='pending').length;
+              const closed=wins+losses;
+              const winRate=closed?((wins/closed)*100).toFixed(1)+'%':'—';
+              const netR=trades.reduce((sum,trade)=>sum+(trade.outcome_r==null?0:Number(trade.outcome_r)||0),0);
+              return <div style={{display:'grid',gap:10}}>
+                <div className="nax-result">
+                  <div className="nax-metric"><small>Total simulated</small><strong>{trades.length}</strong></div>
+                  <div className="nax-metric"><small>Wins</small><strong>{wins}</strong></div>
+                  <div className="nax-metric"><small>Losses</small><strong>{losses}</strong></div>
+                  <div className="nax-metric"><small>Open</small><strong>{open}</strong></div>
+                  <div className="nax-metric"><small>Win rate</small><strong>{winRate}</strong></div>
+                  <div className="nax-metric"><small>Net result</small><strong>{netR.toFixed(2)}R</strong></div>
                 </div>
+                {trades.length===0?<p className="nax-muted">No simulated trades recorded yet. Keep automatic monitoring active; the next qualifying setup will be tracked.</p>:
+                  <div style={{display:'grid',gap:9}}>
+                    {trades.map(trade=>{
+                      const status=trade.status==='win'?'TAKE PROFIT':trade.status==='loss'?'STOP LOSS':'OPEN';
+                      const tone=trade.status==='win'?'#55d6a2':trade.status==='loss'?'#ff8585':'#f0c674';
+                      return <div className="nax-metric" key={trade.id}>
+                        <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+                          <strong>{trade.direction} · {trade.symbol}</strong>
+                          <strong style={{color:tone}}>{status}</strong>
+                        </div>
+                        <p className="nax-muted">Entry {trade.entry_price??trade.signal_price??'—'} · SL {trade.stop_loss??'—'} · TP {trade.take_profit??'—'}</p>
+                        <p className="nax-muted">Opened {trade.created_at?new Date(trade.created_at).toLocaleString():'—'}{trade.closed_at?' · Closed '+new Date(trade.closed_at).toLocaleString():''}{trade.outcome_r!=null?' · Result '+trade.outcome_r+'R':''}</p>
+                        {trade.outcome_notes&&<p className="nax-muted">{trade.outcome_notes}</p>}
+                      </div>
+                    })}
+                  </div>}
+              </div>;
             })()}
             <div className="nax-actions"><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh outcomes'}</button></div>
           </div>
