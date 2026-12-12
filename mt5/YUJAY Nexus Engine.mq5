@@ -170,6 +170,212 @@ string BuildAccountPayload()
    return "{\"account\":" + account + "}";
 }
 
+// -------------------------------------------------------------------
+// Independent terminal-side demo risk gate.
+// These checks are intentionally not connected to order submission yet.
+// Any future execution path must call this immediately before OrderSend.
+// -------------------------------------------------------------------
+#define NEXUS_MAX_RISK_PER_TRADE_PCT 0.5
+#define NEXUS_MAX_DAILY_LOSS_PCT     2.0
+#define NEXUS_MAX_OPEN_POSITIONS     1
+
+int VolumePrecision(const double step)
+{
+   for(int digits = 0; digits <= 8; digits++)
+      if(MathAbs(step - NormalizeDouble(step, digits)) < 0.000000001)
+         return digits;
+   return 8;
+}
+
+bool IsDemoTradingAccount(string &reason)
+{
+   ENUM_ACCOUNT_TRADE_MODE mode =
+      (ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE);
+   if(mode != ACCOUNT_TRADE_MODE_DEMO)
+   {
+      reason = "Safety lock: only a DEMO account is permitted.";
+      return false;
+   }
+   return true;
+}
+
+bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason)
+{
+   startingBalance = 0.0;
+   lossPct = 0.0;
+
+   MqlDateTime today;
+   TimeToStruct(TimeCurrent(), today);
+   today.hour = 0;
+   today.min = 0;
+   today.sec = 0;
+   datetime dayStart = StructToTime(today);
+
+   if(!HistorySelect(dayStart, TimeCurrent()))
+   {
+      reason = "Could not verify today's account history; trading blocked.";
+      return false;
+   }
+
+   double realisedToday = 0.0;
+   const int totalDeals = HistoryDealsTotal();
+   for(int i = 0; i < totalDeals; i++)
+   {
+      const ulong ticket = HistoryDealGetTicket(i);
+      if(ticket == 0) continue;
+      realisedToday += HistoryDealGetDouble(ticket, DEAL_PROFIT);
+      realisedToday += HistoryDealGetDouble(ticket, DEAL_COMMISSION);
+      realisedToday += HistoryDealGetDouble(ticket, DEAL_SWAP);
+      realisedToday += HistoryDealGetDouble(ticket, DEAL_FEE);
+   }
+
+   const double balance = AccountInfoDouble(ACCOUNT_BALANCE);
+   const double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+   startingBalance = balance - realisedToday;
+   if(startingBalance <= 0.0 || equity <= 0.0)
+   {
+      reason = "Daily starting balance or current equity is invalid; trading blocked.";
+      return false;
+   }
+
+   const double lossMoney = MathMax(0.0, startingBalance - equity);
+   lossPct = lossMoney / startingBalance * 100.0;
+   if(lossPct >= NEXUS_MAX_DAILY_LOSS_PCT)
+   {
+      reason = StringFormat("Daily loss stop reached (%.2f%% / %.2f%%).",
+                            lossPct, NEXUS_MAX_DAILY_LOSS_PCT);
+      return false;
+   }
+   return true;
+}
+
+bool CountAccountPositions(int &positionCount)
+{
+   positionCount = 0;
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+   {
+      const ulong ticket = PositionGetTicket(i);
+      if(ticket != 0) positionCount++;
+   }
+   return true;
+}
+
+// Calculates a broker-valid lot size using OrderCalcProfit in account currency.
+// No fixed pip-value assumptions are used. This function never sends an order.
+bool CalculateSafeDemoVolume(const string symbol,
+                             const bool isBuy,
+                             const double entryPrice,
+                             const double stopLoss,
+                             const double takeProfit,
+                             double &safeLots,
+                             string &reason)
+{
+   safeLots = 0.0;
+   reason = "";
+
+   if(!IsDemoTradingAccount(reason)) return false;
+   if(symbol == "" || entryPrice <= 0.0 || stopLoss <= 0.0 || takeProfit <= 0.0)
+   {
+      reason = "Symbol, entry, stop loss and take profit must be valid.";
+      return false;
+   }
+   if(isBuy ? !(stopLoss < entryPrice && takeProfit > entryPrice)
+            : !(stopLoss > entryPrice && takeProfit < entryPrice))
+   {
+      reason = "Stop loss and take profit are on the wrong side of the entry.";
+      return false;
+   }
+   if(!SymbolSelect(symbol, true))
+   {
+      reason = "Broker symbol is unavailable in Market Watch.";
+      return false;
+   }
+
+   const long tradeMode = SymbolInfoInteger(symbol, SYMBOL_TRADE_MODE);
+   if(tradeMode == SYMBOL_TRADE_MODE_DISABLED ||
+      tradeMode == SYMBOL_TRADE_MODE_CLOSEONLY ||
+      (isBuy && tradeMode == SYMBOL_TRADE_MODE_SHORTONLY) ||
+      (!isBuy && tradeMode == SYMBOL_TRADE_MODE_LONGONLY))
+   {
+      reason = "Broker does not currently permit this trade direction.";
+      return false;
+   }
+
+   int openPositions = 0;
+   CountAccountPositions(openPositions);
+   if(openPositions >= NEXUS_MAX_OPEN_POSITIONS)
+   {
+      reason = "Account-wide maximum of one open position has been reached.";
+      return false;
+   }
+
+   double dayStartBalance = 0.0;
+   double dailyLossPct = 0.0;
+   if(!GetDailyDrawdown(dayStartBalance, dailyLossPct, reason)) return false;
+
+   const double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+   const double maxRiskMoney = equity * NEXUS_MAX_RISK_PER_TRADE_PCT / 100.0;
+   if(maxRiskMoney <= 0.0)
+   {
+      reason = "Available equity is too low for risk calculation.";
+      return false;
+   }
+
+   const ENUM_ORDER_TYPE orderType = isBuy ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
+   double lossForOneLot = 0.0;
+   if(!OrderCalcProfit(orderType, symbol, 1.0, entryPrice, stopLoss, lossForOneLot) ||
+      !MathIsValidNumber(lossForOneLot) || MathAbs(lossForOneLot) <= 0.0)
+   {
+      reason = "Broker profit calculator could not calculate stop-loss risk.";
+      return false;
+   }
+
+   const double volumeMin = SymbolInfoDouble(symbol, SYMBOL_VOLUME_MIN);
+   const double volumeMax = SymbolInfoDouble(symbol, SYMBOL_VOLUME_MAX);
+   const double volumeStep = SymbolInfoDouble(symbol, SYMBOL_VOLUME_STEP);
+   if(volumeMin <= 0.0 || volumeMax < volumeMin || volumeStep <= 0.0)
+   {
+      reason = "Broker volume limits are invalid.";
+      return false;
+   }
+
+   const double rawLots = maxRiskMoney / MathAbs(lossForOneLot);
+   double lots = MathFloor((rawLots + 0.0000000001) / volumeStep) * volumeStep;
+   lots = NormalizeDouble(MathMin(lots, volumeMax), VolumePrecision(volumeStep));
+   if(lots < volumeMin)
+   {
+      reason = "Minimum broker lot would exceed the 0.5% risk ceiling.";
+      return false;
+   }
+
+   double actualStopLossPnl = 0.0;
+   if(!OrderCalcProfit(orderType, symbol, lots, entryPrice, stopLoss, actualStopLossPnl))
+   {
+      reason = "Could not verify final lot-size risk with broker calculation.";
+      return false;
+   }
+   const double actualRisk = MathAbs(actualStopLossPnl);
+   if(actualRisk > maxRiskMoney + 0.01)
+   {
+      reason = "Calculated volume exceeds the 0.5% maximum risk.";
+      return false;
+   }
+
+   double requiredMargin = 0.0;
+   if(!OrderCalcMargin(orderType, symbol, lots, entryPrice, requiredMargin) ||
+      requiredMargin <= 0.0 ||
+      requiredMargin > AccountInfoDouble(ACCOUNT_MARGIN_FREE))
+   {
+      reason = "Insufficient free margin or broker margin calculation failed.";
+      return false;
+   }
+
+   safeLots = lots;
+   reason = StringFormat("PASS: %.2f lots; estimated stop risk %.2f (%.2f%% equity); daily drawdown %.2f%%.",
+                         safeLots, actualRisk, actualRisk / equity * 100.0, dailyLossPct);
+   return true;
+}
+
 // Re-sends the latest 30 days of closed exit deals. The server deduplicates by
 // account + deal ticket, so repeating this window is safe after reconnects.
 bool SendClosedDeals()
