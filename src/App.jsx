@@ -5,7 +5,7 @@ import Academy from './Academy.jsx'
 import Auth from './Auth.jsx'
 import NexusAgents from './NexusAgents.jsx'
 import { PerformanceCentre, EconomicCalendar, BrokerDirectory, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
-import CommunityHub from './CommunityFeed.jsx'
+import CommunityHub from './CommunityFeed.jsx'\nimport CommunityGroups from './CommunityGroups.jsx'
 import { supabase } from './lib/supabase.js'
 import * as signalR from '@microsoft/signalr'
 import {
@@ -762,7 +762,7 @@ function App() {
         {active === 'performance' && <PerformanceCentre trades={trades} />}
         {active === 'calendar' && <EconomicCalendar />}
         {active === 'brokers' && <BrokerDirectory />}
-        {active === 'community' && <CommunityHub user={user} />}
+        {active === 'community' && <><CommunityHub user={user} /><CommunityGroups user={user} /></>}
         {active === 'security' && <SecurityCentre user={user} />}
         {active === 'settings' && <SettingsCentre user={user} />}
         {active === 'help' && <HelpLegal />}
