@@ -3,8 +3,8 @@
 //| Telemetry only: this EA does NOT place, modify, or close orders.   |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "1.11"
-#property description "Pairs an MT5 terminal with YUJAY Nexus, reports account metrics and provides a demo-only risk gate. No trade execution."
+#property version   "1.12"
+#property description "Pairs an MT5 terminal with YUJAY Nexus, reports account metrics and provides demo-only risk checks and preflight command polling. No trade execution."
 
 input string InpApiBaseUrl       = "https://yujay-trading-nexus.onrender.com";
 input string InpPairingCode      = "";       // One-time code from the YUJAY website
