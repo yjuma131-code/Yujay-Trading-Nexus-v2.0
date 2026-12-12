@@ -97,3 +97,23 @@
 .nc-report{display:grid;gap:9px}.nc-report>div{display:flex;justify-content:space-between;align-items:center}.nc-report>div button{border:0;background:transparent}
 @media(max-width:1050px){.nc-layout{grid-template-columns:160px minmax(0,1fr);padding:15px}.nc-right{grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr))}.nc-market-card,.nc-guideline-card{display:none}.nc-brand-mini{min-width:145px}}
 @media(max-width:680px){.nexus-community{margin:-9px;border-radius:12px}.nc-topbar{height:auto;min-height:58px;flex-wrap:wrap;gap:9px;padding:10px 12px}.nc-brand-mini{min-width:0;font-size:11px}.nc-search{order:3;flex-basis:100%;max-width:none}.nc-top-actions{gap:8px}.nc-live{font-size:9px}.nc-layout{display:flex;flex-direction:column;gap:13px;padding:11px}.nc-left{display:none}.nc-right{grid-column:auto;display:grid;grid-template-columns:1fr 1fr;gap:9px}.nc-side-card{padding:11px}.nc-market-card,.nc-guideline-card{display:none}.nc-welcome{padding:14px}.nc-welcome-art{font-size:32px}.nc-welcome p{max-width:270px;line-height:1.5}.nc-composer,.nc-post{padding:12px}.nc-compose-footer{align-items:flex-start;flex-direction:column}.nc-post-stats{gap:9px;font-size:9px}.nc-post-actions button{font-size:9px}.nc-feed-heading h2{font-size:17px}.nc-contributor b{font-size:8px}}
+
+
+/* Super-admin community controls */
+.nc-admin-panel{margin:14px 0 18px;padding:16px;border:1px solid #7457c8;border-radius:14px;background:linear-gradient(145deg,#201b43,#121a31);box-shadow:0 10px 28px #0003}
+.nc-admin-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.nc-admin-heading>div{display:grid;gap:5px}
+.nc-admin-heading h2{display:flex;align-items:center;gap:8px;margin:0;font-size:17px;color:#f0eaff}
+.nc-admin-heading p{margin:0;color:#b7b1d4;font-size:10px;line-height:1.5}
+.nc-admin-badge{padding:6px 9px;border:1px solid #8c70e8;border-radius:20px;background:#38286f;color:#e4d9ff;font-size:9px;font-weight:900;letter-spacing:.1em;white-space:nowrap}
+.nc-admin-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.nc-admin-stats>div{display:grid;gap:4px;padding:10px;border:1px solid #3d3764;border-radius:9px;background:#171b36}
+.nc-admin-stats b{font-size:19px;color:#fff}.nc-admin-stats small{font-size:9px;color:#b4b2d1}
+.nc-admin-list-head{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-top:1px solid #49416c;color:#e9e3ff;font-size:11px}
+.nc-admin-list-head span{font-size:9px;color:#aaa3ca}
+.nc-admin-post{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid #3b345b}
+.nc-admin-post>div{min-width:0;display:grid;gap:4px}
+.nc-admin-post b{font-size:11px;color:#f1edff;overflow-wrap:anywhere}
+.nc-admin-post small,.nc-admin-post p{margin:0;color:#aaa8c6;font-size:9px;line-height:1.5}
+.nc-admin-post button{flex:none;padding:7px 9px;border:1px solid #a64d70;border-radius:8px;background:#4a2037;color:#ffdce8;font-size:9px;font-weight:800}
+@media(max-width:560px){.nc-admin-panel{padding:12px}.nc-admin-post{align-items:flex-start}.nc-admin-post button{padding:7px 6px}.nc-admin-stats small{font-size:8px}}
