@@ -56,7 +56,6 @@ export function calculateRiskPlan({
 
 export function evaluateRiskGuards({
   enabled = false,
-  demoOnly = true,
   accountEnvironment = 'demo',
   equity,
   dailyStartingEquity,
@@ -66,16 +65,19 @@ export function evaluateRiskGuards({
   proposedRiskAmount,
   maxRiskPct = NEXUS_DEMO_RISK_POLICY.riskPerTradePct
 }) {
+  const hardDailyLossLimitPct = Math.min(Number(dailyLossLimitPct), NEXUS_DEMO_RISK_POLICY.maxDailyLossPct);
+  const hardMaxOpenPositions = Math.min(Number(maxOpenPositions), NEXUS_DEMO_RISK_POLICY.maxOpenPositions);
+  const hardMaxRiskPct = Math.min(Number(maxRiskPct), NEXUS_DEMO_RISK_POLICY.riskPerTradePct);
   const checks = [];
   const add = (name, passed, detail) => checks.push({ name, passed: Boolean(passed), detail });
 
   add('Agent enabled', enabled, enabled ? 'Agent is enabled for review.' : 'Agent is stopped.');
-  add('Demo environment', !demoOnly || accountEnvironment === 'demo',
-    !demoOnly || accountEnvironment === 'demo' ? 'Demo environment confirmed.' : 'Live account blocked while demo-only mode is active.');
+  add('Demo environment', accountEnvironment === 'demo',
+    accountEnvironment === 'demo' ? 'Demo environment confirmed.' : 'Live account blocked. YUJAY execution is demo-only.');
   add('Valid equity', finitePositive(equity), finitePositive(equity) ? 'Equity is available.' : 'Verified positive account equity is required.');
   add('Daily starting equity', finitePositive(dailyStartingEquity), finitePositive(dailyStartingEquity) ? 'Daily baseline is available.' : 'Daily starting equity is required.');
-  add('Position limit', Number(openPositions) < Number(maxOpenPositions),
-    Number(openPositions) < Number(maxOpenPositions) ? 'Position limit not reached.' : 'Maximum simultaneous positions reached.');
+  add('Position limit', Number.isFinite(hardMaxOpenPositions) && Number(openPositions) < hardMaxOpenPositions,
+    Number.isFinite(hardMaxOpenPositions) && Number(openPositions) < hardMaxOpenPositions ? 'Position limit not reached.' : 'Maximum simultaneous positions reached or configured limit invalid.');
 
   const baseline = Number(dailyStartingEquity);
   // Equity already reflects realized P/L, so adding dailyRealizedPnl here would double-count it.
@@ -83,11 +85,11 @@ export function evaluateRiskGuards({
   const dailyLossPct = finitePositive(dailyStartingEquity) && Number.isFinite(currentEquity)
     ? Math.max(0, baseline - currentEquity) / baseline * 100
     : Infinity;
-  add('Daily loss limit', dailyLossPct < Number(dailyLossLimitPct),
+  add('Daily loss limit', Number.isFinite(hardDailyLossLimitPct) && hardDailyLossLimitPct > 0 && dailyLossPct < hardDailyLossLimitPct,
     Number.isFinite(dailyLossPct) ? 'Current daily drawdown: ' + dailyLossPct.toFixed(2) + '%.' : 'Daily drawdown cannot be calculated.');
 
   const riskPct = Number(equity) > 0 ? Number(proposedRiskAmount) / Number(equity) * 100 : Infinity;
-  add('Per-trade risk limit', finitePositive(proposedRiskAmount) && riskPct <= Number(maxRiskPct),
+  add('Per-trade risk limit', finitePositive(proposedRiskAmount) && riskPct <= hardMaxRiskPct,
     Number.isFinite(riskPct) ? 'Proposed risk: ' + riskPct.toFixed(2) + '% of equity.' : 'Valid proposed risk and equity are required.');
 
   return {
