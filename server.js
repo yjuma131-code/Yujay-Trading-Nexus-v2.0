@@ -690,6 +690,10 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
       recentDeals: actualDeals.slice(0, 25)
     },
     recentRecords: (data || []).slice(0, 25),
+    paperTradeHistory: {
+      total: (data || []).filter(record => record.market_context?.paperTrade === true).length,
+      records: (data || []).filter(record => record.market_context?.paperTrade === true).slice(0, 1000)
+    },
     sampleLimit: 1000,
     note: 'Performance statistics describe recorded outcomes only. They are not proof of future performance and do not change trading rules automatically.',
     executionEnabled: false
