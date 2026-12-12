@@ -405,10 +405,10 @@ export default function NexusAgents() {
           <p className="nax-warning"><LockKeyhole size={15}/><span>This is a research signal only. Verify it against your broker's MT5 prices. Spread, slippage, commission, news, contract specifications and margin are not yet validated. No order has been sent.</span></p>
           {['BUY','SELL'].includes(String(result.decision||'').toUpperCase()) && Number(result.confluenceScore)>=4 && result.setup && <div className="nax-panel" style={{marginTop:12}}>
             <h3><ShieldCheck size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Demo command pipeline test</h3>
-            <p className="nax-muted">This stores the signal in the demo command queue for integration testing only. The MT5 delivery endpoint is still locked, so the terminal will not receive it and no broker order can be placed. The command expires after five minutes.</p>
+            <p className="nax-muted">This stores the signal in the demo command queue for integration testing only. The terminal may receive this command only for preflight checks. Order execution is disabled, so no broker order can be placed. The command expires after five minutes.</p>
             <button type="button" className="nax-secondary" onClick={queueDemoPreflight} disabled={queueingCommand}><LockKeyhole size={14}/>{queueingCommand?'Queueing test command…':'Queue demo preflight (no order)'}</button>
             {commandQueueError&&<p className="nax-warning" role="alert">{commandQueueError}</p>}
-            {commandQueueResult&&<p className="nax-muted" role="status">Command {commandQueueResult.command?.status||'stored'} · {commandQueueResult.duplicate?'Existing command reused.':'New command created.'} · MT5 delivery disabled · No order sent.</p>}
+            {commandQueueResult&&<p className="nax-muted" role="status">Command {commandQueueResult.command?.status||'stored'} · {commandQueueResult.duplicate?'Existing command reused.':'New command created.'} · Preflight-only delivery · Execution disabled · No order sent.</p>}
           </div>}
           <div className="nax-panel" style={{marginTop:14}}>
             <h3><Activity size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Simulated trade outcomes</h3>
