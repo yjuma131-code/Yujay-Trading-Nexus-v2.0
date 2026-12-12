@@ -12,6 +12,22 @@ const INSTRUMENTS = ['XAU/USD','XAG/USD','EUR/USD','GBP/USD','USD/JPY','AUD/USD'
 const KEY = 'yujay-nexus-agent-config-v2'
 const defaults = Object.fromEntries(AGENTS.map(a => [a.id,{ timeframe:a.timeframe, instrument:a.id==='scalper'?'BTC/USDT':'XAU/USD', balance:'100', riskAmount:'1', stopDistance:'5', valuePerLot:'1', maxTrades:'3', dailyLoss:'3', growthStep:'10', brokerServer:'', accountLogin:'', enabled:false }]))
 
+function getTradePipResult(trade) {
+  const symbol = String(trade.symbol || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const fallback = symbol.endsWith('JPY') ? 0.01 :
+    ['EURUSD','GBPUSD','AUDUSD','NZDUSD','USDCAD','USDCHF','EURGBP','EURAUD','GBPAUD','USDSGD'].includes(symbol) ? 0.0001 :
+    symbol === 'XAUUSD' ? 0.01 : symbol === 'XAGUSD' ? 0.001 :
+    ['BTCUSD','BTCUSDT'].includes(symbol) ? 1 :
+    ['ETHUSD','ETHUSDT'].includes(symbol) ? 0.1 :
+    ['SOLUSD','SOLUSDT'].includes(symbol) ? 0.01 : 1;
+  const entry = Number(trade.entry_price ?? trade.signal_price);
+  const exit = Number(trade.exit_price);
+  const size = Number(trade.market_context?.pipSize) || fallback;
+  if (!Number.isFinite(entry) || !Number.isFinite(exit) || size <= 0) return null;
+  const move = trade.direction === 'SELL' ? entry - exit : exit - entry;
+  return { value: Number((move / size).toFixed(1)), unit: trade.market_context?.pipUnit || (['BTCUSD','BTCUSDT','ETHUSD','ETHUSDT','SOLUSD','SOLUSDT'].includes(symbol) ? 'price points' : ['US30','US500','US100','UK100','GER40'].includes(symbol) ? 'points' : 'pips') };
+}
+
 export default function NexusAgents() {
   const [page,setPage] = useState('home')
   const [account,setAccount] = useState('demo')
@@ -367,12 +383,16 @@ export default function NexusAgents() {
                     {trades.map(trade=>{
                       const status=trade.status==='win'?'TAKE PROFIT':trade.status==='loss'?'STOP LOSS':'OPEN';
                       const tone=trade.status==='win'?'#55d6a2':trade.status==='loss'?'#ff8585':'#f0c674';
+                      const pipResult=trade.market_context?.outcomePips!=null
+                        ? { value:Number(trade.market_context.outcomePips), unit:trade.market_context?.pipUnit||'pips' }
+                        : getTradePipResult(trade);
                       return <div className="nax-metric" key={trade.id}>
                         <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
                           <strong>{trade.direction} · {trade.symbol}</strong>
                           <strong style={{color:tone}}>{status}</strong>
                         </div>
-                        <p className="nax-muted">Entry {trade.entry_price??trade.signal_price??'—'} · SL {trade.stop_loss??'—'} · TP {trade.take_profit??'—'}</p>
+                        <p className="nax-muted">Entry {trade.entry_price??trade.signal_price??'—'} · SL {trade.stop_loss??'—'} · TP {trade.take_profit??'—'}{trade.exit_price!=null?' · Exit '+trade.exit_price:''}</p>
+                        {pipResult&&<p className="nax-muted"><b>Movement: <span style={{color:pipResult.value>=0?'#55d6a2':'#ff8585'}}>{pipResult.value>0?'+':''}{pipResult.value.toFixed(1)} {pipResult.unit}</span></b></p>}
                         <p className="nax-muted">Opened {trade.created_at?new Date(trade.created_at).toLocaleString():'—'}{trade.closed_at?' · Closed '+new Date(trade.closed_at).toLocaleString():''}{trade.outcome_r!=null?' · Result '+trade.outcome_r+'R':''}</p>
                         {trade.outcome_notes&&<p className="nax-muted">{trade.outcome_notes}</p>}
                       </div>
