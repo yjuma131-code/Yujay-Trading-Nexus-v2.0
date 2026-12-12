@@ -8,7 +8,11 @@ const executableSource = ea
   .replace(/^\s*\/\/.*$/gm, '');
 
 test('MT5 EA remains demo-only with the agreed hard risk ceilings', () => {
-  assert.match(ea, /#property version\s+"1\.13"/);
+  assert.match(ea, /#property version\s+"1\.14"/);
+  assert.match(ea, /"dailyRiskVerified"/);
+  assert.match(ea, /"dailyDrawdownPct"/);
+  assert.match(ea, /"openPositions"/);
+  assert.match(ea, /"pendingOrders"/);
   assert.match(ea, /NEXUS_MAX_RISK_PER_TRADE_PCT\s+0\.5/);
   assert.match(ea, /NEXUS_MAX_DAILY_LOSS_PCT\s+2\.0/);
   assert.match(ea, /NEXUS_MAX_OPEN_POSITIONS\s+1/);
