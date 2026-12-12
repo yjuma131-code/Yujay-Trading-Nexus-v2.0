@@ -387,7 +387,9 @@ app.post('/api/mt5/commands/queue', requireYujayUser, async (req, res) => {
   if (!session) return res.status(409).json({ error: 'A recently connected demo MT5 account is required. Live accounts are not eligible.' });
 
   const agent = typeof req.body?.agent === 'string' ? req.body.agent : '';
-  const symbol = typeof req.body?.symbol === 'string' ? req.body.symbol.trim().toUpperCase() : '';
+  const requestedSymbol = typeof req.body?.symbol === 'string' ? req.body.symbol.trim().toUpperCase() : '';
+  // Normalize the public BTC/USDT analysis feed to the confirmed Exness BTCUSD Market Watch symbol.
+  const symbol = requestedSymbol === 'BTCUSDT' && /^EXNESS-/i.test(session.broker_server) ? 'BTCUSD' : requestedSymbol;
   const direction = typeof req.body?.direction === 'string' ? req.body.direction.toUpperCase() : '';
   const entry = Number(req.body?.entry);
   const stopLoss = Number(req.body?.stopLoss);
