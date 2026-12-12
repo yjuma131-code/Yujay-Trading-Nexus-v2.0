@@ -522,7 +522,7 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
           const signalBarTime = signalBar?.time || Math.floor(Date.now() / 1000);
           const { data: duplicateRows, error: duplicateError } = await mt5Admin.from('nexus_learning_records')
             .select('id,market_context').eq('user_id', req.authUser.id).eq('agent', agent)
-            .eq('symbol', market.symbol).eq('status', 'pending')
+            .eq('symbol', market.symbol)
             .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).limit(100);
           if (duplicateError) throw new Error('Paper-trade duplicate check failed.');
           const duplicate = (duplicateRows || []).some(row =>
