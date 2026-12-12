@@ -172,8 +172,7 @@ string BuildAccountPayload()
 
 // -------------------------------------------------------------------
 // Independent terminal-side demo risk gate.
-// These checks are intentionally not connected to order submission yet.
-// Any future execution path must call this immediately before OrderSend.
+// These checks feed the command preflight handler below. The handler is deliberately non-executing.
 // -------------------------------------------------------------------
 #define NEXUS_MAX_RISK_PER_TRADE_PCT 0.5
 #define NEXUS_MAX_DAILY_LOSS_PCT     2.0
@@ -374,6 +373,104 @@ bool CalculateSafeDemoVolume(const string symbol,
    reason = StringFormat("PASS: %.2f lots; estimated stop risk %.2f (%.2f%% equity); daily drawdown %.2f%%.",
                          safeLots, actualRisk, actualRisk / equity * 100.0, dailyLossPct);
    return true;
+}
+
+// Converts a price to the broker's tradable tick grid.
+double AlignPriceToTick(const string symbol, const double price)
+{
+   const double tickSize = SymbolInfoDouble(symbol, SYMBOL_TRADE_TICK_SIZE);
+   const int digits = (int)SymbolInfoInteger(symbol, SYMBOL_DIGITS);
+   if(tickSize <= 0.0) return NormalizeDouble(price, digits);
+   return NormalizeDouble(MathRound(price / tickSize) * tickSize, digits);
+}
+
+// Command preflight uses the CURRENT executable quote, not the signal's old
+// reference price. This is the single terminal-side gate future command
+// delivery must call immediately before any attempted order placement.
+bool ValidateOpenCommand(const string symbol,
+                         const bool isBuy,
+                         const double requestedStopLoss,
+                         const double requestedTakeProfit,
+                         double &safeLots,
+                         double &currentEntry,
+                         double &validatedStopLoss,
+                         double &validatedTakeProfit,
+                         string &reason)
+{
+   safeLots = 0.0;
+   currentEntry = 0.0;
+   validatedStopLoss = 0.0;
+   validatedTakeProfit = 0.0;
+   reason = "";
+
+   if(!IsDemoTradingAccount(reason)) return false;
+   if(!SymbolSelect(symbol, true))
+   {
+      reason = "Broker symbol is not available in Market Watch.";
+      return false;
+   }
+
+   MqlTick tick;
+   if(!SymbolInfoTick(symbol, tick) || tick.ask <= 0.0 || tick.bid <= 0.0)
+   {
+      reason = "A current broker bid/ask quote is unavailable.";
+      return false;
+   }
+
+   currentEntry = isBuy ? tick.ask : tick.bid;
+   validatedStopLoss = AlignPriceToTick(symbol, requestedStopLoss);
+   validatedTakeProfit = AlignPriceToTick(symbol, requestedTakeProfit);
+
+   if(isBuy ? !(validatedStopLoss < currentEntry && validatedTakeProfit > currentEntry)
+            : !(validatedStopLoss > currentEntry && validatedTakeProfit < currentEntry))
+   {
+      reason = "Signal is stale: stop loss or take profit is no longer valid at the current market price.";
+      return false;
+   }
+
+   const double point = SymbolInfoDouble(symbol, SYMBOL_POINT);
+   const long stopsLevel = SymbolInfoInteger(symbol, SYMBOL_TRADE_STOPS_LEVEL);
+   const double minimumDistance = (double)stopsLevel * point;
+   if(point <= 0.0 ||
+      MathAbs(currentEntry - validatedStopLoss) < minimumDistance ||
+      MathAbs(validatedTakeProfit - currentEntry) < minimumDistance)
+   {
+      reason = "Stop loss or take profit violates the broker's minimum stop distance.";
+      return false;
+   }
+
+   return CalculateSafeDemoVolume(symbol, isBuy, currentEntry,
+                                  validatedStopLoss, validatedTakeProfit,
+                                  safeLots, reason);
+}
+
+// Deliberately non-executing command handler. It runs every terminal-side
+// safety check, but refuses to submit an order while the delivery/execution
+// release gate is closed. No OrderSend/CTrade call exists in this EA.
+bool ProcessOpenMarketCommand(const string commandId,
+                              const string symbol,
+                              const bool isBuy,
+                              const double stopLoss,
+                              const double takeProfit)
+{
+   double lots = 0.0;
+   double entry = 0.0;
+   double safeSL = 0.0;
+   double safeTP = 0.0;
+   string reason = "";
+
+   if(!ValidateOpenCommand(symbol, isBuy, stopLoss, takeProfit,
+                           lots, entry, safeSL, safeTP, reason))
+   {
+      PrintFormat("YUJAY Nexus: Command %s BLOCKED by terminal risk gate: %s",
+                  commandId, reason);
+      return false;
+   }
+
+   PrintFormat("YUJAY Nexus: Command %s PASSED preflight only. %s",
+               commandId, reason);
+   Print("YUJAY Nexus: Order submission remains LOCKED. No trade was placed.");
+   return false;
 }
 
 // Re-sends the latest 30 days of closed exit deals. The server deduplicates by
