@@ -134,6 +134,19 @@ const SYMBOL_ALIASES = {
   'XAU/USD': 'XAUUSD', 'XAG/USD': 'XAGUSD'
 };
 
+function getPipSpec(symbol) {
+  const normalized = String(symbol || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (/^(EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY){0,2}$/.test(normalized) && normalized.length === 6) {
+    return normalized.endsWith('JPY') ? { size: 0.01, label: 'pips' } : { size: 0.0001, label: 'pips' };
+  }
+  if (normalized === 'XAUUSD') return { size: 0.01, label: 'pips' };
+  if (normalized === 'XAGUSD') return { size: 0.001, label: 'pips' };
+  if (normalized === 'BTCUSDT' || normalized === 'BTCUSD') return { size: 1, label: 'price points' };
+  if (normalized === 'ETHUSDT' || normalized === 'ETHUSD') return { size: 0.1, label: 'price points' };
+  if (normalized === 'SOLUSDT' || normalized === 'SOLUSD') return { size: 0.01, label: 'price points' };
+  return { size: 1, label: 'points' };
+}
+
 function resolveProviderSymbol(value) {
   const raw = String(value || '').trim().toUpperCase();
   const aliased = SYMBOL_ALIASES[raw] || raw.replace(/[^A-Z0-9]/g, '');
@@ -499,8 +512,13 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
           const risk = Math.abs(Number(trade.entry_price ?? trade.signal_price) - Number(trade.stop_loss));
           const reward = Math.abs(Number(trade.take_profit) - Number(trade.entry_price ?? trade.signal_price));
           const outcomeR = risk > 0 ? Number(((hit.status === 'win' ? reward : -risk) / risk).toFixed(4)) : null;
+          const pipSpec = getPipSpec(trade.symbol);
+          const entryPrice = Number(trade.entry_price ?? trade.signal_price);
+          const signedMove = trade.direction === 'SELL' ? entryPrice - hit.price : hit.price - entryPrice;
+          const outcomePips = pipSpec.size > 0 ? Number((signedMove / pipSpec.size).toFixed(1)) : null;
           const { error: closeError } = await mt5Admin.from('nexus_learning_records').update({
             status: hit.status, exit_price: hit.price, outcome_r: outcomeR,
+            market_context: { ...(trade.market_context || {}), pipSize: pipSpec.size, pipUnit: pipSpec.label, outcomePips },
             outcome_notes: 'SIMULATED PAPER TRADE · BiQuote candle outcome. ' + hit.reason,
             closed_at: new Date().toISOString()
           }).eq('id', trade.id).eq('user_id', req.authUser.id).eq('status', 'pending');
@@ -538,7 +556,8 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
               confidence: Number(analysis.confluenceScore) * 20, status: 'pending',
               market_context: {
                 paperTrade: true, direction, signalBarTime, source: 'BiQuote OHLC',
-                priceType: 'indicative', confluenceScore: analysis.confluenceScore,
+                priceType: 'indicative', pipSize: getPipSpec(market.symbol).size,
+                pipUnit: getPipSpec(market.symbol).label, confluenceScore: analysis.confluenceScore,
                 maxConfluenceScore: analysis.maxConfluenceScore
               },
               outcome_notes: 'SIMULATED PAPER TRADE · No broker order was placed.'
