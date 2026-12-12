@@ -138,8 +138,7 @@ string BuildAccountPayload()
 {
    ENUM_ACCOUNT_TRADE_MODE tradeMode =
       (ENUM_ACCOUNT_TRADE_MODE)AccountInfoInteger(ACCOUNT_TRADE_MODE);
-   bool isDemo = (tradeMode == ACCOUNT_TRADE_MODE_DEMO ||
-                  tradeMode == ACCOUNT_TRADE_MODE_CONTEST);
+   bool isDemo = (tradeMode == ACCOUNT_TRADE_MODE_DEMO);
 
    double balance = AccountInfoDouble(ACCOUNT_BALANCE);
    double equity = AccountInfoDouble(ACCOUNT_EQUITY);
@@ -222,6 +221,14 @@ bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason)
    {
       const ulong ticket = HistoryDealGetTicket(i);
       if(ticket == 0) continue;
+      ENUM_DEAL_TYPE dealType = (ENUM_DEAL_TYPE)HistoryDealGetInteger(ticket, DEAL_TYPE);
+      if(dealType == DEAL_TYPE_BALANCE || dealType == DEAL_TYPE_CREDIT ||
+         dealType == DEAL_TYPE_CHARGE || dealType == DEAL_TYPE_CORRECTION ||
+         dealType == DEAL_TYPE_BONUS)
+      {
+         reason = "A deposit, withdrawal or account adjustment occurred today; daily risk baseline cannot be verified safely. Trading blocked.";
+         return false;
+      }
       realisedToday += HistoryDealGetDouble(ticket, DEAL_PROFIT);
       realisedToday += HistoryDealGetDouble(ticket, DEAL_COMMISSION);
       realisedToday += HistoryDealGetDouble(ticket, DEAL_SWAP);
@@ -250,10 +257,17 @@ bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason)
 
 bool CountAccountPositions(int &positionCount)
 {
+   // Count both open positions and pending orders. A pending order can fill
+   // after preflight and otherwise bypass the account-wide one-exposure cap.
    positionCount = 0;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
       const ulong ticket = PositionGetTicket(i);
+      if(ticket != 0) positionCount++;
+   }
+   for(int i = OrdersTotal() - 1; i >= 0; i--)
+   {
+      const ulong ticket = OrderGetTicket(i);
       if(ticket != 0) positionCount++;
    }
    return true;
@@ -304,7 +318,7 @@ bool CalculateSafeDemoVolume(const string symbol,
    CountAccountPositions(openPositions);
    if(openPositions >= NEXUS_MAX_OPEN_POSITIONS)
    {
-      reason = "Account-wide maximum of one open position has been reached.";
+      reason = "Account-wide maximum of one open position or pending order has been reached.";
       return false;
    }
 
