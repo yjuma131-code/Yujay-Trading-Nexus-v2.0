@@ -48,6 +48,9 @@ export default function NexusAgents() {
   const [analysisResults,setAnalysisResults] = useState({})
   const [analysisLoading,setAnalysisLoading] = useState(false)
   const [analysisError,setAnalysisError] = useState('')
+  const [queueingCommand,setQueueingCommand] = useState(false)
+  const [commandQueueResult,setCommandQueueResult] = useState(null)
+  const [commandQueueError,setCommandQueueError] = useState('')
   const [monitorStatus,setMonitorStatus] = useState('idle')
   const [monitorLastRun,setMonitorLastRun] = useState('')
   useEffect(() => {
@@ -114,6 +117,41 @@ export default function NexusAgents() {
       setAnalysisError(error.message || 'Market analysis could not be completed.')
     } finally {
       setAnalysisLoading(false)
+    }
+  }
+
+  async function queueDemoPreflight() {
+    if (!agent || !config) return;
+    const analysis = analysisResults[agent.id]?.analysis;
+    const direction = String(analysis?.decision || '').toUpperCase();
+    const setup = analysis?.setup || {};
+    if (!['BUY', 'SELL'].includes(direction) || Number(analysis?.confluenceScore) < 4) {
+      setCommandQueueError('Only BUY or SELL signals with at least 4/5 confluence can be queued for this test.');
+      return;
+    }
+    setQueueingCommand(true); setCommandQueueError(''); setCommandQueueResult(null);
+    try {
+      const token = await getAccessToken();
+      const response = await fetch('/api/mt5/commands/queue', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
+        body: JSON.stringify({
+          agent: agent.id,
+          symbol: String(config.instrument || '').replace(/\\//g, '').toUpperCase(),
+          direction,
+          entry: Number(setup.entryReference),
+          stopLoss: Number(setup.stopLoss),
+          takeProfit: Number(setup.takeProfit),
+          idempotencyKey: 'nexus-' + crypto.randomUUID()
+        })
+      });
+      const payload = await response.json();
+      if (!response.ok) throw new Error(payload.error || 'The demo preflight command could not be queued.');
+      setCommandQueueResult(payload);
+    } catch (error) {
+      setCommandQueueError(error.message || 'The demo preflight command could not be queued.');
+    } finally {
+      setQueueingCommand(false);
     }
   }
 
@@ -365,6 +403,13 @@ export default function NexusAgents() {
           <p className="nax-muted"><b>Analysis reasons</b></p><ul className="nax-steps">{(result.reasons||[]).map((reason,index)=><li key={index}>{reason}</li>)}</ul>
           <p className="nax-muted">{result.confidenceMeaning||'Confluence is not a probability of profit.'} · {analysisResults[agent.id].market?.priceType||'Indicative market data'} · {result.analysedAt?new Date(result.analysedAt).toLocaleString():''}</p>
           <p className="nax-warning"><LockKeyhole size={15}/><span>This is a research signal only. Verify it against your broker's MT5 prices. Spread, slippage, commission, news, contract specifications and margin are not yet validated. No order has been sent.</span></p>
+          {['BUY','SELL'].includes(String(result.decision||'').toUpperCase()) && Number(result.confluenceScore)>=4 && result.setup && <div className="nax-panel" style={{marginTop:12}}>
+            <h3><ShieldCheck size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Demo command pipeline test</h3>
+            <p className="nax-muted">This stores the signal in the demo command queue for integration testing only. The MT5 delivery endpoint is still locked, so the terminal will not receive it and no broker order can be placed. The command expires after five minutes.</p>
+            <button type="button" className="nax-secondary" onClick={queueDemoPreflight} disabled={queueingCommand}><LockKeyhole size={14}/>{queueingCommand?'Queueing test command…':'Queue demo preflight (no order)'}</button>
+            {commandQueueError&&<p className="nax-warning" role="alert">{commandQueueError}</p>}
+            {commandQueueResult&&<p className="nax-muted" role="status">Command {commandQueueResult.command?.status||'stored'} · {commandQueueResult.duplicate?'Existing command reused.':'New command created.'} · MT5 delivery disabled · No order sent.</p>}
+          </div>}
           <div className="nax-panel" style={{marginTop:14}}>
             <h3><Activity size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Simulated trade outcomes</h3>
             <p className="nax-muted">Automatic paper trades from strong BUY/SELL signals (4/5 or higher). Outcomes are checked against completed BiQuote candles, not Exness fills. If one candle touches both SL and TP, it is conservatively counted as a stop loss.</p>
