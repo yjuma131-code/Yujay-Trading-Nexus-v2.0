@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -63,4 +65,10 @@ test('server applies the risk gate before queueing and before terminal preflight
   const server = readFileSync(new URL('../../server.js', import.meta.url), 'utf8');
   const matches = server.match(/evaluateMt5SnapshotRisk\(session\.account_snapshot\)/g) || [];
   assert.equal(matches.length, 2);
+});
+
+test('server.js passes the Node.js syntax check', () => {
+  const serverPath = fileURLToPath(new URL('../../server.js', import.meta.url));
+  const result = spawnSync(process.execPath, ['--check', serverPath], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.stdout || 'server.js syntax check failed');
 });
