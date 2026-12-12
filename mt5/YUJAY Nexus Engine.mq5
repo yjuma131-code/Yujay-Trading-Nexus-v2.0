@@ -3,8 +3,8 @@
 //| Telemetry only: this EA does NOT place, modify, or close orders.   |
 //+------------------------------------------------------------------+
 #property strict
-#property version   "1.13"
-#property description "Pairs an MT5 terminal with YUJAY Nexus, reports account metrics and provides cashflow-adjusted demo-only risk checks and preflight polling. No trade execution."
+#property version   "1.14"
+#property description "Pairs an MT5 terminal with YUJAY Nexus, reports account metrics and provides cashflow-adjusted demo-only risk checks, server risk telemetry and preflight polling. No trade execution."
 
 input string InpApiBaseUrl       = "https://yujay-trading-nexus.onrender.com";
 input string InpPairingCode      = "";       // One-time code from the YUJAY website
@@ -191,6 +191,8 @@ bool PairTerminal()
    return true;
 }
 
+bool GetDailyDrawdown(double &startingBalance, double &lossPct, string &reason);
+
 string BuildAccountPayload()
 {
    ENUM_ACCOUNT_TRADE_MODE tradeMode =
@@ -205,6 +207,12 @@ string BuildAccountPayload()
    double marginLevel = AccountInfoDouble(ACCOUNT_MARGIN_LEVEL);
    long leverage = AccountInfoInteger(ACCOUNT_LEVERAGE);
    long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   double dailyStartEquity = 0.0;
+   double dailyDrawdownPct = 0.0;
+   string dailyRiskReason = "";
+   bool dailyRiskVerified = GetDailyDrawdown(dailyStartEquity, dailyDrawdownPct, dailyRiskReason);
+   int openPositions = PositionsTotal();
+   int pendingOrders = OrdersTotal();
 
    string account = "{"
       + "\"brokerServer\":\"" + JsonEscape(AccountInfoString(ACCOUNT_SERVER)) + "\","
@@ -216,6 +224,12 @@ string BuildAccountPayload()
       + "\"margin\":" + DoubleToString(margin, 2) + ","
       + "\"freeMargin\":" + DoubleToString(freeMargin, 2) + ","
       + "\"marginLevel\":" + DoubleToString(marginLevel, 2) + ","
+      + "\"dailyRiskVerified\":" + (dailyRiskVerified ? "true" : "false") + ","
+      + "\"dailyDrawdownPct\":" + DoubleToString(dailyDrawdownPct, 4) + ","
+      + "\"maxRiskPerTradePct\":0.5,"
+      + "\"openPositions\":" + IntegerToString(openPositions) + ","
+      + "\"pendingOrders\":" + IntegerToString(pendingOrders) + ","
+      + "\"dailyRiskReason\":\"" + JsonEscape(dailyRiskReason) + "\","
       + "\"currency\":\"" + JsonEscape(AccountInfoString(ACCOUNT_CURRENCY)) + "\","
       + "\"company\":\"" + JsonEscape(AccountInfoString(ACCOUNT_COMPANY)) + "\","
       + "\"name\":\"" + JsonEscape(AccountInfoString(ACCOUNT_NAME)) + "\","
