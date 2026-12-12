@@ -125,6 +125,7 @@ export default function NexusAgents() {
           setAnalysisResults(old => ({ ...old, scalper: payload }))
           setMonitorLastRun(new Date().toISOString())
           setMonitorStatus('running')
+          loadLearning()
           setAnalysisError('')
         }
       } catch (error) {
@@ -203,6 +204,7 @@ export default function NexusAgents() {
 
   useEffect(() => {
     if (page === 'home') { loadLearning(); loadMt5Sessions() }
+    else if (['scalper','day','swing'].includes(page)) loadLearning()
   }, [page])
 
   const agent=AGENTS.find(a=>a.id===page)
@@ -306,8 +308,8 @@ export default function NexusAgents() {
               </div>)}
             </div>}
           <h3 style={{marginTop:18}}>Pending signals · record the result</h3>
-          {(learning.recentRecords||[]).filter(record=>record.status==='pending').length===0?<p className="nax-muted">No pending learning records yet. New analyses will appear here when saved.</p>:
-            (learning.recentRecords||[]).filter(record=>record.status==='pending').map(record=>{
+          {(learning.recentRecords||[]).filter(record=>record.status==='pending' && record.market_context?.paperTrade !== true).length===0?<p className="nax-muted">No pending learning records yet. New analyses will appear here when saved.</p>:
+            (learning.recentRecords||[]).filter(record=>record.status==='pending' && record.market_context?.paperTrade !== true).map(record=>{
               const draft=outcomeDrafts[record.id]||{status:'win',pnlAmount:'',riskAmount:''}
               return <div className="nax-metric" key={record.id} style={{marginTop:10}}>
                 <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><strong>{record.agent} · {record.symbol}</strong><small>{record.direction} · {record.timeframe}</small></div>
@@ -340,6 +342,31 @@ export default function NexusAgents() {
           <p className="nax-muted"><b>Analysis reasons</b></p><ul className="nax-steps">{(result.reasons||[]).map((reason,index)=><li key={index}>{reason}</li>)}</ul>
           <p className="nax-muted">{result.confidenceMeaning||'Confluence is not a probability of profit.'} · {analysisResults[agent.id].market?.priceType||'Indicative market data'} · {result.analysedAt?new Date(result.analysedAt).toLocaleString():''}</p>
           <p className="nax-warning"><LockKeyhole size={15}/><span>This is a research signal only. Verify it against your broker's MT5 prices. Spread, slippage, commission, news, contract specifications and margin are not yet validated. No order has been sent.</span></p>
+          <div className="nax-panel" style={{marginTop:14}}>
+            <h3><Activity size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Simulated trade outcomes</h3>
+            <p className="nax-muted">Automatic paper trades from strong BUY/SELL signals (4/5 or higher). Outcomes are checked against completed BiQuote candles, not Exness fills. If one candle touches both SL and TP, it is conservatively counted as a stop loss.</p>
+            {learningLoading&&!learning?<p className="nax-muted">Loading simulated trade history…</p>:(()=>{
+              const trades=(learning?.recentRecords||[]).filter(record=>record.agent===agent.id && record.market_context?.paperTrade===true).slice(0,12);
+              return trades.length===0?<p className="nax-muted">No simulated trades recorded yet. Keep automatic monitoring active; the next qualifying setup will be tracked.</p>:
+                <div style={{display:'grid',gap:9}}>
+                  {trades.map(trade=>{
+                    const status=trade.status==='win'?'TAKE PROFIT':trade.status==='loss'?'STOP LOSS':'OPEN';
+                    const tone=trade.status==='win'?'#55d6a2':trade.status==='loss'?'#ff8585':'#f0c674';
+                    return <div className="nax-metric" key={trade.id}>
+                      <div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}>
+                        <strong>{trade.direction} · {trade.symbol}</strong>
+                        <strong style={{color:tone}}>{status}</strong>
+                      </div>
+                      <p className="nax-muted">Entry {trade.entry_price??trade.signal_price??'—'} · SL {trade.stop_loss??'—'} · TP {trade.take_profit??'—'}</p>
+                      <p className="nax-muted">Opened {trade.created_at?new Date(trade.created_at).toLocaleString():'—'}{trade.closed_at?' · Closed '+new Date(trade.closed_at).toLocaleString():''}{trade.outcome_r!=null?' · Result '+trade.outcome_r+'R':''}</p>
+                      {trade.outcome_notes&&<p className="nax-muted">{trade.outcome_notes}</p>}
+                    </div>
+                  })}
+                </div>
+            })()}
+            <div className="nax-actions"><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh outcomes'}</button></div>
+          </div>
+
         </div>})()}
       </div>
       <div className="nax-panel"><h3><Gauge size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Account and trade instructions</h3><div className="nax-fields">
