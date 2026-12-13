@@ -906,3 +906,50 @@ html,body{background:#07090d;color:#e5e9ef}
 .mt5-status-card button,.mt5-code-box button{min-height:36px;padding:8px 12px;border:1px solid var(--border,#30363d);border-radius:8px;background:#202a36;color:#dce6f1;font-size:10px;font-weight:700}
 .mt5-status-card button:disabled{opacity:.6}
 @media(max-width:560px){.mt5-status-card{align-items:flex-start;flex-direction:column}.mt5-hero{align-items:flex-start}.mt5-session-list article{align-items:flex-start;flex-wrap:wrap}.mt5-session-list article>strong{margin-left:20px}}
+
+/* Nexus Intelligence — animated voice orb and responsive speech feedback */
+.assistant-compose-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.assistant-compose-actions .primary-button{margin-left:auto}
+.nexus-voice-button{position:relative;isolation:isolate;display:grid;place-items:center;width:58px;height:58px;flex:none;border:1px solid rgba(102,184,255,.75);border-radius:21px;background:radial-gradient(circle at 35% 25%,#456c9b 0%,#1c3857 42%,#0c1726 100%);color:#e9f5ff;box-shadow:0 0 0 1px rgba(82,164,255,.12),0 8px 26px rgba(0,0,0,.35),inset 0 1px 10px rgba(255,255,255,.16);cursor:pointer;overflow:visible;transition:transform .25s ease,box-shadow .25s ease,border-color .25s ease}
+.nexus-voice-button:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 0 0 5px rgba(68,157,255,.10),0 12px 34px rgba(35,131,224,.24),inset 0 1px 10px rgba(255,255,255,.2)}
+.nexus-voice-button:active{transform:scale(.96)}
+.voice-core{position:relative;z-index:3;display:grid;place-items:center;width:39px;height:39px;border:1px solid rgba(218,239,255,.42);border-radius:15px;background:linear-gradient(145deg,rgba(178,220,255,.24),rgba(22,69,113,.48));box-shadow:inset 0 1px 7px rgba(255,255,255,.2),0 3px 12px rgba(0,0,0,.25)}
+.voice-orbit{position:absolute;inset:5px;border:1px solid rgba(126,194,255,.42);border-radius:17px;opacity:0;pointer-events:none}
+.voice-orbit-one{animation:voiceOrbit 3.2s linear infinite}
+.voice-orbit-two{inset:-2px;border-radius:24px;border-color:rgba(97,173,255,.22);animation:voiceOrbit 4.4s linear infinite reverse}
+.nexus-voice-button.listening{border-color:#8bd7ff;box-shadow:0 0 0 5px rgba(61,179,255,.12),0 0 34px rgba(40,166,255,.38)}
+.nexus-voice-button.listening .voice-orbit,.nexus-voice-button.speaking .voice-orbit{opacity:1;animation:voicePulse 1.25s ease-out infinite}
+.nexus-voice-button.listening .voice-orbit-two,.nexus-voice-button.speaking .voice-orbit-two{animation-delay:.42s}
+.nexus-voice-button.speaking{border-color:#8abfff;background:radial-gradient(circle at 35% 25%,#4a79b4 0%,#244b7a 42%,#0c1726 100%);box-shadow:0 0 0 5px rgba(74,150,255,.12),0 0 38px rgba(57,137,255,.35)}
+.voice-wave{position:absolute;z-index:4;bottom:-7px;left:50%;display:flex;align-items:center;gap:2px;height:15px;padding:0 5px;transform:translateX(-50%);border:1px solid rgba(114,186,255,.38);border-radius:20px;background:#101c2a;opacity:0;transition:opacity .2s}
+.voice-wave i{display:block;width:2px;height:4px;border-radius:4px;background:#8dd2ff}
+.nexus-voice-button.listening .voice-wave,.nexus-voice-button.speaking .voice-wave{opacity:1}
+.nexus-voice-button.listening .voice-wave i,.nexus-voice-button.speaking .voice-wave i{animation:voiceBars .72s ease-in-out infinite alternate}
+.voice-wave i:nth-child(2){animation-delay:.12s}.voice-wave i:nth-child(3){animation-delay:.24s}.voice-wave i:nth-child(4){animation-delay:.08s}.voice-wave i:nth-child(5){animation-delay:.3s}.voice-wave i:nth-child(6){animation-delay:.18s}.voice-wave i:nth-child(7){animation-delay:.36s}
+.voice-status{color:var(--muted,#9ba5b3);font-size:10px;letter-spacing:.02em}
+@keyframes voicePulse{0%{transform:scale(.8);opacity:.8}100%{transform:scale(1.5);opacity:0}}
+@keyframes voiceOrbit{to{transform:rotate(360deg)}}
+@keyframes voiceBars{from{height:3px}to{height:12px}}
+/* Welcome sequence: brief cinematic entry on each fresh site load */
+.nexus-welcome{position:fixed;z-index:9999;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(35,111,187,.22),transparent 38%),#070a10;animation:welcomeFade 2.6s cubic-bezier(.2,.7,.2,1) both;pointer-events:none}
+.nexus-welcome-glow{position:absolute;width:min(72vw,560px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(37,143,255,.18),rgba(37,143,255,.04) 42%,transparent 70%);filter:blur(12px);animation:welcomeGlow 2.6s ease both}
+.nexus-welcome-mark{position:relative;display:grid;place-items:center;width:76px;height:76px;border:1px solid rgba(117,190,255,.65);border-radius:25px;background:linear-gradient(145deg,#263f5e,#0d1725);box-shadow:0 0 45px rgba(47,144,255,.25),inset 0 1px 14px rgba(255,255,255,.14);animation:welcomeMark .8s cubic-bezier(.2,.8,.2,1) both}
+.nexus-welcome-mark span{font-size:34px;font-weight:900;letter-spacing:-.09em;color:#f1f8ff;text-shadow:0 0 24px rgba(103,184,255,.75)}
+.nexus-welcome-mark i{position:absolute;bottom:-9px;width:4px;height:4px;border-radius:50%;background:#7cc7ff;box-shadow:0 0 12px #57b6ff}
+.nexus-welcome-mark i:nth-of-type(1){left:24px}.nexus-welcome-mark i:nth-of-type(2){left:36px;animation:welcomeDot .7s .2s infinite alternate}.nexus-welcome-mark i:nth-of-type(3){left:48px}
+.nexus-welcome-kicker{position:relative;margin-top:12px;color:#94b8dc;font-size:9px;font-weight:800;letter-spacing:.34em;animation:welcomeText .7s .2s both}
+.nexus-welcome>strong{position:relative;color:#f2f6fc;font-size:clamp(21px,5vw,34px);font-weight:850;letter-spacing:.09em;animation:welcomeText .8s .32s both}
+.nexus-welcome>strong em{color:#77bfff;font-style:normal}
+.nexus-welcome>small{position:relative;color:#8d9caf;font-size:11px;letter-spacing:.08em;animation:welcomeText .8s .48s both}
+.nexus-welcome-progress{position:relative;width:112px;height:2px;margin-top:16px;overflow:hidden;border-radius:9px;background:#243246;animation:welcomeText .6s .5s both}
+.nexus-welcome-progress i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#438bca,#b4e0ff);animation:welcomeProgress 1.8s .55s ease-in-out both}
+@keyframes welcomeFade{0%,76%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes welcomeMark{from{opacity:0;transform:translateY(18px) scale(.78) rotate(-9deg);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1) rotate(0);filter:blur(0)}}
+@keyframes welcomeText{from{opacity:0;transform:translateY(12px);letter-spacing:.2em}to{opacity:1;transform:translateY(0)}}
+@keyframes welcomeGlow{from{transform:scale(.6);opacity:0}to{transform:scale(1.2);opacity:1}}
+@keyframes welcomeDot{to{transform:translateY(-5px);opacity:.4}}
+@keyframes welcomeProgress{to{transform:scaleX(1)}}
+@keyframes welcomeFade{0%,78%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.nexus-welcome,.nexus-welcome *,.nexus-voice-button,.nexus-voice-button *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
+/* App icon and in-app marks use softened rounded geometry. */
+.brand-full-logo{border-radius:18px;overflow:hidden}
