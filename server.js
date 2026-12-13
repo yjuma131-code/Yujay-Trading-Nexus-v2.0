@@ -1277,7 +1277,7 @@ app.post('/api/voice/token', requireYujayUser, async (req, res) => {
         uses: 1,
         expireTime: expiresAt,
         newSessionExpireTime: newSessionExpiresAt
-      }))
+      })
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload.name) {
