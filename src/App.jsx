@@ -11,7 +11,7 @@ import * as signalR from '@microsoft/signalr'
 import {
   Activity, BarChart3, BookOpen, Calculator, ClipboardCheck, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
-  Bot, CandlestickChart, Trash2, Target, GraduationCap, Mic, AudioLines,
+  Bot, CandlestickChart, Trash2, Target, GraduationCap, Mic,
   UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
 } from 'lucide-react'
 
@@ -820,7 +820,7 @@ function App() {
             {assistantMessages.length === 0 && <div className="assistant-empty"><Bot size={25} /><b>What would you like to learn or analyse?</b><span>Try: “Explain how to identify a false breakout on XAU/USD.”</span></div>}
             {assistantMessages.map((item, index) => {
               const decision = item.role === 'assistant' ? item.text.match(/TRADE DECISION:\s*(BUY|SELL|WAIT|NO TRADE)/i) : null;
-              return <div key={index} className={'assistant-message-row ' + item.role}>
+              return <div key={index} className={'assistant-message-row ' + item.role + (voiceState === 'speaking' && item.role === 'assistant' && index === assistantMessages.length - 1 ? ' is-speaking' : '')}>
                 <article className={'assistant-message ' + item.role}>
                   <b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b>
                   <p>{item.text}</p>
