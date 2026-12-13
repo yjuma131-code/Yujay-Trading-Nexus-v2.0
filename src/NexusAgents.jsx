@@ -40,6 +40,8 @@ export default function NexusAgents() {
   const [outcomeDrafts,setOutcomeDrafts] = useState({})
   const [savingOutcome,setSavingOutcome] = useState('')
   const [mt5Sessions,setMt5Sessions] = useState([])
+  const [showAllBrokerAccounts,setShowAllBrokerAccounts] = useState(false)
+  const [showAllTradeOutcomes,setShowAllTradeOutcomes] = useState(false)
   const [mt5Loading,setMt5Loading] = useState(false)
   const [mt5Error,setMt5Error] = useState('')
   const [pairingCode,setPairingCode] = useState('')
@@ -358,18 +360,26 @@ export default function NexusAgents() {
           <p className="nax-muted">To connect another broker account, generate a separate code and pair a separate MT5 terminal instance. Keep order execution disabled while we test.</p>
         </div>}
         <h3 style={{marginTop:18}}>Connected accounts</h3>
-        {mt5Loading&&mt5Sessions.length===0?<p className="nax-muted">Checking your broker connections…</p>:mt5Sessions.length===0?<p className="nax-muted">No broker accounts paired yet. Connect an MT5 account to get started.</p>:
-          <div style={{display:'grid',gap:9}}>
-            {mt5Sessions.map(session=><div className="nax-session" key={session.sessionRef}>
-              <div><strong>{session.brokerServer||'MT5 broker'} · {session.accountLogin||'Account login pending'}</strong>
-                <small>{session.account?.company||'Broker'} · {session.environment||'unknown'} account · {session.account?.currency||'currency pending'}</small>
-                <span className={'nax-status'+(session.connected?' online':'')}><span>●</span>{session.connected?'Online · terminal heartbeat received':'Offline · terminal not recently seen'}</span>
-                {session.account?.balance!=null&&<small>Balance {Number(session.account.balance).toFixed(2)} · Equity {Number(session.account.equity??0).toFixed(2)}</small>}
-                {session.lastSeenAt&&<small><Clock3 size={10} style={{verticalAlign:'-2px'}}/> Last seen {new Date(session.lastSeenAt).toLocaleString()}</small>}
-              </div>
-              <button type="button" className="nax-disconnect" onClick={()=>revokeMt5Session(session.sessionRef)} disabled={revokingSession===session.sessionRef}><Unplug size={12}/> {revokingSession===session.sessionRef?'Disconnecting…':'Disconnect'}</button>
-            </div>)}
-          </div>}
+        {mt5Loading&&mt5Sessions.length===0?<p className="nax-muted">Checking your broker connections…</p>:mt5Sessions.length===0?<p className="nax-muted">No broker accounts paired yet. Connect an MT5 account to get started.</p>:(()=>{
+          const sortedSessions=[...mt5Sessions].sort((a,b)=>Date.parse(b.createdAt||b.lastSeenAt||0)-Date.parse(a.createdAt||a.lastSeenAt||0));
+          const visibleSessions=showAllBrokerAccounts?sortedSessions:sortedSessions.slice(0,2);
+          return <>
+            <div style={{display:'grid',gap:9}}>
+              {visibleSessions.map(session=><div className="nax-session" key={session.sessionRef}>
+                <div><strong>{session.brokerServer||'MT5 broker'} · {session.accountLogin||'Account login pending'}</strong>
+                  <small>{session.account?.company||'Broker'} · {session.environment||'unknown'} account · {session.account?.currency||'currency pending'}</small>
+                  <span className={'nax-status'+(session.connected?' online':'')}><span>●</span>{session.connected?'Online · terminal heartbeat received':'Offline · terminal not recently seen'}</span>
+                  {session.account?.balance!=null&&<small>Balance {Number(session.account.balance).toFixed(2)} · Equity {Number(session.account.equity??0).toFixed(2)}</small>}
+                  {session.lastSeenAt&&<small><Clock3 size={10} style={{verticalAlign:'-2px'}}/> Last seen {new Date(session.lastSeenAt).toLocaleString()}</small>}
+                </div>
+                <button type="button" className="nax-disconnect" onClick={()=>revokeMt5Session(session.sessionRef)} disabled={revokingSession===session.sessionRef}><Unplug size={12}/> {revokingSession===session.sessionRef?'Disconnecting…':'Disconnect'}</button>
+              </div>)}
+            </div>
+            {sortedSessions.length>2&&<div className="nax-actions" style={{marginTop:10}}>
+              <button type="button" className="nax-secondary" onClick={()=>setShowAllBrokerAccounts(value=>!value)}>{showAllBrokerAccounts?'Show Less':`See More (${sortedSessions.length-2} more)`}</button>
+            </div>}
+          </>;
+        })()}
         <p className="nax-muted">Current support: broker accounts that can log in through MT5. Direct broker APIs and cloud-hosted MT5 terminals are separate future integrations. A connection shown here does not mean automated trading is enabled.</p>
       </div>
       <div className="nax-account"><label htmlFor="nax-account">Account environment</label><select id="nax-account" value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account · test first</option><option value="live">Live account · protected</option></select><span className="nax-muted">Both environments are supported in the design; execution is not active yet.</span></div>
@@ -451,7 +461,7 @@ export default function NexusAgents() {
             <h3><Activity size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Simulated trade outcomes</h3>
             <p className="nax-muted">Automatic paper trades from strong BUY/SELL signals (4/5 or higher). Outcomes are checked against completed BiQuote candles, not Exness fills. If one candle touches both SL and TP, it is conservatively counted as a stop loss.</p>
             {learningLoading&&!learning?<p className="nax-muted">Loading simulated trade history…</p>:(()=>{
-              const trades=(learning?.paperTradeHistory?.records||learning?.recentRecords||[]).filter(record=>record.agent===agent.id && record.market_context?.paperTrade===true);
+              const trades=[...(learning?.paperTradeHistory?.records||learning?.recentRecords||[])].filter(record=>record.agent===agent.id && record.market_context?.paperTrade===true).sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
               const wins=trades.filter(trade=>trade.status==='win').length;
               const losses=trades.filter(trade=>trade.status==='loss').length;
               const open=trades.filter(trade=>trade.status==='pending').length;
@@ -468,8 +478,9 @@ export default function NexusAgents() {
                   <div className="nax-metric"><small>Net result</small><strong>{netR.toFixed(2)}R</strong></div>
                 </div>
                 {trades.length===0?<p className="nax-muted">No simulated trades recorded yet. Keep automatic monitoring active; the next qualifying setup will be tracked.</p>:
+                  <>
                   <div style={{display:'grid',gap:9}}>
-                    {trades.map(trade=>{
+                   {(showAllTradeOutcomes?trades:trades.slice(0,2)).map(trade=>{
                       const status=trade.status==='win'?'TAKE PROFIT':trade.status==='loss'?'STOP LOSS':'OPEN';
                       const tone=trade.status==='win'?'#55d6a2':trade.status==='loss'?'#ff8585':'#f0c674';
                       const pipResult=trade.market_context?.outcomePips!=null
@@ -486,7 +497,12 @@ export default function NexusAgents() {
                         {trade.outcome_notes&&<p className="nax-muted">{trade.outcome_notes}</p>}
                       </div>
                     })}
+                  </div>
+                  {trades.length>2&&<div className="nax-actions" style={{marginTop:10}}>
+                    <button type="button" className="nax-secondary" onClick={()=>setShowAllTradeOutcomes(value=>!value)}>{showAllTradeOutcomes?'Show Less':`See More (${trades.length-2} more)`}</button>
                   </div>}
+                  </>}
+
               </div>;
             })()}
             <div className="nax-actions"><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh outcomes'}</button></div>

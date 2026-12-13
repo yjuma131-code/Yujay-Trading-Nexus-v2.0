@@ -6,6 +6,7 @@ import Auth from './Auth.jsx'
 import NexusAgents from './NexusAgents.jsx'
 import { PerformanceCentre, EconomicCalendar, BrokerDirectory, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
 import CommunitySection from './CommunitySection.jsx'
+import NexusLiveVoice from './NexusLiveVoice.jsx'
 import { supabase } from './lib/supabase.js'
 import * as signalR from '@microsoft/signalr'
 import {
@@ -529,6 +530,7 @@ function App() {
   const [assistantLoading, setAssistantLoading] = useState(false)
   const [assistantError, setAssistantError] = useState('')
   const [assistantExpanded, setAssistantExpanded] = useState(false)
+  const [liveVoiceState, setLiveVoiceState] = useState('idle')
   const [showWelcome, setShowWelcome] = useState(false)
   useEffect(() => {
     let alive = true
@@ -768,7 +770,7 @@ function App() {
             {assistantMessages.length === 0 && <div className="assistant-empty"><Bot size={25} /><b>What would you like to learn or analyse?</b><span>Try: “Explain how to identify a false breakout on XAU/USD.”</span></div>}
             {assistantMessages.map((item, index) => {
               const decision = item.role === 'assistant' ? item.text.match(/TRADE DECISION:\s*(BUY|SELL|WAIT|NO TRADE)/i) : null;
-              return <div key={index} className={'assistant-message-row ' + item.role + }>
+              return <div key={index} className={'assistant-message-row ' + item.role + (liveVoiceState === 'speaking' && item.role === 'assistant' && index === assistantMessages.length - 1 ? ' is-speaking' : '')}>
                 <article className={'assistant-message ' + item.role}>
                   <b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b>
                   <p>{item.text}</p>
@@ -782,6 +784,18 @@ function App() {
           <form className="assistant-compose" onSubmit={sendAssistantMessage}>
             <label className="assistant-label">Your question<textarea rows="3" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} maxLength={4000} placeholder="Ask about trading, technical analysis or risk management…" /></label>
             <div className="assistant-compose-actions">
+              <NexusLiveVoice
+                accessToken={accessToken}
+                instrument={assistantInstrument}
+                interval={assistantInterval}
+                onTranscript={(role, text) => setAssistantMessages(current => {
+                  const last = current[current.length - 1]
+                  if (last?.role === role) return [...current.slice(0, -1), { ...last, text: last.text + text }]
+                  return [...current, { role, text }]
+                })}
+                onState={setLiveVoiceState}
+                onError={message => setAssistantError(message)}
+              />
               <button className="primary-button" type="submit" disabled={!assistantQuestion.trim() || assistantLoading}>{assistantLoading ? 'Sending…' : 'Send to AI'} <ChevronRight size={16} /></button>
             </div>
           </form>

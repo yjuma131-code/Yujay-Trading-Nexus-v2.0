@@ -23,7 +23,7 @@ app.set('trust proxy', 1);
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(self), geolocation=()');
   res.setHeader('X-Frame-Options', 'DENY');
   if (process.env.NODE_ENV === 'production') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -1220,6 +1220,76 @@ app.get('/api/health', (_req, res) => {
     marketDataProvider: 'biquote',
     executionEnabled: false
   });
+});
+
+const voiceTokenRequests = new Map();
+
+app.post('/api/voice/token', requireYujayUser, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return res.status(503).json({ error: 'Live voice is not configured on the server.' });
+
+  const now = Date.now();
+  const userKey = req.authUser.id;
+  const recent = (voiceTokenRequests.get(userKey) || []).filter(timestamp => now - timestamp < 60_000);
+  if (recent.length >= 5) return res.status(429).json({ error: 'Too many voice session attempts. Please wait one minute.' });
+  recent.push(now);
+  voiceTokenRequests.set(userKey, recent);
+  if (voiceTokenRequests.size > 5000) {
+    for (const [id, entries] of voiceTokenRequests) {
+      if (!entries.some(timestamp => now - timestamp < 60_000)) voiceTokenRequests.delete(id);
+    }
+  }
+
+  const selectedInstrument = typeof req.body?.instrument === 'string' ? req.body.instrument.slice(0, 30) : 'XAU/USD';
+  const selectedInterval = typeof req.body?.interval === 'string' && MARKET_INTERVALS.has(req.body.interval) ? req.body.interval : '1h';
+  const instrument = resolveRequestedMarket('', selectedInstrument);
+  const interval = selectedInterval;
+  let marketContext = 'No verified current candle data is available. Do not invent prices, support/resistance levels, or live trade setups.';
+  try {
+    const market = await getMarketCandles(instrument, interval, 40);
+    const candles = market.candles.slice(-20).map(c => ({
+      time: new Date(c.time * 1000).toISOString(),
+      open: c.open, high: c.high, low: c.low, close: c.close
+    }));
+    marketContext = 'Initial indicative BiQuote candle snapshot for ' + market.symbol + ' on ' + interval + ', retrieved ' + new Date().toISOString() + '. These are not guaranteed executable broker prices: ' + JSON.stringify(candles);
+  } catch (error) {
+    console.error('Live voice market context unavailable:', error.message || 'provider_error');
+  }
+
+  const systemInstruction = [
+    'You are YUJAY Trading Nexus, a warm, confident, natural-sounding voice conversation partner and trading educator.',
+    'Speak like a thoughtful human coach: friendly, calm, clear, expressive, concise, and never robotic or overly formal. Use natural pauses and conversational phrasing. Avoid reading markdown, symbols, or long lists aloud.',
+    'The active instrument is ' + instrument + ' and timeframe is ' + interval + '.',
+    marketContext,
+    'The candle snapshot is only an initial context and becomes stale. Never claim it is a continuously refreshed live feed. If asked for current prices or a fresh setup, explain that typed Nexus Intelligence retrieves fresh candles.',
+    'Explain trading concepts and risk management responsibly. Never promise profits, encourage reckless risk, or present uncertain analysis as a guaranteed signal.',
+    'Keep spoken answers concise and conversational. Ask a short follow-up only when essential.'
+  ].join(' ');
+
+  try {
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    const newSessionExpiresAt = new Date(Date.now() + 60 * 1000).toISOString();
+    const response = await fetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        uses: 1,
+        expireTime: expiresAt,
+        newSessionExpireTime: newSessionExpiresAt
+      })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.name) {
+      console.error('Gemini live token creation failed:', response.status, payload.error?.status || 'provider_error', payload.error?.message || 'no_provider_message');
+      return res.status(502).json({ error: 'Google could not create a live voice session. Check Gemini Live API access and project limits.' });
+    }
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ token: payload.name, systemInstruction });
+  } catch (error) {
+    console.error('Gemini live token request failed:', error.message || 'provider_error');
+    return res.status(502).json({ error: 'Could not reach the live voice service. Please try again.' });
+  }
 });
 
 app.post('/api/chat', async (req, res) => {
