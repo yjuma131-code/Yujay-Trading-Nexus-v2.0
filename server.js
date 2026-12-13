@@ -1225,6 +1225,7 @@ app.get('/api/health', (_req, res) => {
 const voiceTokenRequests = new Map();
 
 app.post('/api/voice/token', requireYujayUser, async (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'Live voice is not configured on the server.' });
 
