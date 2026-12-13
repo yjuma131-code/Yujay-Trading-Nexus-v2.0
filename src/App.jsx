@@ -696,7 +696,8 @@ function App() {
     </div>}
   </>
 
-  return <div className="app-shell">\n    {showWelcome && <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
+  return <div className="app-shell">
+    {showWelcome && <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
       <div className="nexus-welcome-glow" />
       <div className="nexus-welcome-mark"><span>Y</span><i /><i /><i /></div>
       <span className="nexus-welcome-kicker">WELCOME TO</span>
