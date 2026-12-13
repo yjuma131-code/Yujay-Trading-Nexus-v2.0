@@ -35,7 +35,7 @@ function floatToBase64Pcm(floatSamples) {
   }
   const bytes = new Uint8Array(pcm.buffer)
   let binary = ''
-  const step = 0x8000
+  const step = 0x4000
   for (let i = 0; i < bytes.length; i += step) {
     binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + step, bytes.length)))
   }
@@ -161,6 +161,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
       return
     }
     setError('')
+    activeRef.current = true
     setVoiceState('connecting')
     playSoftChime('start')
     try {
@@ -171,6 +172,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       })
+      if (!activeRef.current) { stream.getTracks().forEach(track => track.stop()); return }
       streamRef.current = stream
       const tokenResponse = await fetch('/api/voice/token', {
         method: 'POST',
@@ -178,6 +180,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
         body: JSON.stringify({ instrument: instrumentRef.current, interval: intervalRef.current })
       })
       const tokenData = await tokenResponse.json().catch(() => ({}))
+      if (!activeRef.current) return
       if (!tokenResponse.ok || !tokenData.token) throw new Error(tokenData.error || 'Could not prepare the secure voice session.')
       const inputContext = new AudioContextClass()
       const outputContext = new AudioContextClass()
@@ -188,7 +191,6 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
       const socketUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(tokenData.token)
       const socket = new WebSocket(socketUrl)
       socketRef.current = socket
-      activeRef.current = true
 
       socket.onopen = () => {
         if (!activeRef.current) return
@@ -265,6 +267,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
         setVoiceState('error')
       }
     } catch (err) {
+      if (!activeRef.current) return
       cleanup()
       const message = err?.message || 'Could not start the live voice conversation.'
       setError(message)
