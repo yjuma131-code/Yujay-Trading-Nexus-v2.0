@@ -188,7 +188,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
       inputContextRef.current = inputContext
       outputContextRef.current = outputContext
       nextPlayTimeRef.current = outputContext.currentTime
-      const socketUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(tokenData.token)
+      const socketUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(tokenData.token)
       const socket = new WebSocket(socketUrl)
       socketRef.current = socket
 
@@ -196,7 +196,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
         if (!activeRef.current) return
         socket.send(JSON.stringify({
           setup: {
-            model: 'models/gemini-3.8-live',
+            model: 'models/gemini-2.5-flash-native-audio-preview-12-2025',
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } },
