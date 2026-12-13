@@ -1241,6 +1241,26 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
   });
 });
 
+app.delete('/api/nexus/learning/paper-trades', requireYujayUser, async (req, res) => {
+  if (!requireMt5Store(res)) return;
+  if (!mt5Limit('learning-clear-paper-trades:' + req.authUser.id, 3)) {
+    return res.status(429).json({ error: 'Trade-history clearing limit reached. Please wait before trying again.' });
+  }
+  // Only remove this user's simulated AI paper trades. Preserve ordinary learning
+  // records and verified MT5 broker deals.
+  const { data, error } = await mt5Admin.from('nexus_learning_records')
+    .delete()
+    .eq('user_id', req.authUser.id)
+    .contains('market_context', { paperTrade: true })
+    .select('id');
+  if (error) {
+    console.error('Nexus paper-trade history clear error:', error.code || 'database_error');
+    return res.status(503).json({ error: 'Could not clear the simulated trade history.' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ cleared: (data || []).length, executionEnabled: false });
+});
+
 app.get('/api/nexus/knowledge', requireYujayUser, (req, res) => {
   const agent = typeof req.query.agent === 'string' ? req.query.agent : 'day';
   const knowledge = getNexusKnowledge(agent);
