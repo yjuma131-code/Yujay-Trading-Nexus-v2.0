@@ -1270,7 +1270,7 @@ app.post('/api/voice/token', requireYujayUser, async (req, res) => {
   try {
     const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
     const newSessionExpiresAt = new Date(Date.now() + 60 * 1000).toISOString();
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/auth_tokens', {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1alpha/auth_tokens', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
@@ -1278,7 +1278,7 @@ app.post('/api/voice/token', requireYujayUser, async (req, res) => {
         expireTime: expiresAt,
         newSessionExpireTime: newSessionExpiresAt,
         liveConnectConstraints: {
-          model: 'models/gemini-3.8-live',
+          model: 'models/gemini-2.5-flash-native-audio-preview-12-2025',
           config: {
             responseModalities: ['AUDIO'],
             speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
