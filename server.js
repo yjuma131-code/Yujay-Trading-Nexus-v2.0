@@ -1277,12 +1277,20 @@ app.post('/api/voice/token', requireYujayUser, async (req, res) => {
         uses: 1,
         expireTime: expiresAt,
         newSessionExpireTime: newSessionExpiresAt,
-        liveConnectConstraints: { model: 'models/gemini-3.8-live' }
+        bidiGenerateContentSetup: {
+          model: 'models/gemini-3.8-live',
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
+          },
+          inputAudioTranscription: {},
+          outputAudioTranscription: {}
+        }
       })
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload.name) {
-      console.error('Gemini live token creation failed:', response.status, payload.error?.status || 'provider_error');
+      console.error('Gemini live token creation failed:', response.status, payload.error?.status || 'provider_error', payload.error?.message || 'no_provider_message');
       return res.status(502).json({ error: 'Google could not create a live voice session. Check Gemini Live API access and project limits.' });
     }
     res.setHeader('Cache-Control', 'no-store');
