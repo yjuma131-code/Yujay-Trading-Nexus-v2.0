@@ -41,7 +41,7 @@ export default function NexusAgents() {
   const [savingOutcome,setSavingOutcome] = useState('')
   const [mt5Sessions,setMt5Sessions] = useState([])
   const [showAllBrokerAccounts,setShowAllBrokerAccounts] = useState(false)
-  const [showAllTradeOutcomes,setShowAllTradeOutcomes] = useState(false)
+  const [historyAgentId,setHistoryAgentId] = useState('scalper')
   const [mt5Loading,setMt5Loading] = useState(false)
   const [mt5Error,setMt5Error] = useState('')
   const [pairingCode,setPairingCode] = useState('')
@@ -292,7 +292,7 @@ export default function NexusAgents() {
 
   useEffect(() => {
     if (page === 'home') { loadLearning(); loadMt5Sessions(); loadAgentConfigs() }
-    else if (['scalper','day','swing'].includes(page)) loadLearning()
+    else if (['scalper','day','swing','history'].includes(page)) loadLearning()
   }, [page])
 
   const agent=AGENTS.find(a=>a.id===page)
@@ -434,6 +434,29 @@ export default function NexusAgents() {
         </>:<p className="nax-muted">Sign in and refresh to load your Learning Engine data.</p>}
       </div>
       <div className="nax-actions"><button type="button" className="nax-primary" onClick={save}><Save size={15}/> Save account and agent setup</button>{saved&&<span className="nax-ok">Saved on this device.</span>}</div>
+    </>:page==='history'?<>
+      <button type="button" className="nax-back" onClick={()=>setPage(historyAgentId)}><ArrowLeft size={16}/> Back to {AGENTS.find(item=>item.id===historyAgentId)?.name||'AI agent'}</button>
+      <div className="nax-subhead"><div><span className="nax-tag">COMPLETE PAPER-TRADE RECORD</span><h2>{AGENTS.find(item=>item.id===historyAgentId)?.name||'AI Agent'} · Trade History</h2><p>All simulated trades for this agent, newest first. Records remain here after they leave the main five-trade view.</p></div></div>
+      {learningError&&<p className="nax-warning" role="alert">{learningError}</p>}
+      {learningLoading&&!learning?<p className="nax-muted">Loading complete trade history…</p>:(()=>{
+        const historyTrades=[...(learning?.paperTradeHistory?.records||learning?.recentRecords||[])].filter(record=>record.agent===historyAgentId&&record.market_context?.paperTrade===true).sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
+        const wins=historyTrades.filter(trade=>trade.status==='win').length;
+        const losses=historyTrades.filter(trade=>trade.status==='loss').length;
+        const open=historyTrades.filter(trade=>trade.status==='pending').length;
+        const closed=wins+losses;
+        const winRate=closed?((wins/closed)*100).toFixed(1)+'%':'—';
+        const netR=historyTrades.reduce((sum,trade)=>sum+(trade.outcome_r==null?0:Number(trade.outcome_r)||0),0);
+        return <div style={{display:'grid',gap:12}}>
+          <div className="nax-result"><div className="nax-metric"><small>Total simulated</small><strong>{historyTrades.length}</strong></div><div className="nax-metric"><small>Wins</small><strong>{wins}</strong></div><div className="nax-metric"><small>Losses</small><strong>{losses}</strong></div><div className="nax-metric"><small>Open</small><strong>{open}</strong></div><div className="nax-metric"><small>Win rate</small><strong>{winRate}</strong></div><div className="nax-metric"><small>Net result</small><strong>{netR.toFixed(2)}R</strong></div></div>
+          {historyTrades.length===0?<p className="nax-muted">No simulated trades are recorded for this agent yet.</p>:<div style={{display:'grid',gap:9}}>{historyTrades.map(trade=>{
+            const status=trade.status==='win'?'TAKE PROFIT':trade.status==='loss'?'STOP LOSS':'OPEN';
+            const tone=trade.status==='win'?'#55d6a2':trade.status==='loss'?'#ff8585':'#f0c674';
+            const pipResult=trade.market_context?.outcomePips!=null?{value:Number(trade.market_context.outcomePips),unit:trade.market_context?.pipUnit||'pips'}:getTradePipResult(trade);
+            return <div className="nax-metric" key={trade.id}><div style={{display:'flex',justifyContent:'space-between',gap:10,flexWrap:'wrap'}}><strong>{trade.direction} · {trade.symbol}</strong><strong style={{color:tone}}>{status}</strong></div><p className="nax-muted">Entry {trade.entry_price??trade.signal_price??'—'} · SL {trade.stop_loss??'—'} · TP {trade.take_profit??'—'}{trade.exit_price!=null?' · Exit '+trade.exit_price:''}</p>{pipResult&&<p className="nax-muted"><b>Movement: <span style={{color:pipResult.value>=0?'#55d6a2':'#ff8585'}}>{pipResult.value>0?'+':''}{pipResult.value.toFixed(1)} {pipResult.unit}</span></b></p>}<p className="nax-muted">Opened {trade.created_at?new Date(trade.created_at).toLocaleString():'—'}{trade.closed_at?' · Closed '+new Date(trade.closed_at).toLocaleString():''}{trade.outcome_r!=null?' · Result '+trade.outcome_r+'R':''}</p>{trade.outcome_notes&&<p className="nax-muted">{trade.outcome_notes}</p>}</div>;
+          })}</div>}
+          <div className="nax-actions"><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh history'}</button><button type="button" className="nax-secondary" onClick={()=>setPage(historyAgentId)}>Back to agent</button></div>
+        </div>;
+      })()}
     </>:<>
       <button type="button" className="nax-back" onClick={()=>setPage('home')}><ArrowLeft size={16}/> All AI agents</button>
       <div className="nax-subhead"><div><span className="nax-tag">{agent.tag}</span><h2>{agent.name}</h2><p>{agent.description}</p></div><div className="nax-agent-state"><span className={'nax-state-pill'+(config.enabled?' on':'')}>{config.enabled?'AUTO-MONITORING':'STOPPED'}</span><button type="button" className={'nax-toggle'+(config.enabled?' stop':'')} onClick={async()=>{const next={...config,enabled:!config.enabled};setConfigs(old=>({...old,[agent.id]:next}));setSaved(false);try{await persistAgentConfig(agent.id,next);setAnalysisError('')}catch(error){setConfigs(old=>({...old,[agent.id]:{...old[agent.id],enabled:config.enabled}}));setAnalysisError(error.message||'Agent schedule could not be updated.')}}}>{config.enabled?'Stop monitoring':'Start monitoring'}</button></div></div>
@@ -480,7 +503,7 @@ export default function NexusAgents() {
                 {trades.length===0?<p className="nax-muted">No simulated trades recorded yet. Keep automatic monitoring active; the next qualifying setup will be tracked.</p>:
                   <>
                   <div style={{display:'grid',gap:9}}>
-                   {(showAllTradeOutcomes?trades:trades.slice(0,2)).map(trade=>{
+                   {trades.slice(0,5).map(trade=>{
                       const status=trade.status==='win'?'TAKE PROFIT':trade.status==='loss'?'STOP LOSS':'OPEN';
                       const tone=trade.status==='win'?'#55d6a2':trade.status==='loss'?'#ff8585':'#f0c674';
                       const pipResult=trade.market_context?.outcomePips!=null
@@ -498,9 +521,7 @@ export default function NexusAgents() {
                       </div>
                     })}
                   </div>
-                  {trades.length>2&&<div className="nax-actions" style={{marginTop:10}}>
-                    <button type="button" className="nax-secondary" onClick={()=>setShowAllTradeOutcomes(value=>!value)}>{showAllTradeOutcomes?'Show Less':`See More (${trades.length-2} more)`}</button>
-                  </div>}
+                  {trades.length>5&&<div className="nax-actions" style={{marginTop:10}}><button type="button" className="nax-secondary" onClick={()=>{setHistoryAgentId(agent.id);setPage('history')}}>View full history ({trades.length} trades) <ArrowLeft size={13} style={{transform:'rotate(180deg)'}}/></button></div>}
                   </>}
 
               </div>;
