@@ -12,8 +12,8 @@ import * as signalR from '@microsoft/signalr'
 import {
   Activity, BarChart3, BookOpen, Calculator, ClipboardCheck, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
-  Bot, CandlestickChart, Trash2, Target, GraduationCap, Mic,
-  UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable, Volume2
+  Bot, CandlestickChart, Trash2, Target, GraduationCap,
+  UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
 } from 'lucide-react'
 
 const navigation = [
