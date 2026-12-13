@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
 import TradePlanner from './TradePlanner.jsx'
 import Academy from './Academy.jsx'
@@ -11,7 +11,7 @@ import * as signalR from '@microsoft/signalr'
 import {
   Activity, BarChart3, BookOpen, Calculator, ClipboardCheck, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
-  Bot, CandlestickChart, Trash2, Target, GraduationCap,
+  Bot, CandlestickChart, Trash2, Target, GraduationCap, Mic, AudioLines,
   UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
 } from 'lucide-react'
 
@@ -529,6 +529,11 @@ function App() {
   const [assistantLoading, setAssistantLoading] = useState(false)
   const [assistantError, setAssistantError] = useState('')
   const [assistantExpanded, setAssistantExpanded] = useState(false)
+  const [voiceEnabled, setVoiceEnabled] = useState(false)
+  const [voiceState, setVoiceState] = useState('idle')
+  const [showWelcome, setShowWelcome] = useState(false)
+  const recognitionRef = useRef(null)
+  const lastSpokenIndexRef = useRef(-1)
   useEffect(() => {
     let alive = true
     supabase.auth.getSession().then(({ data, error }) => {
@@ -545,6 +550,36 @@ function App() {
     })
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
+
+  useEffect(() => {
+    if (!authReady || !user) return
+    setShowWelcome(true)
+    const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 2600)
+    return () => window.clearTimeout(welcomeTimer)
+  }, [authReady, user?.id])
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) recognitionRef.current.abort()
+      if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!voiceEnabled || !assistantMessages.length || typeof window === 'undefined' || !window.speechSynthesis) return
+    const index = assistantMessages.length - 1
+    const latest = assistantMessages[index]
+    if (latest.role !== 'assistant' || lastSpokenIndexRef.current === index) return
+    lastSpokenIndexRef.current = index
+    const utterance = new SpeechSynthesisUtterance(latest.text)
+    utterance.rate = 1
+    utterance.pitch = 1.02
+    utterance.onstart = () => setVoiceState('speaking')
+    utterance.onend = () => setVoiceState('idle')
+    utterance.onerror = () => setVoiceState('idle')
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(utterance)
+  }, [assistantMessages, voiceEnabled])
 
   useEffect(() => {
     if (!user) {
@@ -635,12 +670,11 @@ function App() {
   const current = navigation.find(n => n.id === active)
   function navigate(id) { setActive(id); setMenuOpen(false) }
   function openMarketChart(symbol) { setSelectedMarket(symbol); navigate('markets') }
-  async function sendAssistantMessage(event) {
-    event.preventDefault()
-    const message = assistantQuestion.trim()
-    if (!message || assistantLoading) return
+  async function askAssistant(message) {
+    const prompt = String(message || '').trim()
+    if (!prompt || assistantLoading) return
     const previous = assistantMessages
-    setAssistantMessages(current => [...current, { role: 'user', text: message }])
+    setAssistantMessages(current => [...current, { role: 'user', text: prompt }])
     setAssistantQuestion('')
     setAssistantError('')
     setAssistantLoading(true)
@@ -649,7 +683,7 @@ function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + accessToken },
         body: JSON.stringify({
-          message,
+          message: prompt,
           instrument: assistantInstrument,
           interval: assistantInterval,
           history: previous.map(item => ({ role: item.role === 'assistant' ? 'model' : 'user', text: item.text }))
@@ -658,11 +692,8 @@ function App() {
       const responseText = await response.text()
       let data = {}
       if (responseText.trim()) {
-        try {
-          data = JSON.parse(responseText)
-        } catch {
-          throw new Error(`The AI server returned an unreadable response (HTTP ${response.status}). Please check the server terminal for details.`)
-        }
+        try { data = JSON.parse(responseText) }
+        catch { throw new Error(`The AI server returned an unreadable response (HTTP ${response.status}). Please check the server terminal for details.`) }
       }
       if (!response.ok) throw new Error(data.error || `The AI request failed (HTTP ${response.status}).`)
       if (!data.answer) throw new Error(data.error || 'The AI server returned an empty answer. Please check the server terminal for details.')
@@ -673,10 +704,58 @@ function App() {
       setAssistantLoading(false)
     }
   }
+  async function sendAssistantMessage(event) {
+    event.preventDefault()
+    await askAssistant(assistantQuestion)
+  }
+  function toggleVoice() {
+    if (voiceState === 'speaking' && window.speechSynthesis) {
+      window.speechSynthesis.cancel()
+      setVoiceState('idle')
+      return
+    }
+    if (voiceState === 'listening' && recognitionRef.current) {
+      recognitionRef.current.stop()
+      setVoiceState('idle')
+      return
+    }
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+    if (!SpeechRecognition) {
+      setAssistantError('Voice input is not supported by this browser. Try the latest Chrome browser.')
+      return
+    }
+    setVoiceEnabled(true)
+    setAssistantError('')
+    const recognition = new SpeechRecognition()
+    recognition.lang = navigator.language || 'en-US'
+    recognition.interimResults = false
+    recognition.continuous = false
+    recognition.onstart = () => setVoiceState('listening')
+    recognition.onresult = event => {
+      const transcript = event.results?.[0]?.[0]?.transcript?.trim()
+      if (transcript) askAssistant(transcript)
+    }
+    recognition.onerror = event => {
+      setVoiceState('idle')
+      if (event.error !== 'no-speech' && event.error !== 'aborted') setAssistantError('Voice input stopped: ' + event.error)
+    }
+    recognition.onend = () => setVoiceState(current => current === 'listening' ? 'idle' : current)
+    recognitionRef.current = recognition
+    try { recognition.start() }
+    catch { setVoiceState('idle'); setAssistantError('Could not start the microphone. Check browser microphone permission.') }
+  }
   if (!authReady) return <div className="auth-loading">Loading YUJAY Trading Nexus…</div>
   if (!user) return <Auth message={accountMessage} />
 
-  return <div className="app-shell">
+  return <div className="app-shell">\n    {showWelcome && <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
+      <div className="nexus-welcome-glow" />
+      <div className="nexus-welcome-mark"><span>Y</span><i /><i /><i /></div>
+      <span className="nexus-welcome-kicker">WELCOME TO</span>
+      <strong>YUJAY <em>TRADING NEXUS</em></strong>
+      <small>Think clearly. Trade with discipline.</small>
+      <div className="nexus-welcome-progress"><i /></div>
+    </div>}
+
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="YUJAY Nexus" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
       <div className="nav-label">WORKSPACE</div>
@@ -754,7 +833,15 @@ function App() {
           {assistantError && <p className="assistant-error" role="alert">{assistantError}</p>}
           <form className="assistant-compose" onSubmit={sendAssistantMessage}>
             <label className="assistant-label">Your question<textarea rows="3" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} maxLength={4000} placeholder="Ask about trading, technical analysis or risk management…" /></label>
-            <button className="primary-button" type="submit" disabled={!assistantQuestion.trim() || assistantLoading}>{assistantLoading ? 'Sending…' : 'Send to AI'} <ChevronRight size={16} /></button>
+            <div className="assistant-compose-actions">
+              <button type="button" className={'nexus-voice-button ' + voiceState} onClick={toggleVoice} aria-label={voiceState === 'listening' ? 'Stop listening' : voiceState === 'speaking' ? 'Stop speaking' : 'Talk to Nexus AI'} title={voiceState === 'listening' ? 'Listening — tap to stop' : voiceState === 'speaking' ? 'Speaking — tap to stop' : 'Talk to Nexus AI'}>
+                <span className="voice-orbit voice-orbit-one" /><span className="voice-orbit voice-orbit-two" />
+                <span className="voice-core"><Mic size={21} /></span>
+                <span className="voice-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
+              </button>
+              <span className="voice-status" aria-live="polite">{voiceState === 'listening' ? 'Listening to you…' : voiceState === 'speaking' ? 'Nexus is speaking…' : 'Talk to Nexus'}</span>
+              <button className="primary-button" type="submit" disabled={!assistantQuestion.trim() || assistantLoading}>{assistantLoading ? 'Sending…' : 'Send to AI'} <ChevronRight size={16} /></button>
+            </div>
           </form>
           <p className="disclaimer"><ShieldCheck size={16} /> Educational use only. Market data is indicative and may differ from your broker. Verify prices before trading. Trading involves risk.</p>
         </section>}
