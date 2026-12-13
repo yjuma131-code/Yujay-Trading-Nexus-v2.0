@@ -521,12 +521,12 @@ export default function NexusAgents() {
                       </div>
                     })}
                   </div>
-                  {trades.length>5&&<div className="nax-actions" style={{marginTop:10}}><button type="button" className="nax-secondary" onClick={()=>{setHistoryAgentId(agent.id);setPage('history')}}>View full history ({trades.length} trades) <ArrowLeft size={13} style={{transform:'rotate(180deg)'}}/></button></div>}
+                  
                   </>}
 
               </div>;
             })()}
-            <div className="nax-actions"><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh outcomes'}</button></div>
+            <div className="nax-actions"><button type="button" className="nax-secondary" onClick={()=>{setHistoryAgentId(agent.id);setPage('history')}}>Open trade history <ArrowLeft size={13} style={{transform:'rotate(180deg)'}}/></button><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh outcomes'}</button></div>
           </div>
 
         </div>})()}
