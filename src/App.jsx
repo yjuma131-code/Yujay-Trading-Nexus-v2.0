@@ -12,7 +12,7 @@ import {
   Activity, BarChart3, BookOpen, Calculator, ClipboardCheck, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
   Bot, CandlestickChart, Trash2, Target, GraduationCap, Mic,
-  UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
+  UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable, Volume2
 } from 'lucide-react'
 
 const navigation = [
@@ -554,7 +554,7 @@ function App() {
   useEffect(() => {
     if (!authReady) return
     setShowWelcome(true)
-    const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 2600)
+    const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 10000)
     return () => window.clearTimeout(welcomeTimer)
   }, [authReady])
 
@@ -721,7 +721,20 @@ function App() {
     }
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
     if (!SpeechRecognition) {
-      setAssistantError('Voice input is not supported by this browser. Try the latest Chrome browser.')
+      const latestReply = [...assistantMessages].reverse().find(item => item.role === 'assistant')?.text
+      if (latestReply && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
+        setAssistantError('')
+        window.speechSynthesis.cancel()
+        const utterance = new SpeechSynthesisUtterance(latestReply)
+        utterance.rate = 1
+        utterance.pitch = 1.02
+        utterance.onstart = () => setVoiceState('speaking')
+        utterance.onend = () => setVoiceState('idle')
+        utterance.onerror = () => { setVoiceState('idle'); setAssistantError('Voice playback was interrupted. Please try again.') }
+        window.speechSynthesis.speak(utterance)
+        return
+      }
+      setAssistantError('This browser does not support microphone input. You can still type a question; voice playback will be available when an AI reply is ready.')
       return
     }
     setVoiceEnabled(true)
@@ -846,7 +859,7 @@ function App() {
             <div className="assistant-compose-actions">
               <button type="button" className={'nexus-voice-button ' + voiceState} onClick={toggleVoice} aria-label={voiceState === 'listening' ? 'Stop listening' : voiceState === 'speaking' ? 'Stop speaking' : 'Talk to Nexus AI'} title={voiceState === 'listening' ? 'Listening — tap to stop' : voiceState === 'speaking' ? 'Speaking — tap to stop' : 'Talk to Nexus AI'}>
                 <span className="voice-orbit voice-orbit-one" /><span className="voice-orbit voice-orbit-two" />
-                <span className="voice-core"><Mic size={21} /></span>
+                <span className="voice-core">{voiceState === 'speaking' ? <Volume2 size={21} /> : <Mic size={21} />}</span>
                 <span className="voice-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
               </button>
               <span className="voice-status" aria-live="polite">{voiceState === 'listening' ? 'Listening to you…' : voiceState === 'speaking' ? 'Nexus is speaking…' : 'Talk to Nexus'}</span>
