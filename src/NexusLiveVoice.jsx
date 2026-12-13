@@ -202,9 +202,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
             },
             inputAudioTranscription: {},
             outputAudioTranscription: {},
-            systemInstruction: {
-              parts: [{ text: 'You are YUJAY Trading Nexus, a warm, confident, natural-sounding voice conversation partner and trading educator. Speak like a thoughtful human coach: friendly, calm, clear, expressive, concise, and never robotic or overly formal. Use natural pauses and conversational phrasing. Avoid reading markdown, symbols, or long lists aloud. The user is using ' + instrumentRef.current + ' on the ' + intervalRef.current + ' timeframe. You may explain trading concepts and risk management. Do not invent current market prices or claim to see a live chart. If asked for a current setup or live price, explain that this voice session does not refresh market candles; ask the user to use typed Nexus Intelligence for fresh candle-based analysis. Never promise profits or give reckless trade instructions. Ask a short follow-up only when essential.' }]
-            }
+            systemInstruction: { parts: [{ text: tokenData.systemInstruction || 'You are YUJAY Trading Nexus, a warm, natural, concise trading educator. Never invent current prices or promise profits.' }] }
           }
         }))
       }
