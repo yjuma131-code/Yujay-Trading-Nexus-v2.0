@@ -892,8 +892,51 @@ app.post('/api/nexus/internal/agent-cycle', async (req, res) => {
         timeframe: config.timeframe
       });
 
-      // Outcome monitoring runs separately from signal generation.
-      const paperTradeUpdate = null;
+      // Signal creation remains part of the agent cycle; outcome monitoring is separate.
+      let paperTradeUpdate = null;
+      if (['BUY', 'SELL'].includes(String(analysis.decision || '').toUpperCase()) &&
+          Number(analysis.confluenceScore) >= 4 && analysis.setup) {
+        const entry = Number(analysis.setup.entryReference);
+        const stop = Number(analysis.setup.stopLoss);
+        const target = Number(analysis.setup.takeProfit);
+        const direction = String(analysis.decision).toUpperCase();
+        if ([entry, stop, target].every(Number.isFinite) &&
+            (direction === 'BUY' ? stop < entry && target > entry : stop > entry && target < entry)) {
+          const closedBars = market.candles.filter(candle => !candle.isOpen);
+          const signalBar = closedBars[closedBars.length - 1];
+          const signalBarTime = signalBar?.time || Math.floor(Date.now() / 1000);
+          const { data: duplicateRows, error: duplicateError } = await mt5Admin.from('nexus_learning_records')
+            .select('id,market_context').eq('user_id', config.user_id).eq('agent', config.agent)
+            .eq('symbol', market.symbol)
+            .gte('created_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()).limit(100);
+          if (duplicateError) throw new Error('Paper-trade duplicate check failed.');
+          const duplicate = (duplicateRows || []).some(row =>
+            row.market_context?.paperTrade === true &&
+            row.market_context?.signalBarTime === signalBarTime &&
+            row.market_context?.direction === direction
+          );
+          if (!duplicate) {
+            const pipSpec = getPipSpec(market.symbol);
+            const { data: createdPaper, error: createPaperError } = await mt5Admin.from('nexus_learning_records').insert({
+              user_id: config.user_id, agent: config.agent, strategy_version: 'paper-2.0',
+              symbol: market.symbol, timeframe: config.timeframe, direction,
+              signal_price: entry, entry_price: entry, stop_loss: stop, take_profit: target,
+              confidence: Number(analysis.confluenceScore) * 20, status: 'pending',
+              market_context: {
+                paperTrade: true, direction, signalBarTime, source: 'BiQuote OHLC',
+                priceType: 'indicative', pipSize: pipSpec.size, pipUnit: pipSpec.label,
+                confluenceScore: analysis.confluenceScore, maxConfluenceScore: analysis.maxConfluenceScore
+              },
+              outcome_notes: 'SIMULATED PAPER TRADE · No broker order was placed.'
+            }).select('id').single();
+            if (createPaperError) throw new Error('Paper trade could not be recorded.');
+            paperTradeUpdate = { opened: true, recordId: createdPaper.id };
+          } else {
+            paperTradeUpdate = { duplicate: true };
+          }
+        }
+      }
+      analysis.paperTrade = paperTradeUpdate;
       const { error: insertError } = await mt5Admin.from('nexus_agent_runs').insert({
         user_id: config.user_id,
         agent: config.agent,
