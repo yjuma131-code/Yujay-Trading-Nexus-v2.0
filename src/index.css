@@ -1022,3 +1022,30 @@ html,body{background:#07090d;color:#e5e9ef}
 @media(prefers-reduced-motion:reduce){
   .nexus-welcome,.nexus-welcome *{animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
+
+
+/* Live voice conversation: centered, tactile, quiet audio feedback */
+.assistant-compose-actions{justify-content:center;align-items:center;gap:18px}
+.assistant-compose-actions .primary-button{margin-left:0}
+.nexus-live-voice{width:100%;flex:1 0 100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px 12px 10px;text-align:center}
+.nexus-live-voice-button{position:relative;isolation:isolate;display:grid;place-items:center;width:82px;height:82px;padding:0;border:1px solid rgba(115,194,255,.7);border-radius:50%;background:radial-gradient(circle at 34% 25%,#4c85bd 0%,#244d79 43%,#0b1728 100%);color:#f3f9ff;box-shadow:0 0 0 1px rgba(93,171,255,.12),0 10px 32px rgba(0,0,0,.38),inset 0 2px 12px rgba(255,255,255,.18);cursor:pointer;overflow:visible;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.nexus-live-voice-button:hover{transform:translateY(-2px) scale(1.035);box-shadow:0 0 0 6px rgba(67,158,255,.1),0 14px 38px rgba(35,131,224,.25),inset 0 2px 12px rgba(255,255,255,.2)}
+.nexus-live-voice-button:active{transform:scale(.96)}
+.nexus-live-voice-core{position:relative;z-index:3;width:48px;height:48px;display:grid;place-items:center;border:1px solid rgba(225,242,255,.42);border-radius:50%;background:linear-gradient(145deg,rgba(198,228,255,.22),rgba(15,55,96,.55));box-shadow:inset 0 1px 8px rgba(255,255,255,.2),0 3px 12px rgba(0,0,0,.22)}
+.nexus-live-voice-aura,.nexus-live-voice-rings{position:absolute;inset:-5px;border:1px solid rgba(123,199,255,.42);border-radius:50%;opacity:0;pointer-events:none}
+.nexus-live-voice-aura.aura-two{inset:-12px;border-color:rgba(91,169,255,.22)}
+.nexus-live-voice-button.listening .nexus-live-voice-aura,.nexus-live-voice-button.speaking .nexus-live-voice-aura{opacity:1;animation:liveVoicePulse 1.8s ease-out infinite}
+.nexus-live-voice-button.listening .aura-two,.nexus-live-voice-button.speaking .aura-two{animation-delay:.85s}
+.nexus-live-voice-button.speaking{border-color:#9ce5ff;box-shadow:0 0 0 6px rgba(64,194,255,.1),0 0 42px rgba(57,177,255,.35),inset 0 2px 12px rgba(255,255,255,.2)}
+.nexus-live-voice-button.listening{border-color:#79dfcb;box-shadow:0 0 0 6px rgba(65,218,182,.1),0 0 38px rgba(57,206,170,.28)}
+.nexus-live-voice-button.connecting .nexus-live-voice-core svg{animation:liveVoiceSpin 1.2s linear infinite}
+.nexus-live-voice-label{font-size:12px;font-weight:650;color:#dbe9f7;letter-spacing:.02em}
+.nexus-live-voice-label.listening{color:#8ce4d0}
+.nexus-live-voice-label.speaking{color:#9bdcff}
+.nexus-live-voice-label.error{color:#ffabb0}
+.nexus-live-voice-hint{margin:0;color:#7f91a8;font-size:10px;letter-spacing:.025em}
+.nexus-live-voice-error{max-width:420px;margin:0;color:#ffabb0;font-size:11px;line-height:1.5}
+@keyframes liveVoicePulse{0%{transform:scale(.82);opacity:.72}100%{transform:scale(1.55);opacity:0}}
+@keyframes liveVoiceSpin{to{transform:rotate(360deg)}}
+@media(max-width:640px){.nexus-live-voice{padding:12px 8px 8px}.nexus-live-voice-button{width:76px;height:76px}.assistant-compose-actions{gap:14px}}
+@media(prefers-reduced-motion:reduce){.nexus-live-voice-button,.nexus-live-voice-aura,.nexus-live-voice-core svg{animation:none!important;transition:none!important}}
