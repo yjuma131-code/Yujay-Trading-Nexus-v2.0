@@ -6,6 +6,7 @@ import Auth from './Auth.jsx'
 import NexusAgents from './NexusAgents.jsx'
 import { PerformanceCentre, EconomicCalendar, BrokerDirectory, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
 import CommunitySection from './CommunitySection.jsx'
+import NexusLiveVoice from './NexusLiveVoice.jsx'
 import { supabase } from './lib/supabase.js'
 import * as signalR from '@microsoft/signalr'
 import {
@@ -529,11 +530,8 @@ function App() {
   const [assistantLoading, setAssistantLoading] = useState(false)
   const [assistantError, setAssistantError] = useState('')
   const [assistantExpanded, setAssistantExpanded] = useState(false)
-  const [voiceEnabled, setVoiceEnabled] = useState(false)
-  const [voiceState, setVoiceState] = useState('idle')
+  const [liveVoiceState, setLiveVoiceState] = useState('idle')
   const [showWelcome, setShowWelcome] = useState(false)
-  const recognitionRef = useRef(null)
-  const lastSpokenIndexRef = useRef(-1)
   useEffect(() => {
     let alive = true
     supabase.auth.getSession().then(({ data, error }) => {
@@ -557,29 +555,6 @@ function App() {
     const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 10000)
     return () => window.clearTimeout(welcomeTimer)
   }, [authReady])
-
-  useEffect(() => {
-    return () => {
-      if (recognitionRef.current) recognitionRef.current.abort()
-      if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel()
-    }
-  }, [])
-
-  useEffect(() => {
-    if (!voiceEnabled || !assistantMessages.length || typeof window === 'undefined' || !window.speechSynthesis) return
-    const index = assistantMessages.length - 1
-    const latest = assistantMessages[index]
-    if (latest.role !== 'assistant' || lastSpokenIndexRef.current === index) return
-    lastSpokenIndexRef.current = index
-    const utterance = new SpeechSynthesisUtterance(latest.text)
-    utterance.rate = 1
-    utterance.pitch = 1.02
-    utterance.onstart = () => setVoiceState('speaking')
-    utterance.onend = () => setVoiceState('idle')
-    utterance.onerror = () => setVoiceState('idle')
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(utterance)
-  }, [assistantMessages, voiceEnabled])
 
   useEffect(() => {
     if (!user) {
@@ -708,55 +683,6 @@ function App() {
     event.preventDefault()
     await askAssistant(assistantQuestion)
   }
-  function toggleVoice() {
-    if (voiceState === 'speaking' && window.speechSynthesis) {
-      window.speechSynthesis.cancel()
-      setVoiceState('idle')
-      return
-    }
-    if (voiceState === 'listening' && recognitionRef.current) {
-      recognitionRef.current.stop()
-      setVoiceState('idle')
-      return
-    }
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
-    if (!SpeechRecognition) {
-      const latestReply = [...assistantMessages].reverse().find(item => item.role === 'assistant')?.text
-      if (latestReply && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined') {
-        setAssistantError('')
-        window.speechSynthesis.cancel()
-        const utterance = new SpeechSynthesisUtterance(latestReply)
-        utterance.rate = 1
-        utterance.pitch = 1.02
-        utterance.onstart = () => setVoiceState('speaking')
-        utterance.onend = () => setVoiceState('idle')
-        utterance.onerror = () => { setVoiceState('idle'); setAssistantError('Voice playback was interrupted. Please try again.') }
-        window.speechSynthesis.speak(utterance)
-        return
-      }
-      setAssistantError('This browser does not support microphone input. You can still type a question; voice playback will be available when an AI reply is ready.')
-      return
-    }
-    setVoiceEnabled(true)
-    setAssistantError('')
-    const recognition = new SpeechRecognition()
-    recognition.lang = navigator.language || 'en-US'
-    recognition.interimResults = false
-    recognition.continuous = false
-    recognition.onstart = () => setVoiceState('listening')
-    recognition.onresult = event => {
-      const transcript = event.results?.[0]?.[0]?.transcript?.trim()
-      if (transcript) askAssistant(transcript)
-    }
-    recognition.onerror = event => {
-      setVoiceState('idle')
-      if (event.error !== 'no-speech' && event.error !== 'aborted') setAssistantError('Voice input stopped: ' + event.error)
-    }
-    recognition.onend = () => setVoiceState(current => current === 'listening' ? 'idle' : current)
-    recognitionRef.current = recognition
-    try { recognition.start() }
-    catch { setVoiceState('idle'); setAssistantError('Could not start the microphone. Check browser microphone permission.') }
-  }
   if (!authReady) return <div className="auth-loading">Loading YUJAY Trading Nexus…</div>
   if (!user) return <>
     <Auth message={accountMessage} />
@@ -843,7 +769,7 @@ function App() {
             {assistantMessages.length === 0 && <div className="assistant-empty"><Bot size={25} /><b>What would you like to learn or analyse?</b><span>Try: “Explain how to identify a false breakout on XAU/USD.”</span></div>}
             {assistantMessages.map((item, index) => {
               const decision = item.role === 'assistant' ? item.text.match(/TRADE DECISION:\s*(BUY|SELL|WAIT|NO TRADE)/i) : null;
-              return <div key={index} className={'assistant-message-row ' + item.role + (voiceState === 'speaking' && item.role === 'assistant' && index === assistantMessages.length - 1 ? ' is-speaking' : '')}>
+              return <div key={index} className={'assistant-message-row ' + item.role + (liveVoiceState === 'speaking' && item.role === 'assistant' && index === assistantMessages.length - 1 ? ' is-speaking' : '')}>
                 <article className={'assistant-message ' + item.role}>
                   <b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b>
                   <p>{item.text}</p>
@@ -857,12 +783,18 @@ function App() {
           <form className="assistant-compose" onSubmit={sendAssistantMessage}>
             <label className="assistant-label">Your question<textarea rows="3" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} maxLength={4000} placeholder="Ask about trading, technical analysis or risk management…" /></label>
             <div className="assistant-compose-actions">
-              <button type="button" className={'nexus-voice-button ' + voiceState} onClick={toggleVoice} aria-label={voiceState === 'listening' ? 'Stop listening' : voiceState === 'speaking' ? 'Stop speaking' : 'Talk to Nexus AI'} title={voiceState === 'listening' ? 'Listening — tap to stop' : voiceState === 'speaking' ? 'Speaking — tap to stop' : 'Talk to Nexus AI'}>
-                <span className="voice-orbit voice-orbit-one" /><span className="voice-orbit voice-orbit-two" />
-                <span className="voice-core">{voiceState === 'speaking' ? <Volume2 size={21} /> : <Mic size={21} />}</span>
-                <span className="voice-wave" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /></span>
-              </button>
-              <span className="voice-status" aria-live="polite">{voiceState === 'listening' ? 'Listening to you…' : voiceState === 'speaking' ? 'Nexus is speaking…' : 'Talk to Nexus'}</span>
+              <NexusLiveVoice
+                accessToken={accessToken}
+                instrument={assistantInstrument}
+                interval={assistantInterval}
+                onTranscript={(role, text) => setAssistantMessages(current => {
+                  const last = current[current.length - 1]
+                  if (last?.role === role) return [...current.slice(0, -1), { ...last, text: last.text + text }]
+                  return [...current, { role, text }]
+                })}
+                onState={setLiveVoiceState}
+                onError={message => setAssistantError(message)}
+              />
               <button className="primary-button" type="submit" disabled={!assistantQuestion.trim() || assistantLoading}>{assistantLoading ? 'Sending…' : 'Send to AI'} <ChevronRight size={16} /></button>
             </div>
           </form>
