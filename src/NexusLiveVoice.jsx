@@ -61,6 +61,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
   const [state, setState] = useState('idle')
   const [error, setError] = useState('')
   const socketRef = useRef(null)
+  const setupTimeoutRef = useRef(null)
   const streamRef = useRef(null)
   const inputContextRef = useRef(null)
   const outputContextRef = useRef(null)
@@ -98,6 +99,10 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
 
   function cleanup() {
     activeRef.current = false
+    if (setupTimeoutRef.current) {
+      window.clearTimeout(setupTimeoutRef.current)
+      setupTimeoutRef.current = null
+    }
     if (processorRef.current) {
       processorRef.current.onaudioprocess = null
       processorRef.current.disconnect()
@@ -191,12 +196,20 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
       const socketUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(tokenData.token)
       const socket = new WebSocket(socketUrl)
       socketRef.current = socket
+      setupTimeoutRef.current = window.setTimeout(() => {
+        if (!activeRef.current || socketRef.current !== socket || state !== 'connecting') return
+        const message = 'Google Live AI did not finish connecting within 15 seconds. Please try again.'
+        setError(message)
+        onErrorRef.current?.(message)
+        cleanup()
+        setVoiceState('error')
+      }, 15000)
 
       socket.onopen = () => {
         if (!activeRef.current) return
         socket.send(JSON.stringify({
           setup: {
-            model: 'models/gemini-2.5-flash-native-audio-preview-12-2025',
+            model: 'models/gemini-3.8-live',
             generationConfig: {
               responseModalities: ['AUDIO'],
               speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } },
@@ -214,6 +227,10 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
         let message
         try { message = JSON.parse(event.data) } catch { return }
         if (message.setupComplete) {
+          if (setupTimeoutRef.current) {
+            window.clearTimeout(setupTimeoutRef.current)
+            setupTimeoutRef.current = null
+          }
           setVoiceState('listening')
           const inputSource = inputContext.createMediaStreamSource(stream)
           const processor = inputContext.createScriptProcessor(4096, 1, 1)
@@ -261,7 +278,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
       }
       socket.onclose = event => {
         if (!activeRef.current) return
-        const message = event.reason || 'The live voice session ended. Tap the button to reconnect.'
+        const message = event.reason || `Google Live AI closed the connection (code ${event.code}). Tap the button to reconnect.`
         setError(message)
         cleanup()
         setVoiceState('error')
