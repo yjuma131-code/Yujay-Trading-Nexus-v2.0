@@ -552,11 +552,11 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!authReady || !user) return
+    if (!authReady) return
     setShowWelcome(true)
     const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 2600)
     return () => window.clearTimeout(welcomeTimer)
-  }, [authReady, user?.id])
+  }, [authReady])
 
   useEffect(() => {
     return () => {
@@ -745,7 +745,17 @@ function App() {
     catch { setVoiceState('idle'); setAssistantError('Could not start the microphone. Check browser microphone permission.') }
   }
   if (!authReady) return <div className="auth-loading">Loading YUJAY Trading Nexus…</div>
-  if (!user) return <Auth message={accountMessage} />
+  if (!user) return <>
+    <Auth message={accountMessage} />
+    {showWelcome && <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
+      <div className="nexus-welcome-glow" />
+      <div className="nexus-welcome-mark"><span>Y</span><i /><i /><i /></div>
+      <span className="nexus-welcome-kicker">WELCOME TO</span>
+      <strong>YUJAY <em>TRADING NEXUS</em></strong>
+      <small>Think clearly. Trade with discipline.</small>
+      <div className="nexus-welcome-progress"><i /></div>
+    </div>}
+  </>
 
   return <div className="app-shell">\n    {showWelcome && <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
       <div className="nexus-welcome-glow" />
