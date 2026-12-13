@@ -1276,15 +1276,8 @@ app.post('/api/voice/token', requireYujayUser, async (req, res) => {
       body: JSON.stringify({
         uses: 1,
         expireTime: expiresAt,
-        newSessionExpireTime: newSessionExpiresAt,
-        liveConnectConstraints: {
-          model: 'models/gemini-2.5-flash-native-audio-preview-12-2025',
-          config: {
-            responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }
-          }
-        }
-      })
+        newSessionExpireTime: newSessionExpiresAt
+      }))
     });
     const payload = await response.json().catch(() => ({}));
     if (!response.ok || !payload.name) {
