@@ -953,3 +953,9 @@ html,body{background:#07090d;color:#e5e9ef}
 @media(prefers-reduced-motion:reduce){.nexus-welcome,.nexus-welcome *,.nexus-voice-button,.nexus-voice-button *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 /* App icon and in-app marks use softened rounded geometry. */
 .brand-full-logo{border-radius:18px;overflow:hidden}
+
+.nexus-voice-button.speaking .voice-core{animation:voiceCorePulse .42s ease-in-out infinite alternate}
+.nexus-voice-button.speaking{animation:voiceButtonPulse .9s ease-in-out infinite}
+@keyframes voiceCorePulse{from{transform:translate3d(-1px,0,0) rotate(-1deg) scale(.97)}to{transform:translate3d(1px,-1px,0) rotate(1deg) scale(1.04)}}
+@keyframes voiceButtonPulse{0%,100%{box-shadow:0 0 0 4px rgba(74,150,255,.10),0 0 24px rgba(57,137,255,.24)}50%{box-shadow:0 0 0 7px rgba(74,150,255,.17),0 0 42px rgba(57,137,255,.42)}}
+.assistant-message-row.is-speaking .assistant-message{border-color:rgba(104,178,255,.62);box-shadow:0 0 0 1px rgba(104,178,255,.08),0 0 24px rgba(35,126,220,.10)}
