@@ -1,3 +1,23 @@
+-- Align the database with fields already consumed by the community feed.
+alter table public.community_profiles
+  add column if not exists is_verified boolean not null default false;
+
+alter table public.community_reactions
+  add column if not exists reaction text not null default '👍'
+  check (reaction in ('👍','❤️','🔥','😂','🚀','👏'));
+
+create table if not exists public.community_post_views (
+  post_id uuid not null references public.community_posts(id) on delete cascade,
+  user_id uuid not null references public.community_profiles(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (post_id, user_id)
+);
+alter table public.community_post_views enable row level security;
+grant select, insert on public.community_post_views to authenticated;
+create policy "Members read post views" on public.community_post_views for select to authenticated using (true);
+create policy "Members record their own views" on public.community_post_views for insert to authenticated with check (user_id = (select auth.uid()));
+create index if not exists community_post_views_post_idx on public.community_post_views(post_id);
+
 -- Social platform expansion: member connections, saved content, inbox, notifications and events.
 alter table public.community_profiles
   add column if not exists avatar_url text,
