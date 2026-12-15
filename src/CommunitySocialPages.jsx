@@ -116,10 +116,10 @@ export default function CommunitySocialPage({ page, user }) {
         const r = await supabase.from('community_direct_messages').select('id,sender_id,recipient_id,body,read_at,created_at').or('sender_id.eq.' + user.id + ',recipient_id.eq.' + user.id).order('created_at', { ascending: true }).limit(500)
         if (r.error) throw r.error
         const peerIds = [...new Set((r.data || []).map(x => x.sender_id === user.id ? x.recipient_id : x.sender_id))]
-        const p = peerIds.length ? await supabase.from('community_profiles').select('id,display_name,is_verified').in('id', peerIds) : { data: [], error: null }
+        const p = await supabase.from('community_profiles').select('id,display_name,is_verified').neq('id', user.id).order('display_name').limit(100)
         if (p.error) throw p.error
         const names = Object.fromEntries((p.data || []).map(x => [x.id, x]))
-        setProfiles(peerIds.map(id => names[id]).filter(Boolean))
+        setProfiles(p.data || [])
         setRows((r.data || []).map(x => ({ ...x, peer: names[x.sender_id === user.id ? x.recipient_id : x.sender_id] })))
         if (!selectedPeer && peerIds.length) setSelectedPeer(peerIds[0])
       }
