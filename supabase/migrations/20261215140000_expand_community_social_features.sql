@@ -122,21 +122,23 @@ declare
   target_author uuid;
   activity_type text;
   activity_message text;
+  activity_actor uuid;
 begin
+  select author_id into target_author from public.community_posts where id = new.post_id;
   if tg_table_name = 'community_comments' then
-    select author_id into target_author from public.community_posts where id = new.post_id;
+    activity_actor := new.author_id;
     activity_type := 'comment';
     activity_message := 'commented on your post';
   else
-    select author_id into target_author from public.community_posts where id = new.post_id;
+    activity_actor := new.user_id;
     activity_type := 'reaction';
     activity_message := 'reacted to your post';
   end if;
-  if target_author is not null and target_author <> new.author_id and target_author <> new.user_id then
+  if target_author is not null and target_author <> activity_actor then
     insert into public.community_notifications(recipient_id, actor_id, notification_type, post_id, message)
     values (
       target_author,
-      coalesce(new.author_id, new.user_id),
+      activity_actor,
       activity_type,
       new.post_id,
       activity_message
