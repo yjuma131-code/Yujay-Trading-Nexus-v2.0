@@ -113,3 +113,43 @@ create policy "Members view event attendance" on public.community_event_rsvps fo
 create policy "Members RSVP as themselves" on public.community_event_rsvps for insert to authenticated with check (user_id = (select auth.uid()));
 create policy "Members update their RSVP" on public.community_event_rsvps for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy "Members cancel their RSVP" on public.community_event_rsvps for delete to authenticated using (user_id = (select auth.uid()));
+
+
+create or replace function public.notify_community_post_activity() returns trigger
+language plpgsql security definer set search_path = public
+as $$
+declare
+  target_author uuid;
+  activity_type text;
+  activity_message text;
+begin
+  if tg_table_name = 'community_comments' then
+    select author_id into target_author from public.community_posts where id = new.post_id;
+    activity_type := 'comment';
+    activity_message := 'commented on your post';
+  else
+    select author_id into target_author from public.community_posts where id = new.post_id;
+    activity_type := 'reaction';
+    activity_message := 'reacted to your post';
+  end if;
+  if target_author is not null and target_author <> new.author_id and target_author <> new.user_id then
+    insert into public.community_notifications(recipient_id, actor_id, notification_type, post_id, message)
+    values (
+      target_author,
+      coalesce(new.author_id, new.user_id),
+      activity_type,
+      new.post_id,
+      activity_message
+    );
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists community_comment_notification on public.community_comments;
+create trigger community_comment_notification after insert on public.community_comments
+for each row execute function public.notify_community_post_activity();
+
+drop trigger if exists community_reaction_notification on public.community_reactions;
+create trigger community_reaction_notification after insert on public.community_reactions
+for each row execute function public.notify_community_post_activity();
