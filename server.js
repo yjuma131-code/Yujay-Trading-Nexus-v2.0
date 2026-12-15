@@ -1009,11 +1009,12 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
     // It uses completed BiQuote candles and never sends orders to MT5.
     if (['scalper', 'day', 'swing'].includes(agent) && req.body?.recordLearning === false && mt5Admin) {
       const { data: openRows, error: openError } = await mt5Admin.from('nexus_learning_records')
-        .select('id,direction,signal_price,entry_price,stop_loss,take_profit,created_at,market_context')
+        .select('id,status,direction,signal_price,entry_price,stop_loss,take_profit,created_at,market_context')
         .eq('user_id', req.authUser.id).eq('agent', agent).eq('symbol', market.symbol)
-        .eq('status', 'pending').order('created_at', { ascending: true }).limit(100);
+        .order('created_at', { ascending: false }).limit(1000);
       if (openError) throw new Error('Paper-trade history could not be checked.');
-      const openPaper = (openRows || []).filter(row => row.market_context?.paperTrade === true);
+      const allPaper = (openRows || []).filter(row => row.market_context?.paperTrade === true);
+      const openPaper = allPaper.filter(row => row.status === 'pending');
       if (openPaper.length) {
         const trade = openPaper[0];
         const entryTime = Date.parse(trade.created_at);
@@ -1051,7 +1052,11 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
         } else {
           paperTradeUpdate = { open: true, recordId: trade.id };
         }
-      } else {
+      } else if (agent !== 'scalper') {
+        const eligibility = canOpenNexusPaperTrade(agent, allPaper, new Date());
+        if (!eligibility.allowed) {
+          paperTradeUpdate = { blocked: true, reason: eligibility.reason };
+        }
         const direction = String(analysis.decision || '').toUpperCase();
         const entry = Number(analysis.setup?.entryReference);
         const stop = Number(analysis.setup?.stopLoss);
@@ -1072,7 +1077,7 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
             row.market_context?.signalBarTime === signalBarTime &&
             row.market_context?.direction === direction
           );
-          if (!duplicate) {
+          if (!duplicate && eligibility.allowed) {
             const { data: created, error: createError } = await mt5Admin.from('nexus_learning_records').insert({
               user_id: req.authUser.id, agent, strategy_version: 'paper-1.0',
               symbol: market.symbol, timeframe, direction, signal_price: entry,
@@ -1088,8 +1093,10 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
             }).select('id').single();
             if (createError) throw new Error('Paper trade could not be recorded.');
             paperTradeUpdate = { opened: true, recordId: created.id };
-          } else {
+          } else if (duplicate) {
             paperTradeUpdate = { duplicate: true };
+          } else if (!eligibility.allowed) {
+            paperTradeUpdate = { blocked: true, reason: eligibility.reason };
           }
         }
       }
