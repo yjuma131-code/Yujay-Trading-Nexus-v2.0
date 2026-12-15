@@ -67,17 +67,19 @@ export default function CommunityFeed({ user }) {
       const rows = result.data || []
       const postIds = rows.map(row => row.id)
       const authorIds = [...new Set(rows.map(row => row.author_id))]
-      const [people, reactions, replies, views] = await Promise.all([
+      const [people, reactions, replies, views, bookmarks] = await Promise.all([
         authorIds.length ? supabase.from('community_profiles').select('id,display_name,role,is_verified').in('id', authorIds) : Promise.resolve({ data: [], error: null }),
         postIds.length ? supabase.from('community_reactions').select('post_id,user_id,reaction').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
         postIds.length ? supabase.from('community_comments').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
-        postIds.length ? supabase.from('community_post_views').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null })
+        postIds.length ? supabase.from('community_post_views').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
+        postIds.length ? supabase.from('community_bookmarks').select('post_id').eq('user_id', user.id).in('post_id', postIds) : Promise.resolve({ data: [], error: null })
       ])
-      for (const response of [people, reactions, replies, views]) if (response.error) throw response.error
+      for (const response of [people, reactions, replies, views, bookmarks]) if (response.error) throw response.error
       const profiles = Object.fromEntries((people.data || []).map(item => [item.id, item]))
       const reactionRows = reactions.data || []
       const commentRows = replies.data || []
       const viewRows = views.data || []
+      const bookmarkedIds = new Set((bookmarks.data || []).map(item => item.post_id))
       setPosts(rows.map(row => {
         const postReactions = reactionRows.filter(item => item.post_id === row.id)
         const counts = Object.fromEntries(REACTIONS.map(emoji => [emoji, postReactions.filter(item => item.reaction === emoji).length]))
@@ -88,7 +90,8 @@ export default function CommunityFeed({ user }) {
           myReaction: postReactions.find(item => item.user_id === user.id)?.reaction || null,
           likes: postReactions.length,
           commentCount: commentRows.filter(item => item.post_id === row.id).length,
-          views: viewRows.filter(item => item.post_id === row.id).length
+          views: viewRows.filter(item => item.post_id === row.id).length,
+          isBookmarked: bookmarkedIds.has(row.id)
         }
       }))
     } catch (err) {
@@ -207,6 +210,14 @@ export default function CommunityFeed({ user }) {
     }
   }
 
+  async function toggleBookmark(post) {
+    const result = post.isBookmarked
+      ? await supabase.from('community_bookmarks').delete().eq('user_id', user.id).eq('post_id', post.id)
+      : await supabase.from('community_bookmarks').insert({ user_id: user.id, post_id: post.id })
+    if (result.error) setError(result.error.message)
+    else { setNotice(post.isBookmarked ? 'Post removed from saved items.' : 'Post saved to your bookmarks.'); await loadFeed() }
+  }
+
   async function sharePost(post) {
     const url = window.location.origin + '/?communityPost=' + encodeURIComponent(post.id)
     const shareData = { title: post.title, text: post.body.slice(0, 180), url }
@@ -289,7 +300,7 @@ export default function CommunityFeed({ user }) {
           <h3>{post.title}</h3><p className="nc-post-body">{post.body}</p>
           <div className="nc-reaction-row">{REACTIONS.map(emoji => <button key={emoji} className={post.myReaction === emoji ? 'selected' : ''} onClick={() => reactToPost(post, emoji)}>{emoji}<small>{post.reactions[emoji] || ''}</small></button>)}<span className="nc-reaction-total">{post.likes} reactions</span></div>
           <div className="nc-post-stats"><span><Eye size={15}/> {post.views} views</span><span><MessageCircle size={15}/> {post.commentCount} comments</span><button onClick={() => sharePost(post)}><Share2 size={15}/> Share</button></div>
-          <div className="nc-post-actions"><button className={post.myReaction ? 'active' : ''} onClick={() => reactToPost(post, post.myReaction || '👍')}><ThumbsUp size={16}/> {post.myReaction ? 'Reacted' : 'Like'}</button><button onClick={async () => { const next = !openComments[post.id]; setOpenComments(current => ({...current,[post.id]:next})); if (next) await loadComments(post.id) }}><MessageCircle size={16}/> Comment</button><button onClick={() => sharePost(post)}><Share2 size={16}/> Share</button></div>
+          <div className="nc-post-actions"><button className={post.myReaction ? 'active' : ''} onClick={() => reactToPost(post, post.myReaction || '👍')}><ThumbsUp size={16}/> {post.myReaction ? 'Reacted' : 'Like'}</button><button onClick={async () => { const next = !openComments[post.id]; setOpenComments(current => ({...current,[post.id]:next})); if (next) await loadComments(post.id) }}><MessageCircle size={16}/> Comment</button><button onClick={() => sharePost(post)}><Share2 size={16}/> Share</button><button className={post.isBookmarked ? 'active' : ''} onClick={() => toggleBookmark(post)}><Bookmark size={16}/> {post.isBookmarked ? 'Saved' : 'Save'}</button></div>
           {openComments[post.id] && <div className="nc-comments">{(comments[post.id] || []).map(comment => <div className="nc-comment" key={comment.id}><span className="nc-avatar tiny">{initials(comment.author)}</span><div><b>{comment.author}</b><small>{timeAgo(comment.created_at)}</small><p>{comment.body}</p></div></div>)}<form onSubmit={event => {event.preventDefault(); addComment(post.id)}}><input value={draftComments[post.id] || ''} onChange={event => setDraftComments(current => ({...current,[post.id]:event.target.value}))} maxLength={2000} placeholder="Write a comment… 😊" /><button type="submit" disabled={!(draftComments[post.id] || '').trim()}><Send size={15}/></button></form></div>}
         </article>)}</div> : <div className="nc-empty"><span>💬</span><b>No conversations found yet</b><small>Be the first to share an idea with the Nexus community.</small></div>}
         {reportTarget && <div className="nc-report"><div><b>Report this post</b><button onClick={() => setReportTarget(null)}><X size={16}/></button></div><select value={reportReason} onChange={event => setReportReason(event.target.value)}><option>Spam or scam</option><option>Abusive or harassing</option><option>Misleading financial claim</option><option>Impersonation</option><option>Other</option></select><textarea value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={1000} placeholder="Add details (optional)…"/><button className="nc-post-button" onClick={submitReport}>Send report</button></div>}

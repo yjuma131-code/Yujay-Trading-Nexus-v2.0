@@ -1,7 +1,7 @@
 name: Build and verify
 on:
   push:
-    branches: [assistant-foundation, nexus-own-intelligence]
+    branches: [assistant-foundation, nexus-own-intelligence, community-social-platform]
   pull_request:
     branches: [assistant-foundation]
 
