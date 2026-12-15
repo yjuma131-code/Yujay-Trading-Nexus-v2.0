@@ -21,3 +21,27 @@ export function validateNexusAgentConfig({ agent, symbol, timeframe, enabled }) 
   if (typeof enabled !== 'boolean') errors.push('Enabled must be a boolean.');
   return { valid: errors.length === 0, errors };
 }
+
+/**
+ * Scalper paper execution is intentionally disabled until a safe, monitored
+ * exit model exists. Day allows one recorded paper entry per UTC date/symbol.
+ * Swing allows one open paper position per symbol until TP/SL closes it.
+ */
+export function canOpenNexusPaperTrade(agent, records = [], now = new Date()) {
+  const paperRecords = records.filter(row => row?.market_context?.paperTrade === true);
+  if (agent === 'scalper') return { allowed: false, reason: 'Scalper paper execution is paused until its profit-exit and emergency-loss controls are implemented.' };
+  if (agent === 'swing') {
+    const open = paperRecords.some(row => row.status === 'pending');
+    return open ? { allowed: false, reason: 'A Swing paper position is already open for this instrument.' } : { allowed: true, reason: null };
+  }
+  if (agent === 'day') {
+    const date = new Date(now);
+    const dayStart = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    const tradedToday = paperRecords.some(row => {
+      const created = Date.parse(row.created_at || '');
+      return Number.isFinite(created) && created >= dayStart;
+    });
+    return tradedToday ? { allowed: false, reason: 'This instrument already has a Day paper trade recorded today (UTC).' } : { allowed: true, reason: null };
+  }
+  return { allowed: false, reason: 'Unknown agent.' };
+}
