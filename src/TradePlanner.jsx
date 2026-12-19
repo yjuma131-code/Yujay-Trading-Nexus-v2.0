@@ -135,7 +135,7 @@ export default function TradePlanner({ userId }) {
     <div className="planner-sync-status" role="status">
       {syncStatus === 'synced' ? <><Cloud size={16} /> Cloud sync connected</> : syncStatus === 'connecting' ? <><Cloud size={16} /> Connecting to your account…</> : <><CloudOff size={16} /> Local backup mode · cloud sync needs attention</>}
     </div>
-    <form className="planner-form" onSubmit={savePlan}>
+    <details className="planner-disclosure" open><summary><b>Build a trade plan</b><small>Setup, risk and pre-trade checklist</small><ChevronRight size={16}/></summary><form className="planner-form" onSubmit={savePlan}>
       <div className="planner-grid">
         <label>Instrument<input value={symbol} onChange={e => setSymbol(e.target.value.toUpperCase())} maxLength={20} required /></label>
         <label>Direction<select value={direction} onChange={e => setDirection(e.target.value)}><option>Buy</option><option>Sell</option></select></label>
@@ -159,8 +159,8 @@ export default function TradePlanner({ userId }) {
       </div>
       {notice && <p className="planner-notice" role="status">{notice}</p>}
       <button className="primary-button" type="submit" disabled={!metrics || metrics.invalid || saving || loading}><Save size={16} /> {saving ? 'Saving…' : 'Save trade plan'}</button>
-    </form>
-    <div className="planner-saved">
+    </form></details>
+    <details className="planner-disclosure" open><summary><b>Saved plans</b><small>{plans.length} plans · {loading ? "loading" : "account"}</small><ChevronRight size={16}/></summary><div className="planner-saved">
       <div className="module-section-title"><h3>Saved plans</h3><span>{plans.length} saved · {loading ? 'loading' : 'account'}</span></div>
       {plans.length ? plans.map(plan => <article className="planner-plan" key={plan.cloudId || plan.id}>
         <div><b>{plan.symbol} · {plan.direction}</b><small>{plan.timeframe} · {plan.setup} · {new Date(plan.createdAt).toLocaleString()}</small></div>
@@ -169,7 +169,7 @@ export default function TradePlanner({ userId }) {
         {plan.thesis && <p>{plan.thesis}</p>}
         <small className="planner-prices">Entry {plan.entry} · Stop {plan.stop} · Target {plan.target}</small>
       </article>) : <div className="empty-state">{loading ? 'Loading your saved plans…' : 'Your saved trade plans will appear here.'}</div>}
-    </div>
+    </div></details>
     <p className="disclaimer"><ShieldCheck size={16} /> A checklist does not make a trade safe or profitable. This tool is for planning and discipline, not a trade signal or guarantee.</p>
   </section>
 }
