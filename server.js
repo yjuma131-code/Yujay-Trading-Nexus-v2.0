@@ -1028,6 +1028,7 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
   if (!mt5Limit('native-analysis:' + req.authUser.id, 12)) {
     return res.status(429).json({ error: 'Analysis limit reached. Please wait before requesting another analysis.' });
   }
+  if (!requireMt5Store(res)) return;
 
   try {
     const market = await getMarketCandles(symbol, timeframe, 180);
@@ -1149,7 +1150,7 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
           stop_loss: analysis.setup?.stopLoss ?? null,
           take_profit: analysis.setup?.takeProfit ?? null,
           confidence: Number.isInteger(analysis.confluenceScore) ? analysis.confluenceScore * 100 / (analysis.maxConfluenceScore || 1) : 0,
-          status: ['BUY', 'SELL'].includes(String(analysis.decision || '').toUpperCase()) && analysis.setup ? 'pending' : 'pending',
+          status: 'pending',
           market_context: {
             engine: analysis.engine,
             paperTrade: ['BUY', 'SELL'].includes(String(analysis.decision || '').toUpperCase()) && !!analysis.setup,
