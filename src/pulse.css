@@ -1,4 +1,4 @@
-:root{--pulse-bg:#0b0d10;--pulse-panel:#101419;--pulse-line:#222a32;--pulse-text:#edf1f5;--pulse-muted:#89949f;--pulse-accent:#82b8ff}
+.pulse-shell{--pulse-bg:#0b0d10;--pulse-panel:#101419;--pulse-line:#222a32;--pulse-text:#edf1f5;--pulse-muted:#89949f;--pulse-accent:#82b8ff}
 .pulse-shell{width:100%;min-width:0;max-width:100%;margin:0 auto;color:var(--pulse-text);background:var(--pulse-bg);border:1px solid var(--pulse-line);border-radius:18px;overflow:hidden}
 .pulse-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:14px 22px;border-bottom:1px solid var(--pulse-line);background:rgba(11,13,16,.96);backdrop-filter:blur(16px)}
 .pulse-brand{display:flex;align-items:center;gap:9px;white-space:nowrap}.pulse-mark{display:grid;place-items:center;width:30px;height:30px;border:1px solid #31465d;border-radius:10px;color:var(--pulse-accent)}.pulse-brand b{font-size:18px;letter-spacing:-.04em}.pulse-brand small{margin-left:3px;color:var(--pulse-muted);font-size:9px;letter-spacing:.14em}
