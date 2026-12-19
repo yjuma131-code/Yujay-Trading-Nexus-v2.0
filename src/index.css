@@ -1745,3 +1745,14 @@ html,body{background:#07090d;color:#e5e9ef}
 .econ-global-calendar-frame{min-height:620px;padding:0 8px 10px}
 .econ-global-calendar-widget{width:100%;min-height:620px}
 .econ-global-calendar-widget tv-economic-calendar{display:block;width:100%;min-height:620px}
+
+
+.module-disclosure{display:block;margin:12px 0;border:1px solid rgba(148,163,184,.16);border-radius:10px;background:#0e151e;overflow:hidden}
+.module-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:13px 15px;color:#e1eaf4}
+.module-disclosure>summary::-webkit-details-marker{display:none}
+.module-disclosure>summary>span{display:grid;gap:4px}
+.module-disclosure>summary b{font-size:12px}
+.module-disclosure>summary small{color:#8e9eaf;font-size:10px;font-weight:400}
+.module-disclosure>summary svg{color:#27b8ff;transition:transform .18s}
+.module-disclosure[open]>summary svg{transform:rotate(90deg)}
+.module-disclosure>.module-link-list{padding:0 12px 12px}
