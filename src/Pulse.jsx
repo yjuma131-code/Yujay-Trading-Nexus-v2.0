@@ -259,6 +259,21 @@ export default function Pulse({ user }) {
     return () => window.clearTimeout(timer)
   }, [tab, query, runSearch])
 
+  useEffect(() => {
+    if (tab !== 'Explore' || query.trim()) return
+    supabase.from('community_profiles').select('id,handle,display_name,bio,avatar_url,is_verified')
+      .neq('id', user.id).order('created_at', { ascending: false }).limit(8)
+      .then(result => { if (!result.error) setPeople(result.data || []) })
+  }, [tab, query, user?.id])
+
+  useEffect(() => {
+    if (tab !== 'Chats' || !chatSearch.trim()) return
+    const term = chatSearch.trim().replace(/[%,()\\]/g, '')
+    supabase.from('community_profiles').select('id,handle,display_name,avatar_url')
+      .neq('id', user.id).or('handle.ilike.%' + term.replace(/^@/, '') + '%,display_name.ilike.%' + term + '%').limit(15)
+      .then(result => { if (!result.error) setPeople(result.data || []) })
+  }, [tab, chatSearch, user?.id])
+
   const loadChats = useCallback(async () => {
     const result = await supabase.from('community_direct_messages')
       .select('id,sender_id,receiver_id,body,created_at')
