@@ -16,21 +16,32 @@ import {
   UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
 } from 'lucide-react'
 
+function WelcomeSplash() {
+  return <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
+    <div className="nexus-welcome-glow" />
+    <img className="nexus-welcome-logo" src="/logo.webp" alt="YUJAY Trading Nexus" />
+    <span className="nexus-welcome-kicker">WELCOME TO</span>
+    <strong>YUJAY <em>TRADING NEXUS</em></strong>
+    <small>Think clearly. Trade with discipline.</small>
+    <div className="nexus-welcome-progress"><i /></div>
+  </div>
+}
+
 const navigation = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'markets', label: 'Nexus Terminal', icon: CandlestickChart },
+  { id: 'agents', label: 'Nexus AI Traders', icon: Activity },
+  { id: 'assistant', label: 'Nexus Intelligence', icon: Bot },
   { id: 'analysis', label: 'Nexus Labs', icon: Activity },
   { id: 'risk', label: 'Risk calculator', icon: Calculator },
   { id: 'planner', label: 'Trade planner', icon: ClipboardCheck },
   { id: 'journal', label: 'Nexus Journal', icon: BookOpen },
   { id: 'performance', label: 'Nexus Insights', icon: LineChart },
-  { id: 'assistant', label: 'Nexus Intelligence', icon: Bot },
-  { id: 'agents', label: 'Nexus AI Traders', icon: Activity },
-  { id: 'mt5', label: 'MT5 Connection', icon: Cable },
   { id: 'academy', label: 'Nexus Academy', icon: GraduationCap },
   { id: 'calendar', label: 'Economic calendar', icon: CalendarDays },
-  { id: 'brokers', label: 'Broker directory', icon: Building2 },
   { id: 'community', label: 'Community', icon: Users },
+  { id: 'mt5', label: 'MT5 Connection', icon: Cable },
+  { id: 'brokers', label: 'Broker directory', icon: Building2 },
   { id: 'security', label: 'Nexus Shield', icon: Shield },
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'help', label: 'Help & legal', icon: LifeBuoy },
@@ -531,7 +542,7 @@ function App() {
   const [assistantError, setAssistantError] = useState('')
   const [assistantExpanded, setAssistantExpanded] = useState(false)
   const [liveVoiceState, setLiveVoiceState] = useState('idle')
-  const [showWelcome, setShowWelcome] = useState(false)
+  const [showWelcome, setShowWelcome] = useState(true)
   useEffect(() => {
     let alive = true
     supabase.auth.getSession().then(({ data, error }) => {
@@ -550,11 +561,9 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (!authReady) return
-    setShowWelcome(true)
     const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 10000)
     return () => window.clearTimeout(welcomeTimer)
-  }, [authReady])
+  }, [])
 
   useEffect(() => {
     if (!user) {
@@ -683,28 +692,14 @@ function App() {
     event.preventDefault()
     await askAssistant(assistantQuestion)
   }
-  if (!authReady) return <div className="auth-loading">Loading YUJAY Trading Nexus…</div>
+  if (!authReady) return <>{showWelcome && <WelcomeSplash />}<div className="auth-loading">Loading YUJAY Trading Nexus…</div></>
   if (!user) return <>
     <Auth message={accountMessage} />
-    {showWelcome && <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
-      <div className="nexus-welcome-glow" />
-      <div className="nexus-welcome-mark"><span>Y</span><i /><i /><i /></div>
-      <span className="nexus-welcome-kicker">WELCOME TO</span>
-      <strong>YUJAY <em>TRADING NEXUS</em></strong>
-      <small>Think clearly. Trade with discipline.</small>
-      <div className="nexus-welcome-progress"><i /></div>
-    </div>}
+    {showWelcome && <WelcomeSplash />}
   </>
 
   return <div className="app-shell">
-    {showWelcome && <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
-      <div className="nexus-welcome-glow" />
-      <div className="nexus-welcome-mark"><span>Y</span><i /><i /><i /></div>
-      <span className="nexus-welcome-kicker">WELCOME TO</span>
-      <strong>YUJAY <em>TRADING NEXUS</em></strong>
-      <small>Think clearly. Trade with discipline.</small>
-      <div className="nexus-welcome-progress"><i /></div>
-    </div>}
+    {showWelcome && <WelcomeSplash />}
 
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="YUJAY Nexus" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
