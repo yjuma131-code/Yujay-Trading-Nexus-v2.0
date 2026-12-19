@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { MARKET_GROUPS, getMarketSymbols } from './marketData.js';
 import MarketChart from './MarketChart.jsx';
-import { Star, Plus, X } from 'lucide-react';
+import { Star, Plus, X, ChevronRight } from 'lucide-react';
 
 const BIQUOTE_SYMBOLS = { 'BTC/USDT':'BTCUSD', 'ETH/USDT':'ETHUSD', 'SOL/USDT':'SOLUSD' };
 const candleCache = new Map();
@@ -70,6 +70,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
   const [candleInfo, setCandleInfo] = useState(null);
   const [chartExpanded, setChartExpanded] = useState(false);
   const [watchlist, setWatchlist] = useState(readWatchlist);
+  const [watchlistExpanded, setWatchlistExpanded] = useState(false);
   const [watchlistChoice, setWatchlistChoice] = useState('');
   const [priceAlerts, setPriceAlerts] = useState(readPriceAlerts);
   const [alertDirection, setAlertDirection] = useState('above');
@@ -260,12 +261,13 @@ export default function MarketWorkspace({ selectedSymbol }) {
     <div className="nexus-watchlist">
       <div className="nexus-watchlist-heading"><div><span className="eyebrow">YOUR MARKETS</span><h3><Star size={16} /> My watchlist</h3></div><span>{watchlist.length}/20 saved on this device</span></div>
       <div className="nexus-watchlist-items">
-        {watchlist.map(item => <div className={'nexus-watchlist-item' + (item === symbol ? ' active' : '')} key={item}>
+        {watchlist.slice(0, watchlistExpanded ? watchlist.length : 6).map(item => <div className={'nexus-watchlist-item' + (item === symbol ? ' active' : '')} key={item}>
           <button type="button" className="nexus-watchlist-symbol" onClick={() => selectWatchlistSymbol(item)}>{item}</button>
           <button type="button" className="nexus-watchlist-remove" aria-label={'Remove ' + item + ' from watchlist'} onClick={() => saveWatchlist(watchlist.filter(value => value !== item))}><X size={14} /></button>
         </div>)}
         {!watchlist.length && <span className="muted">Your watchlist is empty. Add a market below.</span>}
       </div>
+      {watchlist.length > 6 && <button type="button" className="watchlist-expand-button" onClick={() => setWatchlistExpanded(value => !value)}>{watchlistExpanded ? 'Show fewer markets' : `Show all ${watchlist.length} markets`} <ChevronRight size={14} className={watchlistExpanded ? 'watchlist-chevron-open' : ''} /></button>}
       <div className="nexus-watchlist-add"><select aria-label="Choose market to add" value={watchlistChoice} onChange={e => setWatchlistChoice(e.target.value)}><option value="">Choose a market…</option>{Object.entries(MARKET_GROUPS).map(([name, items]) => <optgroup key={name} label={name}>{items.filter(item => !watchlist.includes(item)).map(item => <option key={item} value={item}>{item}</option>)}</optgroup>)}</select><button type="button" onClick={addToWatchlist} disabled={watchlist.length >= 20 || (!watchlistChoice && watchlist.includes(symbol))}><Plus size={15} /> Add market</button></div>
       <small className="market-footnote">Your watchlist is stored in this browser only. It does not sync between devices yet.</small>
     </div>
