@@ -69,6 +69,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
   const [dataStatus, setDataStatus] = useState('checking');
   const [candleInfo, setCandleInfo] = useState(null);
   const [chartExpanded, setChartExpanded] = useState(false);
+  const [timeframe, setTimeframe] = useState('60');
   const [watchlist, setWatchlist] = useState(readWatchlist);
   const [watchlistExpanded, setWatchlistExpanded] = useState(false);
   const [watchlistChoice, setWatchlistChoice] = useState('');
@@ -241,60 +242,31 @@ export default function MarketWorkspace({ selectedSymbol }) {
     setSymbol(MARKET_GROUPS[next][0]);
   }
 
-  return <section className="panel market-workspace">
-    <span className="eyebrow">MULTI-ASSET MARKET TERMINAL</span>
-    <h2>Market watch & charts</h2>
-    <p className="muted">Interactive charts powered by TradingView. YUJAY retrieves separate market candles for AI analysis.</p>
-    <div className="market-tabs" role="tablist" aria-label="Market category">
-      {Object.keys(MARKET_GROUPS).map(name => <button key={name} type="button" className={group === name ? 'selected' : ''} onClick={() => chooseGroup(name)}>{name}</button>)}
+  return <section className="panel market-workspace market-workspace-focus">
+    <div className="market-focus-heading">
+      <div><span className="eyebrow">NEXUS TERMINAL</span><h2>Market charts</h2></div>
+      <span className="market-focus-feed"><i /> TradingView</span>
     </div>
-    <div className="market-toolbar">
-      <label className="muted">Instrument&nbsp;
+    <div className="market-focus-controls">
+      <div className="market-tabs" role="tablist" aria-label="Market category">
+        {Object.keys(MARKET_GROUPS).map(name => <button key={name} type="button" className={group === name ? 'selected' : ''} onClick={() => chooseGroup(name)}>{name}</button>)}
+      </div>
+      <label className="market-focus-instrument">Market
         <select value={symbol} onChange={e => setSymbol(e.target.value)}>
           {symbols.map(item => <option key={item} value={item}>{item}</option>)}
         </select>
       </label>
-      <div className="feed-status"><span>●</span> TRADINGVIEW CHART</div>
-    </div>
-    {!chartExpanded && (tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' candlestick chart'} /> : <div className="chart-shell chart-empty"><b>Chart mapping unavailable</b><span>TradingView does not currently have a configured chart symbol for {symbol} in this workspace.</span></div>)}
-    <div className="chart-expand-row"><button type="button" className="chart-expand-button" onClick={() => setChartExpanded(true)} aria-label="Expand TradingView chart" title="Expand chart">⛶ Full screen</button></div>
-    <div className="nexus-watchlist">
-      <div className="nexus-watchlist-heading"><div><span className="eyebrow">YOUR MARKETS</span><h3><Star size={16} /> My watchlist</h3></div><span>{watchlist.length}/20 saved on this device</span></div>
-      <div className="nexus-watchlist-items">
-        {watchlist.slice(0, watchlistExpanded ? watchlist.length : 6).map(item => <div className={'nexus-watchlist-item' + (item === symbol ? ' active' : '')} key={item}>
-          <button type="button" className="nexus-watchlist-symbol" onClick={() => selectWatchlistSymbol(item)}>{item}</button>
-          <button type="button" className="nexus-watchlist-remove" aria-label={'Remove ' + item + ' from watchlist'} onClick={() => saveWatchlist(watchlist.filter(value => value !== item))}><X size={14} /></button>
-        </div>)}
-        {!watchlist.length && <span className="muted">Your watchlist is empty. Add a market below.</span>}
+      <div className="market-focus-timeframes" role="group" aria-label="Chart timeframe">
+        {[['1','1m'],['5','5m'],['15','15m'],['30','30m'],['60','1H'],['240','4H'],['D','1D'],['W','1W']].map(([value,label]) =>
+          <button key={value} type="button" className={timeframe === value ? 'selected' : ''} onClick={() => setTimeframe(value)}>{label}</button>
+        )}
       </div>
-      {watchlist.length > 6 && <button type="button" className="watchlist-expand-button" onClick={() => setWatchlistExpanded(value => !value)}>{watchlistExpanded ? 'Show fewer markets' : `Show all ${watchlist.length} markets`} <ChevronRight size={14} className={watchlistExpanded ? 'watchlist-chevron-open' : ''} /></button>}
-      <div className="nexus-watchlist-add"><select aria-label="Choose market to add" value={watchlistChoice} onChange={e => setWatchlistChoice(e.target.value)}><option value="">Choose a market…</option>{Object.entries(MARKET_GROUPS).map(([name, items]) => <optgroup key={name} label={name}>{items.filter(item => !watchlist.includes(item)).map(item => <option key={item} value={item}>{item}</option>)}</optgroup>)}</select><button type="button" onClick={addToWatchlist} disabled={watchlist.length >= 20 || (!watchlistChoice && watchlist.includes(symbol))}><Plus size={15} /> Add market</button></div>
-      <small className="market-footnote">Your watchlist is stored in this browser only. It does not sync between devices yet.</small>
     </div>
-    <div className="nexus-price-alerts">
-      <div className="nexus-watchlist-heading"><div><span className="eyebrow">PRICE MONITOR</span><h3>Price alerts</h3></div><span>{priceAlerts.filter(item => !item.triggeredAt).length} active · {priceAlerts.length}/30 saved</span></div>
-      <p className="market-footnote">Create a one-time target alert for the selected market. Checks run every 30 seconds while this page is open and visible.</p>
-      <div className="nexus-alert-create">
-        <label>Market <input value={symbol} readOnly aria-label="Selected market" /></label>
-        <label>Condition <select value={alertDirection} onChange={event => setAlertDirection(event.target.value)}><option value="above">Price rises to / above</option><option value="below">Price falls to / below</option></select></label>
-        <label>Target price <input type="number" min="0" step="any" value={alertTarget} onChange={event => setAlertTarget(event.target.value)} placeholder="Enter target" /></label>
-        <button type="button" onClick={addPriceAlert} disabled={priceAlerts.length >= 30}>Add alert</button>
-      </div>
-      <div className="nexus-alert-actions"><button type="button" className="secondary-button" onClick={enableNotifications} disabled={notificationsEnabled}>{notificationsEnabled ? "Browser notifications enabled" : "Enable browser notifications"}</button><span className="market-footnote">Browser/device only · no background checks when closed</span></div>
-      {alertMessage && <p className="nexus-alert-message" role="status">{alertMessage}</p>}
-      <div className="nexus-alert-list">{priceAlerts.map(alert => <div className="nexus-alert-row" key={alert.id}><div><b>{alert.symbol}</b><span>{alert.direction === "above" ? "At or above" : "At or below"} {Number(alert.target).toLocaleString()}</span></div><span className={alert.triggeredAt ? "alert-triggered" : "alert-pending"}>{alert.triggeredAt ? "Triggered · " + Number(alert.triggeredPrice).toLocaleString() : "Monitoring"}</span><button type="button" className="nexus-watchlist-remove" aria-label={"Delete alert for " + alert.symbol} onClick={() => savePriceAlerts(priceAlerts.filter(item => item.id !== alert.id))}><X size={14} /></button></div>)}{!priceAlerts.length && <span className="muted">No price alerts yet.</span>}</div>
-    </div>
-    <div className="market-data-status" aria-live="polite">
-      <b>YUJAY AI MARKET DATA:</b>{' '}
-      {dataStatus === 'checking' && 'Checking BiQuote connection…'}
-      {dataStatus === 'connected' && `Connected · ${candleInfo.count} hourly candles available`}
-      {dataStatus === 'unavailable' && 'No candle data returned for this instrument right now.'}
-      {dataStatus === 'connected' && candleInfo.latest && <span> · Latest candle close: {candleInfo.latest.close}</span>}
-    </div>
-    <p className="market-footnote"><b>{symbol}</b> · {group}. TradingView supplies the visible chart. BiQuote supplies indicative OHLC data to YUJAY AI; the browser retrieves display data directly from the provider. Prices may differ from your broker and should be checked before trading.</p>
+    {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} interval={timeframe} label={symbol + ' candlestick chart'} /> : <div className="chart-shell chart-empty"><b>Chart mapping unavailable</b><span>TradingView does not currently have a configured chart symbol for {symbol} in this workspace.</span></div>}
+    <div className="chart-expand-row"><span className="market-data-status"><b>YUJAY AI DATA:</b> {dataStatus === 'checking' ? 'Checking market feed…' : dataStatus === 'connected' ? `Connected · ${candleInfo?.count || 0} hourly candles` : 'Market feed temporarily unavailable'}</span><button type="button" className="chart-expand-button" onClick={() => setChartExpanded(true)} aria-label="Expand TradingView chart" title="Expand chart">⛶ Full screen</button></div>
     {chartExpanded && <div className="chart-fullscreen" role="dialog" aria-modal="true" aria-label={symbol + ' full-screen TradingView chart'}>
-      <div className="chart-fullscreen-toolbar"><button type="button" className="chart-back-button" onClick={() => setChartExpanded(false)}>← Back</button></div>
-      {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} label={symbol + ' full-screen candlestick chart'} /> : <div className="chart-shell chart-empty">Chart mapping unavailable</div>}
+      <div className="chart-fullscreen-toolbar"><button type="button" className="chart-back-button" onClick={() => setChartExpanded(false)}>← Back to terminal</button><strong>{symbol} · {timeframe === 'D' ? 'Daily' : timeframe === 'W' ? 'Weekly' : timeframe === '60' ? '1 hour' : timeframe === '240' ? '4 hours' : timeframe + ' minutes'}</strong></div>
+      {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} interval={timeframe} label={symbol + ' full-screen candlestick chart'} /> : <div className="chart-shell chart-empty">Chart mapping unavailable</div>}
     </div>}
   </section>;
 }
