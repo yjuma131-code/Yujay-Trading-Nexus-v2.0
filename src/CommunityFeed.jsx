@@ -3,7 +3,7 @@ import {
   Activity, ArrowUpRight, BarChart3, Bell, Bookmark, Check, ChevronDown, ChevronLeft,
   ChevronRight, CircleHelp, Compass, ImagePlus, LineChart, MessageCircle, MoreHorizontal,
   Repeat2, Search, Send, Share2, ShieldAlert, SlidersHorizontal, Sparkles, TrendingUp,
-  UserRound, Users, X, Trash2, Flag, Heart, ChartNoAxesCombined
+  UserRound, Users, X, Trash2, Flag, Heart, BarChart3
 } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
@@ -564,7 +564,7 @@ export default function CommunityFeed({ user }) {
             {showSuggestions && <div className="nxf-suggestions">{['EURUSD','XAUUSD','BTC','NVDA','GBPUSD'].map(symbol=><button type="button" key={symbol} onClick={()=>{setBody(v=>v+(v.endsWith(' ')?'':' ')+'$'+symbol+' ');setShowSuggestions(false)}}>${symbol}</button>)}</div>}
             <div className="nxf-composer-meta"><span>{body.length}/500 · Use $TICKER to tag a market</span><button type="button" onClick={()=>setShowSuggestions(v=>!v)}>Cashtags <ChevronDown size={14}/></button></div>
             {previews.length>0 && <div className="nxf-upload-previews">{previews.map((src,i)=><div key={src}><img src={src} alt={'Attachment '+(i+1)}/><button type="button" onClick={()=>setFiles(current=>current.filter((_,n)=>n!==i))}><X size={13}/></button></div>)}</div>}
-            <div className="nxf-composer-actions"><div><button type="button" onClick={()=>fileInput.current?.click()}><ImagePlus size={17}/> Image</button><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={chooseFiles}/><button type="button" onClick={()=>setShowSetup(v=>!v)}><ChartNoAxesCombined size={17}/> Trade setup</button></div><button type="submit" disabled={!body.trim()||posting||!canPost}>{posting?'Posting…':'Post'}</button></div>
+            <div className="nxf-composer-actions"><div><button type="button" onClick={()=>fileInput.current?.click()}><ImagePlus size={17}/> Image</button><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={chooseFiles}/><button type="button" onClick={()=>setShowSetup(v=>!v)}><BarChart3 size={17}/> Trade setup</button></div><button type="submit" disabled={!body.trim()||posting||!canPost}>{posting?'Posting…':'Post'}</button></div>
             {showSetup && <div className="nxf-setup-editor">
               <div className="nxf-setup-fields"><label>Bias<select value={bias} onChange={e=>setBias(e.target.value)}><option value="">No bias</option><option value="long">Long</option><option value="short">Short</option><option value="neutral">Neutral</option><option value="closed">Closed</option></select></label><label>Entry<input type="number" step="any" value={entry} onChange={e=>setEntry(e.target.value)} placeholder="0.0000"/></label><label>Stop loss<input type="number" step="any" value={stopLoss} onChange={e=>setStopLoss(e.target.value)} placeholder="0.0000"/></label><label>Take profit<input type="number" step="any" value={takeProfit} onChange={e=>setTakeProfit(e.target.value)} placeholder="0.0000"/></label><label>Timeframe<select value={timeframe} onChange={e=>setTimeframe(e.target.value)}>{TIMEFRAMES.map(tf=><option key={tf}>{tf}</option>)}</select></label></div>
               <small>Setup levels are optional and represent the author's stated plan, not a verified signal.</small>
