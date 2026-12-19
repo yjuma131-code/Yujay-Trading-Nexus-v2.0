@@ -138,7 +138,7 @@ export default function CommunityFeed({ user }) {
     const base = String(meta.preferred_username || displayName).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18) || 'trader'
     const handle = base + '_' + user.id.replace(/-/g, '').slice(0, 6)
     const created = await supabase.from('community_profiles').insert({
-      id: user.id, display_name: displayName, handle, bio: ''
+      id: user.id, display_name: displayName, handle, bio: '', avatar_url: meta.avatar_url || meta.picture || null
     }).select('id,display_name,handle,bio,role,is_verified,avatar_url,suspended_at').single()
     if (created.error) throw created.error
     return created.data
