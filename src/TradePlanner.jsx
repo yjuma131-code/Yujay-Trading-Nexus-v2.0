@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ClipboardCheck, Save, Trash2, ShieldCheck, Cloud, CloudOff } from 'lucide-react'
+import { ClipboardCheck, Save, Trash2, ShieldCheck, Cloud, CloudOff, ChevronRight } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
 const STORAGE_KEY = 'yujay-trade-plans-v1'
