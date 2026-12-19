@@ -91,3 +91,9 @@
 .pulse-channel-message b{font-size:11px}.pulse-channel-message small{color:var(--pulse-muted);font-size:9px}
 .pulse-channel-message p{margin:2px 0 0;color:#d5dde5;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:700px){.pulse-tabs{display:none}.pulse-header-actions{order:2}.pulse-brand{order:1}}
+
+
+.pulse-moderation{margin-top:25px;padding-top:16px;border-top:1px solid var(--pulse-line)}
+.pulse-report-card{display:grid;gap:10px;padding:13px 0;border-bottom:1px solid var(--pulse-line)}
+.pulse-report-card>div:first-child{display:grid;gap:5px}.pulse-report-card b{font-size:12px}.pulse-report-card small{color:var(--pulse-muted);font-size:10px}.pulse-report-card p{margin:0;color:#cbd4dd;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.pulse-report-card>div:last-child{display:flex;gap:8px}.pulse-report-card button{padding:7px 10px;border:1px solid #4b353a;border-radius:8px;background:#27191d;color:#ffb7be;font-size:10px}.pulse-report-card button.subtle{border-color:var(--pulse-line);background:transparent;color:var(--pulse-muted)}
