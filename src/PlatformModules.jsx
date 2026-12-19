@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, ArrowUpRight, CalendarDays, CheckCircle2, ExternalLink, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
+import { Activity, ArrowUpRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
 function Stat({ label, value, note, icon: Icon }) {
@@ -51,51 +51,120 @@ export function PerformanceCentre({ trades = [] }) {
   </section>
 }
 
-const calendarProviders = [
-  { name: 'Forex Factory Calendar', detail: 'Economic releases, impact levels and event times.', url: 'https://www.forexfactory.com/calendar' },
-  { name: 'Investing.com Economic Calendar', detail: 'Global economic events and consensus/previous figures.', url: 'https://www.investing.com/economic-calendar/' },
-  { name: 'Trading Economics Calendar', detail: 'Macroeconomic releases and country-level schedules.', url: 'https://tradingeconomics.com/calendar' },
-  { name: 'Federal Reserve', detail: 'Official US monetary policy announcements and releases.', url: 'https://www.federalreserve.gov/newsevents/calendar.htm' }
+const calendarRegions = [
+  { id: 'all', label: 'Worldwide' },
+  { id: 'north-america', label: 'North America' },
+  { id: 'europe', label: 'Europe' },
+  { id: 'asia-pacific', label: 'Asia Pacific' },
+  { id: 'africa-middle-east', label: 'Africa & Middle East' },
+  { id: 'latin-america', label: 'Latin America' }
 ]
-
+const calendarCategories = [
+  { id: 'all', label: 'All events' },
+  { id: 'nfp', label: 'NFP & jobs' },
+  { id: 'cpi', label: 'CPI & inflation' },
+  { id: 'rates', label: 'Central banks' },
+  { id: 'gdp', label: 'GDP' },
+  { id: 'pmi', label: 'PMI' }
+]
+function calendarDayKey(value) {
+  const date = new Date(value)
+  if (!Number.isFinite(date.getTime())) return ''
+  return [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-')
+}
+function calendarRegionFor(event) {
+  const code = String(event.country || event.currency || '').toUpperCase()
+  const groups = {
+    'north-america': ['USD','CAD','MXN'],
+    europe: ['EUR','GBP','CHF','SEK','NOK','DKK','PLN','TRY','RUB'],
+    'asia-pacific': ['JPY','CNY','AUD','NZD','SGD','HKD','KRW','INR'],
+    'africa-middle-east': ['ZAR','ILS','SAR','AED','NGN','KES','EGP'],
+    'latin-america': ['BRL','CLP','COP','PEN','ARS']
+  }
+  return Object.entries(groups).find(([,codes])=>codes.includes(code))?.[0] || 'other'
+}
+function calendarCategoryMatches(event, category) {
+  if (category === 'all') return true
+  const title = String(event.title || event.event || '').toLowerCase()
+  const patterns = {
+    nfp: /non.?farm|payroll|employment|unemployment|jobless|wage/,
+    cpi: /consumer price|\bcpi\b|inflation|producer price|\bppi\b|\bpce\b/,
+    rates: /interest rate|rate decision|central bank|monetary policy|fomc|ecb|boe|boj|rba/,
+    gdp: /\bgdp\b|gross domestic product/,
+    pmi: /\bpmi\b|purchasing managers/
+  }
+  return patterns[category]?.test(title) || false
+}
+function CalendarEvent({ event }) {
+  const date = new Date(event.date)
+  const title = event.title || event.event || 'Economic release'
+  const impact = String(event.impact || 'Not rated')
+  return <article className="econ-event-row">
+    <div className="econ-event-time"><b>{Number.isFinite(date.getTime()) ? date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '—'}</b><small>{String(event.country || event.currency || 'GLOBAL').toUpperCase()}</small></div>
+    <div className="econ-event-main"><div className="econ-event-title"><b>{title}</b><span className={'econ-impact impact-'+impact.toLowerCase()}>{impact}</span></div><div className="econ-event-values"><span>Previous <b>{event.previous ?? '—'}</b></span><span>Forecast <b>{event.forecast ?? '—'}</b></span><span>Actual <b>{event.actual ?? '—'}</b></span></div></div>
+  </article>
+}
 export function EconomicCalendar() {
-  const widgetRef = useRef(null)
-  useEffect(() => {
-    const container = widgetRef.current
-    if (!container) return undefined
-    container.innerHTML = ''
-    const widget = document.createElement('div')
-    widget.className = 'tradingview-widget-container__widget'
-    widget.style.width = '100%'
-    widget.style.height = '100%'
-    const script = document.createElement('script')
-    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js'
-    script.async = true
-    script.type = 'text/javascript'
-    script.textContent = JSON.stringify({
-      colorTheme: 'dark',
-      isTransparent: true,
-      width: '100%',
-      height: '100%',
-      locale: 'en',
-      importanceFilter: '0,1',
-      countryFilter: 'US,GB,EU,JP,AU,CA,CH,NZ'
-    })
-    container.appendChild(widget)
-    container.appendChild(script)
-    return () => { container.innerHTML = '' }
-  }, [])
+  const [events, setEvents] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [region, setRegion] = useState('all')
+  const [category, setCategory] = useState('all')
+  const [period, setPeriod] = useState('all')
+  const [selectedDayIndex, setSelectedDayIndex] = useState(null)
+  const [refreshing, setRefreshing] = useState(false)
+  async function loadEvents(manual = false) {
+    if (manual) setRefreshing(true)
+    else setLoading(true)
+    setError('')
+    try {
+      const response = await fetch('/api/economic-calendar', { headers: { Accept: 'application/json' }, cache: 'no-store' })
+      const payload = await response.json().catch(() => ({}))
+      if (!response.ok) throw new Error(payload.error || 'The economic calendar feed is unavailable.')
+      if (!Array.isArray(payload.events)) throw new Error('The calendar provider returned an unexpected response.')
+      setEvents(payload.events)
+    } catch (e) {
+      setError(e.message || 'Economic events could not be loaded.')
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }
+  useEffect(() => { loadEvents(); }, [])
+  const days = useMemo(() => [...new Set(events.map(event=>calendarDayKey(event.date)).filter(Boolean))].sort(), [events])
+  const today = calendarDayKey(new Date())
+  const initialDayIndex = Math.max(0, days.indexOf(today) >= 0 ? days.indexOf(today) : days.findIndex(day=>day>today))
+  const activeDayIndex = selectedDayIndex === null ? initialDayIndex : Math.min(selectedDayIndex, Math.max(0,days.length-1))
+  const activeDay = days[activeDayIndex] || ''
+  const filteredEvents = useMemo(() => {
+    const now = Date.now()
+    return events.filter(event => {
+      const date = new Date(event.date)
+      if (!Number.isFinite(date.getTime())) return false
+      if (region !== 'all' && calendarRegionFor(event) !== region) return false
+      if (!calendarCategoryMatches(event, category)) return false
+      if (period === 'previous' && date.getTime() >= now) return false
+      if (period === 'upcoming' && date.getTime() < now) return false
+      return !activeDay || calendarDayKey(event.date) === activeDay
+    }).sort((a,b)=>new Date(a.date)-new Date(b.date))
+  }, [events,region,category,period,activeDay])
+  const dateLabel = activeDay ? new Date(activeDay+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}) : 'No event dates available'
   return <section className="panel economic-calendar-panel">
     <span className="eyebrow">NEXUS TERMINAL / EVENT RISK</span><h2>Economic calendar</h2>
-    <p className="muted">View scheduled global economic releases inside YUJAY without leaving your workspace. Event data and impact ratings are supplied by TradingView.</p>
-    <div className="embedded-calendar-shell">
-      <div className="embedded-calendar-toolbar"><span><CalendarDays size={16}/> Live economic events</span><small>Embedded TradingView calendar</small></div>
-      <div className="embedded-calendar-widget" ref={widgetRef} aria-label="Embedded economic calendar" />
+    <p className="muted">Explore previous releases and upcoming global economic events. Filter by region, event type or release status.</p>
+    <div className="econ-calendar-toolbar">
+      <div className="econ-toolbar-heading"><span><CalendarDays size={17}/> Event schedule</span><button type="button" className="econ-refresh-button" onClick={()=>loadEvents(true)} disabled={refreshing || loading}><RefreshCw size={14} className={refreshing?'is-spinning':''}/>{refreshing?'Refreshing':'Refresh'}</button></div>
+      <div className="econ-date-navigation"><button type="button" aria-label="Previous event day" title="Previous event day" disabled={!days.length || activeDayIndex<=0} onClick={()=>setSelectedDayIndex(Math.max(0,activeDayIndex-1))}><ChevronLeft size={21}/></button><strong>{dateLabel}</strong><button type="button" aria-label="Next event day" title="Next event day" disabled={!days.length || activeDayIndex>=days.length-1} onClick={()=>setSelectedDayIndex(Math.min(days.length-1,activeDayIndex+1))}><ChevronRight size={21}/></button></div>
+      <div className="econ-period-tabs" role="group" aria-label="Release period">{[{id:'all',label:'All releases'},{id:'previous',label:'Previous'},{id:'upcoming',label:'Upcoming'}].map(item=><button type="button" key={item.id} className={period===item.id?'selected':''} onClick={()=>setPeriod(item.id)}>{item.label}</button>)}</div>
+      <div className="econ-filter-label">Region</div><div className="econ-filter-tabs" role="group" aria-label="Filter by region">{calendarRegions.map(item=><button type="button" key={item.id} className={region===item.id?'selected':''} onClick={()=>setRegion(item.id)}>{item.label}</button>)}</div>
+      <div className="econ-filter-label">Event focus</div><div className="econ-filter-tabs econ-category-tabs" role="group" aria-label="Filter by event type">{calendarCategories.map(item=><button type="button" key={item.id} className={category===item.id?'selected':''} onClick={()=>setCategory(item.id)}>{item.label}</button>)}</div>
     </div>
-    <div className="module-note"><b>Before high-impact news</b><p>Check the release time in Malawi time (CAT, UTC+2), review spreads and volatility with your broker, and decide in advance whether your strategy allows trading around the event. The embedded provider may use its own event coverage and time display.</p></div>
+    <div className="econ-event-list" aria-live="polite">
+      {loading ? <div className="econ-calendar-state">Loading global economic events…</div> : error ? <div className="econ-calendar-state error"><b>Calendar temporarily unavailable</b><span>{error}</span><button type="button" onClick={()=>loadEvents(true)}>Try again</button></div> : filteredEvents.length ? filteredEvents.map((event,index)=><CalendarEvent event={event} key={event.id || event.date+'-'+(event.title||event.event)+'-'+index}/>) : <div className="econ-calendar-state">No matching events for this day and filter. Use the date controls or choose another event focus.</div>}
+    </div>
+    <p className="econ-calendar-footnote">Calendar data is provided by the weekly economic-events feed. Past actuals, forecasts and previous values depend on provider coverage. Event times are displayed in your browser's local time. Verify high-impact releases with an official source before trading.</p>
   </section>
 }
-
 const brokerResources = [
   { name: 'Exness', url: 'https://www.exness.com/', detail: 'Official broker website and account information.' },
   { name: 'IC Markets', url: 'https://www.icmarkets.com/', detail: 'Official broker website and account information.' },
@@ -104,16 +173,16 @@ const brokerResources = [
   { name: 'HFM', url: 'https://www.hfm.com/', detail: 'Official broker website and account information.' }
 ]
 const regulators = [
-  { name: 'UK Financial Conduct Authority', url: 'https://register.fca.org.uk/' },
+  { name: 'Financial Conduct Authority', url: 'https://register.fca.org.uk/' },
   { name: 'Australian Securities & Investments Commission', url: 'https://asic.gov.au/online-services/search-asics-registers/' },
-  { name: 'South African FSCA', url: 'https://www.fsca.co.za/' },
-  { name: 'Cyprus Securities and Exchange Commission', url: 'https://www.cysec.gov.cy/' }
+  { name: 'FSCA', url: 'https://www.fsca.co.za/' },
+  { name: 'CySEC', url: 'https://www.cysec.gov.cy/' }
 ]
 
 export function BrokerDirectory() {
   return <section className="panel">
     <span className="eyebrow">NEXUS RESEARCH / BROKER DUE DILIGENCE</span><h2>Broker directory</h2>
-    <p className="muted">A starting point for independent research. Listing a company is not an endorsement and does not confirm that it accepts clients from Malawi.</p>
+    <p className="muted">A starting point for independent research. Listing a company is not an endorsement; availability and protections vary by jurisdiction.</p>
     <div className="module-section-title"><h3>Broker websites</h3><span>Official links</span></div>
     <div className="module-link-list">{brokerResources.map(item => <a key={item.name} href={item.url} target="_blank" rel="noreferrer"><span className="module-link-icon"><ArrowUpRight size={18} /></span><span><b>{item.name}</b><small>{item.detail}</small></span><ExternalLink size={16} /></a>)}</div>
     <div className="module-section-title"><h3>Regulator verification</h3><span>Check the legal entity</span></div>
