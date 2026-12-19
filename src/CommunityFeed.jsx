@@ -502,7 +502,7 @@ export default function CommunityFeed({ user }) {
           <button className="active"><Activity/><span>Feed</span></button>
           <button onClick={() => {setTickerFilter('');setTab('For You');document.getElementById('nxf-search')?.focus()}}><Compass/><span>Explore</span></button>
           <button onClick={() => setNotice('Notifications will appear here as community activity grows.')}><Bell/><span>Notifications</span></button>
-          <button onClick={async () => {setTab('For You');setTickerFilter('');setSearch('');const r=await supabase.from('community_reactions').select('post_id').eq('user_id',user.id).eq('type','bookmark');if(!r.error){const ids=(r.data||[]).map(x=>x.post_id);setPosts(current=>current.filter(p=>ids.includes(p.id)))}}}><Bookmark/><span>Bookmarks</span></button>
+          <button onClick={() => {setTab('For You');setTickerFilter('');setSearch('');setBookmarksOnly(true)}}><Bookmark/><span>Bookmarks</span></button>
           <button onClick={() => setNotice('Your profile: @' + (profile?.handle || 'trader'))}><UserRound/><span>Profile</span></button>
         </nav>
         <button className="nxf-post-cta" onClick={() => composerRef.current?.scrollIntoView({behavior:'smooth',block:'center'})}>Post Setup <ArrowUpRight size={17}/></button>
