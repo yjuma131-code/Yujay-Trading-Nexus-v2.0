@@ -521,9 +521,13 @@ export default function CommunityFeed({ user }) {
     else { setNotice('Account muted. Their posts will no longer appear in your feed.'); await loadFeed({reset:true}) }
   }
 
-  const filterTicker = symbol => { setTickerFilter(symbol); setSearch(''); setTab('For You'); setBookmarksOnly(false); setNotice('Showing posts mentioning 
-  const activePostCount = visiblePosts.length
-
+  const filterTicker = symbol => {
+    setTickerFilter(symbol)
+    setSearch('')
+    setTab('For You')
+    setBookmarksOnly(false)
+    setNotice('Showing posts mentioning ticker ' + symbol)
+  }
   if (!user?.id) return <section className="nxf-shell"><div className="nxf-empty"><Users size={30}/><h2>Join the trading conversation</h2><p>Sign in with your existing YUJAY account to post and follow traders.</p></div></section>
 
   return <section className="nxf-shell" aria-label="YUJAY trading feed">
