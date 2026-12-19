@@ -18,6 +18,8 @@ let trendingCache = { data: [], expiresAt: 0 }
 const TIMEFRAMES = ['1m', '5m', '15m', '30m', '1H', '4H', '1D', '1W']
 const TRENDING_FALLBACK = ['XAUUSD', 'EURUSD', 'BTCUSD', 'GBPUSD', 'NVDA']
 
+function invalidateFeedCache() { feedSliceCache.clear() }
+
 function initials(name = 'Trader') {
   return String(name).trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'T'
 }
@@ -155,7 +157,7 @@ export default function CommunityFeed({ user }) {
       supabase.from('post_tickers').select('post_id,symbol').in('post_id', ids),
       supabase.from('post_media').select('id,post_id,url,mime_type,sort_order').in('post_id', ids).order('sort_order'),
       supabase.from('community_reactions').select('post_id,user_id,type').in('post_id', ids),
-      supabase.from('community_comments').select('post_id').in('post_id', ids)
+      supabase.from('community_posts').select('parent_post_id').in('parent_post_id', ids).is('deleted_at', null)
     ])
     for (const result of [people, tickerRows, mediaRows, reactions, replyCounts]) if (result.error) throw result.error
     const authorMap = Object.fromEntries((people.data || []).map(person => [person.id, person]))
@@ -171,7 +173,7 @@ export default function CommunityFeed({ user }) {
       likeCount: reactionRows.filter(item => item.post_id === row.id && item.type === 'like').length,
       liked: reactionRows.some(item => item.post_id === row.id && item.user_id === user.id && item.type === 'like'),
       bookmarked: reactionRows.some(item => item.post_id === row.id && item.user_id === user.id && item.type === 'bookmark'),
-      replyCount: commentRows.filter(item => item.post_id === row.id).length
+      replyCount: commentRows.filter(item => item.parent_post_id === row.id).length
     }))
   }, [user?.id])
 
@@ -411,6 +413,7 @@ export default function CommunityFeed({ user }) {
       }
       clearComposer()
       setQuoteTarget(null)
+      invalidateFeedCache()
       setNotice(quoteTarget ? 'Your quote post is published.' : 'Your trading post is published.')
       await loadFeed({ reset: true })
     } catch (err) {
@@ -424,7 +427,7 @@ export default function CommunityFeed({ user }) {
       ? await supabase.from('community_reactions').delete().eq('post_id',post.id).eq('user_id',user.id).eq('type',type)
       : await supabase.from('community_reactions').insert({post_id:post.id,user_id:user.id,type,reaction:null})
     if (result.error) setError(result.error.message)
-    else await loadFeed({reset:true,silent:true})
+    else { invalidateFeedCache(); await loadFeed({reset:true,silent:true}) }
   }
 
   async function loadReplies(postId) {
@@ -447,7 +450,7 @@ export default function CommunityFeed({ user }) {
       author_id:user.id,parent_post_id:postId,title:text.slice(0,120),body:text,category:'Discussion'
     })
     if (result.error) setError(result.error.message)
-    else { setReplyText(''); await loadReplies(postId); await loadFeed({reset:true,silent:true}) }
+    else { setReplyText(''); invalidateFeedCache(); await loadReplies(postId); await loadFeed({reset:true,silent:true}) }
   }
 
   async function repost(post) {
@@ -456,7 +459,7 @@ export default function CommunityFeed({ user }) {
       category:'Discussion',repost_of_id:post.id
     })
     if (result.error) setError(result.error.message)
-    else { setNotice('Post reposted to your feed.'); await loadFeed({reset:true}) }
+    else { invalidateFeedCache(); setNotice('Post reposted to your feed.'); await loadFeed({reset:true}) }
   }
 
   async function sharePost(post) {
@@ -478,7 +481,7 @@ export default function CommunityFeed({ user }) {
   async function softDelete(postId) {
     const result = await supabase.from('community_posts').update({deleted_at:new Date().toISOString()}).eq('id',postId)
     if (result.error) setError(result.error.message)
-    else { setNotice('Post hidden from the community.'); await loadFeed({reset:true}); await loadReports() }
+    else { invalidateFeedCache(); setNotice('Post hidden from the community.'); await loadFeed({reset:true}); await loadReports() }
   }
 
   async function moderateReport(report, action) {
@@ -512,13 +515,13 @@ export default function CommunityFeed({ user }) {
   async function blockUser(targetId) {
     const result = await supabase.from('user_blocks').insert({blocker_id:user.id,blocked_id:targetId})
     if (result.error && result.error.code !== '23505') setError(result.error.message)
-    else { setNotice('Account blocked. Their posts will be hidden from your feed.'); setReportFor(null); await loadFeed({reset:true}) }
+    else { invalidateFeedCache(); setNotice('Account blocked. Their posts will be hidden from your feed.'); setReportFor(null); await loadFeed({reset:true}) }
   }
 
   async function muteUser(targetId) {
     const result = await supabase.from('user_mutes').insert({muter_id:user.id,muted_id:targetId})
     if (result.error && result.error.code !== '23505') setError(result.error.message)
-    else { setNotice('Account muted. Their posts will no longer appear in your feed.'); await loadFeed({reset:true}) }
+    else { invalidateFeedCache(); setNotice('Account muted. Their posts will no longer appear in your feed.'); await loadFeed({reset:true}) }
   }
 
   const filterTicker = symbol => {
@@ -552,7 +555,7 @@ export default function CommunityFeed({ user }) {
       </aside>
 
       <main className="nxf-main">
-        <div className="nxf-main-title"><div><span>YUJAY TRADING NETWORK</span><h1>Community Feed</h1></div><button className="nxf-icon-button" onClick={() => loadFeed({reset:true})} aria-label="Refresh feed"><Activity size={17}/></button></div>
+        <div className="nxf-main-title"><div><span>YUJAY TRADING NETWORK</span><h1>Community Feed</h1></div><button className="nxf-icon-button" onClick={() => {invalidateFeedCache();loadFeed({reset:true})}} aria-label="Refresh feed"><Activity size={17}/></button></div>
         <div className="nxf-tabs">{TABS.map(item => <button key={item} className={tab===item?'active':''} onClick={() => {setTab(item);setTickerFilter('');setBookmarksOnly(false)}}>{item}</button>)}</div>
         <form className="nxf-composer" ref={composerRef} onSubmit={publishPost}>
           <div className="nxf-composer-row"><Avatar profile={profile}/><div className="nxf-composer-main">
@@ -573,7 +576,7 @@ export default function CommunityFeed({ user }) {
         {notice && <div className="nxf-notice"><Check size={15}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
         {error && <div className="nxf-error" role="alert">{error}</div>}
         {tickerFilter && <div className="nxf-filter-chip">Posts mentioning <b>${tickerFilter}</b><button onClick={()=>setTickerFilter('')}><X size={14}/></button></div>}
-        {newPosts && <button className="nxf-new-posts" onClick={()=>{setNewPosts(false);loadFeed({reset:true})}}>New posts available · Show latest</button>}
+        {newPosts && <button className="nxf-new-posts" onClick={()=>{setNewPosts(false);invalidateFeedCache();loadFeed({reset:true})}}>New posts available · Show latest</button>}
 
         {moderationOpen && isModerator && <section className="nxf-moderation"><div className="nxf-section-heading"><b>Moderation queue</b><span>{reports.length} open reports</span></div>{reports.length?reports.map(report=><article key={report.id}><div><b>{report.reason}</b><small>{report.target_type} · {ago(report.created_at)}</small><p>{report.details || 'No additional details.'}</p></div><div><button onClick={()=>moderateReport(report,'remove')}>Remove post</button><button onClick={()=>moderateReport(report,'suspend')}>Suspend author</button><button onClick={()=>moderateReport(report,'dismiss')}>Dismiss</button></div></article>):<p>No open reports.</p>}</section>}
 
