@@ -855,7 +855,7 @@ async function getNexusSignalEligibility({ userId, agent, symbol }) {
     agent,
     records: records || [],
     now: new Date(),
-    timeZone: process.env.NEXUS_SIGNAL_TIME_ZONE || 'UTC'
+    timeZone: process.env.NEXUS_SIGNAL_TIME_ZONE || 'Africa/Blantyre'
   });
 }
 
