@@ -680,7 +680,7 @@ export default function Pulse({ user }) {
 
   const pinPost = async post => {
     const pinned_at = post.pinned_at ? null : new Date().toISOString()
-    const result = await supabase.rpc('set_community_post_pin', { p_post_id: post.id, p_pinned: Boolean(pinned_at) })
+    const result = await supabase.from('community_posts').update({ pinned_at }).eq('id', post.id)
     if (result.error) { setError(result.error.message); return }
     setPosts(rows => rows.map(row => row.id === post.id ? { ...row, pinned_at } : row))
     setNotice(pinned_at ? 'Post pinned.' : 'Post unpinned.')
