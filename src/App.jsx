@@ -776,9 +776,6 @@ function App() {
       </div></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
-        <details className="workspace-disclosure" open>
-          <summary><span>{current?.label || 'Workspace'}</span><small>Tap to collapse or expand this section</small></summary>
-          <div className="workspace-disclosure-content">
         {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} userId={user?.id} initialWatchlist={user?.user_metadata?.homepage_watchlist} />}
         {active === 'risk' && <RiskCalculator />}
         {active === 'planner' && <TradePlanner userId={user.id} />}
@@ -851,8 +848,6 @@ function App() {
         {active === 'security' && <SecurityCentre user={user} />}
         {active === 'settings' && <SettingsCentre user={user} />}
         {active === 'help' && <HelpLegal />}
-          </div>
-        </details>
         <footer className="page-footer">YUJAY Trading Nexus 2.0 <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
       </div>
     </main>
