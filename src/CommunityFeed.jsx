@@ -88,6 +88,8 @@ export default function CommunityFeed({ user }) {
   const [suggested, setSuggested] = useState([])
   const [trending, setTrending] = useState([])
   const [tab, setTab] = useState('For You')
+  const [bookmarksOnly, setBookmarksOnly] = useState(false)
+  const [followingIds, setFollowingIds] = useState([])
   const [tickerFilter, setTickerFilter] = useState('')
   const [search, setSearch] = useState('')
   const [body, setBody] = useState('')
@@ -189,6 +191,13 @@ export default function CommunityFeed({ user }) {
         const [stamp, id] = activeCursor.split('|')
         query = query.or('created_at.lt.' + stamp + ',and(created_at.eq.' + stamp + ',id.lt.' + id + ')')
       }
+      if (bookmarksOnly) {
+        const saved = await supabase.from('community_reactions').select('post_id').eq('user_id', user.id).eq('type', 'bookmark')
+        if (saved.error) throw saved.error
+        const savedIds = (saved.data || []).map(row => row.post_id)
+        if (!savedIds.length) { if (reset) setPosts([]); setHasMore(false); return }
+        query = query.in('id', savedIds)
+      }
       if (tab === 'Following') {
         const followed = await supabase.from('user_follows').select('following_id').eq('follower_id', user.id)
         if (followed.error) throw followed.error
@@ -241,15 +250,18 @@ export default function CommunityFeed({ user }) {
     } finally {
       if (!silent) { setLoading(false); setLoadingMore(false) }
     }
-  }, [user?.id, user?.user_metadata?.homepage_watchlist, tab, tickerFilter, search, enrichPosts])
+  }, [user?.id, user?.user_metadata?.homepage_watchlist, tab, tickerFilter, search, bookmarksOnly, enrichPosts])
 
   const loadSideData = useCallback(async () => {
     if (!user?.id) return
-    const [profiles, tickerCounts] = await Promise.all([
+    const [profiles, tickerCounts, followed] = await Promise.all([
       supabase.from('community_profiles').select('id,display_name,handle,avatar_url,role,is_verified').neq('id', user.id).limit(8),
-      supabase.from('post_tickers').select('symbol').limit(500)
+      supabase.from('post_tickers').select('symbol').limit(500),
+      supabase.from('user_follows').select('following_id').eq('follower_id', user.id)
     ])
     if (!profiles.error) setSuggested(profiles.data || [])
+    if (!followed.error) setFollowingIds((followed.data || []).map(row => row.following_id))
+    if (!profiles.error && !followed.error) setSuggested((profiles.data || []).map(person => ({...person, following:(followed.data || []).some(row => row.following_id === person.id)})))
     if (!tickerCounts.error) {
       const counts = {}
       for (const row of tickerCounts.data || []) counts[row.symbol] = (counts[row.symbol] || 0) + 1
@@ -278,7 +290,7 @@ export default function CommunityFeed({ user }) {
     return () => { active = false }
   }, [ensureProfile])
 
-  useEffect(() => { loadFeed({ reset: true }); loadSideData() }, [user?.id, tab, tickerFilter, search])
+  useEffect(() => { loadFeed({ reset: true }); loadSideData() }, [user?.id, tab, tickerFilter, search, bookmarksOnly])
   useEffect(() => { loadReports() }, [loadReports])
 
   useEffect(() => {
@@ -454,7 +466,16 @@ export default function CommunityFeed({ user }) {
       ? await supabase.from('user_follows').delete().eq('follower_id',user.id).eq('following_id',target.id)
       : await supabase.from('user_follows').insert({follower_id:user.id,following_id:target.id})
     if (result.error) setError(result.error.message)
-    else setSuggested(current => current.map(item => item.id === target.id ? {...item,following:!existing.data} : item))
+    else {
+      setFollowingIds(current => existing.data ? current.filter(id => id !== target.id) : [...current, target.id])
+      setSuggested(current => current.map(item => item.id === target.id ? {...item,following:!existing.data} : item))
+    }
+  }
+
+  async function blockUser(targetId) {
+    const result = await supabase.from('user_blocks').insert({blocker_id:user.id,blocked_id:targetId})
+    if (result.error && result.error.code !== '23505') setError(result.error.message)
+    else { setNotice('Account blocked. Their posts will be hidden from your feed.'); setReportFor(null); await loadFeed({reset:true}) }
   }
 
   async function muteUser(targetId) {
@@ -463,7 +484,100 @@ export default function CommunityFeed({ user }) {
     else { setNotice('Account muted. Their posts will no longer appear in your feed.'); await loadFeed({reset:true}) }
   }
 
-  const filterTicker = symbol => { setTickerFilter(symbol); setSearch(''); setTab('For You'); setNotice('Showing posts mentioning $' + symbol) }
+  const filterTicker = symbol => { setTickerFilter(symbol); setSearch(''); setTab('For You'); setBookmarksOnly(false); setNotice('Showing posts mentioning 
+  const activePostCount = visiblePosts.length
+
+  if (!user?.id) return <section className="nxf-shell"><div className="nxf-empty"><Users size={30}/><h2>Join the trading conversation</h2><p>Sign in with your existing YUJAY account to post and follow traders.</p></div></section>
+
+  return <section className="nxf-shell" aria-label="YUJAY trading feed">
+    <header className="nxf-mobile-header">
+      <div className="nxf-brand"><span className="nxf-brand-mark">YN</span><b>YUJAY <em>NEXUS</em></b></div>
+      <button type="button" className="nxf-icon-button" aria-label="Search" onClick={() => document.getElementById('nxf-search')?.focus()}><Search size={19}/></button>
+    </header>
+
+    <div className="nxf-layout">
+      <aside className="nxf-left-rail">
+        <div className="nxf-brand"><span className="nxf-brand-mark">YN</span><b>YUJAY <em>NEXUS</em></b></div>
+        <nav className="nxf-primary-nav" aria-label="Feed navigation">
+          <button className="active"><Activity/><span>Feed</span></button>
+          <button onClick={() => {setTickerFilter('');setTab('For You');document.getElementById('nxf-search')?.focus()}}><Compass/><span>Explore</span></button>
+          <button onClick={() => setNotice('Notifications will appear here as community activity grows.')}><Bell/><span>Notifications</span></button>
+          <button onClick={async () => {setTab('For You');setTickerFilter('');setSearch('');const r=await supabase.from('community_reactions').select('post_id').eq('user_id',user.id).eq('type','bookmark');if(!r.error){const ids=(r.data||[]).map(x=>x.post_id);setPosts(current=>current.filter(p=>ids.includes(p.id)))}}}><Bookmark/><span>Bookmarks</span></button>
+          <button onClick={() => setNotice('Your profile: @' + (profile?.handle || 'trader'))}><UserRound/><span>Profile</span></button>
+        </nav>
+        <button className="nxf-post-cta" onClick={() => composerRef.current?.scrollIntoView({behavior:'smooth',block:'center'})}>Post Setup <ArrowUpRight size={17}/></button>
+        <div className="nxf-current-user"><Avatar profile={profile}/><span><b>{profile?.display_name || 'Your profile'}</b><small>@{profile?.handle || 'trader'}</small></span></div>
+        {isModerator && <button className="nxf-mod-link" onClick={() => setModerationOpen(v => !v)}><ShieldAlert size={16}/> Moderation {reports.length ? '('+reports.length+')' : ''}</button>}
+      </aside>
+
+      <main className="nxf-main">
+        <div className="nxf-main-title"><div><span>YUJAY TRADING NETWORK</span><h1>Community Feed</h1></div><button className="nxf-icon-button" onClick={() => loadFeed({reset:true})} aria-label="Refresh feed"><Activity size={17}/></button></div>
+        <div className="nxf-tabs">{TABS.map(item => <button key={item} className={tab===item?'active':''} onClick={() => {setTab(item);setTickerFilter('');setBookmarksOnly(false)}}>{item}</button>)}</div>
+        <form className="nxf-composer" ref={composerRef} onSubmit={publishPost}>
+          <div className="nxf-composer-row"><Avatar profile={profile}/><div className="nxf-composer-main">
+            <textarea value={body} onChange={e=>setBody(e.target.value.slice(0,500))} maxLength={500} rows={3} placeholder="Share a market view, trading lesson or setup…" required/>
+            {showSuggestions && <div className="nxf-suggestions">{['EURUSD','XAUUSD','BTC','NVDA','GBPUSD'].map(symbol=><button type="button" key={symbol} onClick={()=>{setBody(v=>v+(v.endsWith(' ')?'':' ')+'$'+symbol+' ');setShowSuggestions(false)}}>${symbol}</button>)}</div>}
+            <div className="nxf-composer-meta"><span>{body.length}/500 · Use $TICKER to tag a market</span><button type="button" onClick={()=>setShowSuggestions(v=>!v)}>Cashtags <ChevronDown size={14}/></button></div>
+            {previews.length>0 && <div className="nxf-upload-previews">{previews.map((src,i)=><div key={src}><img src={src} alt={'Attachment '+(i+1)}/><button type="button" onClick={()=>setFiles(current=>current.filter((_,n)=>n!==i))}><X size={13}/></button></div>)}</div>}
+            <div className="nxf-composer-actions"><div><button type="button" onClick={()=>fileInput.current?.click()}><ImagePlus size={17}/> Image</button><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={chooseFiles}/><button type="button" onClick={()=>setShowSetup(v=>!v)}><ChartNoAxesCombined size={17}/> Trade setup</button></div><button type="submit" disabled={!body.trim()||posting||!canPost}>{posting?'Posting…':'Post'}</button></div>
+            {showSetup && <div className="nxf-setup-editor">
+              <div className="nxf-setup-fields"><label>Bias<select value={bias} onChange={e=>setBias(e.target.value)}><option value="">No bias</option><option value="long">Long</option><option value="short">Short</option><option value="neutral">Neutral</option><option value="closed">Closed</option></select></label><label>Entry<input type="number" step="any" value={entry} onChange={e=>setEntry(e.target.value)} placeholder="0.0000"/></label><label>Stop loss<input type="number" step="any" value={stopLoss} onChange={e=>setStopLoss(e.target.value)} placeholder="0.0000"/></label><label>Take profit<input type="number" step="any" value={takeProfit} onChange={e=>setTakeProfit(e.target.value)} placeholder="0.0000"/></label><label>Timeframe<select value={timeframe} onChange={e=>setTimeframe(e.target.value)}>{TIMEFRAMES.map(tf=><option key={tf}>{tf}</option>)}</select></label></div>
+              <small>Setup levels are optional and represent the author's stated plan, not a verified signal.</small>
+            </div>}
+          </div></div>
+          <p className="nxf-disclaimer">Posts are user opinions and educational discussion, not financial advice.</p>
+        </form>
+
+        {notice && <div className="nxf-notice"><Check size={15}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
+        {error && <div className="nxf-error" role="alert">{error}</div>}
+        {tickerFilter && <div className="nxf-filter-chip">Posts mentioning <b>${tickerFilter}</b><button onClick={()=>setTickerFilter('')}><X size={14}/></button></div>}
+        {newPosts && <button className="nxf-new-posts" onClick={()=>{setNewPosts(false);loadFeed({reset:true})}}>New posts available · Show latest</button>}
+
+        {moderationOpen && isModerator && <section className="nxf-moderation"><div className="nxf-section-heading"><b>Moderation queue</b><span>{reports.length} open reports</span></div>{reports.length?reports.map(report=><article key={report.id}><div><b>{report.reason}</b><small>{report.target_type} · {ago(report.created_at)}</small><p>{report.details || 'No additional details.'}</p></div><div><button onClick={()=>moderateReport(report,'remove')}>Remove post</button><button onClick={()=>moderateReport(report,'suspend')}>Suspend author</button><button onClick={()=>moderateReport(report,'dismiss')}>Dismiss</button></div></article>):<p>No open reports.</p>}</section>}
+
+        {loading ? <div className="nxf-empty"><span className="nxf-spinner"/>Loading trading posts…</div> :
+          visiblePosts.length ? <div className="nxf-feed">{visiblePosts.map(post=><article className="nxf-post" key={post.id}>
+            {post.repost_of_id && <div className="nxf-repost-label"><Repeat2 size={14}/> Reposted by @{post.author?.handle}</div>}
+            <div className="nxf-post-head"><Avatar profile={post.author}/><div className="nxf-author"><b>{post.author?.display_name || 'Trader'} {post.author?.is_verified && <Check className="nxf-verified"/>}</b><span>@{post.author?.handle || 'trader'} · {ago(post.created_at)}</span>{roleLabel(post.author) && <i>{roleLabel(post.author)}</i>}</div><button className="nxf-icon-button" aria-label="Post options" onClick={()=>post.author_id===user.id||isModerator?softDelete(post.id):setReportFor(post)}><MoreHorizontal size={18}/></button></div>
+            {post.repost_of_id && <p className="nxf-repost-copy">{post.body}</p>}
+            <p className="nxf-post-body"><CashtagText text={post.body} onTicker={filterTicker}/></p>
+            {post.tickers?.length>0 && <div className="nxf-post-tickers">{post.tickers.map(symbol=><button key={symbol} onClick={()=>filterTicker(symbol)}>${symbol}</button>)}</div>}
+            <SetupCard post={post}/>
+            {post.media?.length>0 && <div className={'nxf-post-media nxf-media-count-'+post.media.length}>{post.media.map((item,index)=><button key={item.id} onClick={()=>setLightbox(item.url)}><img src={item.url} alt={'Chart attachment '+(index+1)} loading="lazy"/></button>)}</div>}
+            <div className="nxf-post-actions">
+              <button onClick={()=>{setReplyFor(replyFor===post.id?null:post.id);if(replyFor!==post.id)loadReplies(post.id)}}><MessageCircle size={17}/><span>{post.replyCount||0}</span></button>
+              <button onClick={()=>repost(post)}><Repeat2 size={17}/><span>Repost</span></button>
+              <button className={post.liked?'liked':''} onClick={()=>toggleReaction(post,'like')}><Heart size={17}/><span>{post.likeCount||0}</span></button>
+              <button className={post.bookmarked?'saved':''} onClick={()=>toggleReaction(post,'bookmark')}><Bookmark size={17}/><span>Save</span></button>
+              <button onClick={()=>sharePost(post)}><Share2 size={17}/></button>
+            </div>
+            {replyFor===post.id && <div className="nxf-reply-thread">{(replies[post.id]||[]).map(reply=><div className="nxf-reply" key={reply.id}><Avatar profile={reply.author} size="small"/><div><b>@{reply.author?.handle}</b><small>{ago(reply.created_at)}</small><p>{reply.body}</p></div></div>)}<form onSubmit={e=>{e.preventDefault();sendReply(post.id)}}><input value={replyText} onChange={e=>setReplyText(e.target.value)} maxLength={500} placeholder="Write a reply…"/><button disabled={!replyText.trim()}><Send size={15}/></button></form></div>}
+            {reportFor?.id===post.id && <div className="nxf-report-box"><select value={reportReason} onChange={e=>setReportReason(e.target.value)}><option>Spam or scam</option><option>Abusive or harassing</option><option>Misleading financial claim</option><option>Impersonation</option><option>Other</option></select><button onClick={()=>reportPost(post)}>Submit report</button><button onClick={()=>muteUser(post.author_id)}>Mute</button><button onClick={()=>blockUser(post.author_id)}>Block</button><button onClick={()=>setReportFor(null)}>Cancel</button></div>}
+          </article>)}</div> : <div className="nxf-empty"><Compass size={26}/><b>{tickerFilter?'No posts tagged $'+tickerFilter:'Nothing here yet'}</b><p>{tab==='Following'?'Follow traders to build your personal feed.':'Be the first to share a useful trading idea.'}</p></div>}
+        {!loading && hasMore && visiblePosts.length>0 && <button className="nxf-load-more" disabled={loadingMore} onClick={()=>loadFeed()}>{loadingMore?'Loading…':'Load more posts'}</button>}
+        <footer className="nxf-feed-footer">YUJAY Trading Nexus · User-generated opinions, not financial advice. Always manage your risk.</footer>
+      </main>
+
+      <aside className="nxf-right-rail">
+        <label className="nxf-search"><Search size={17}/><input id="nxf-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search traders, $TICKER, ideas…"/></label>
+        <section className="nxf-side-card"><div className="nxf-section-heading"><b>Trending tickers</b><span>Community</span></div>{(trending.length?trending:TRENDING_FALLBACK.map(symbol=>({symbol,count:0}))).map((item,index)=><button className="nxf-trend" key={item.symbol} onClick={()=>filterTicker(item.symbol)}><span><small>{index+1} · Trending</small><b>${item.symbol}</b><small>{item.count?item.count+' tagged posts':'Watch this market'}</small></span><TrendingUp size={16}/></button>)}</section>
+        <section className="nxf-side-card"><div className="nxf-section-heading"><b>Market pulse</b><span className="nxf-delayed">Delayed / indicative</span></div><div className="nxf-market-pulse"><span><b>XAUUSD</b><small>Gold</small></span><b>—</b><span><b>EURUSD</b><small>Euro / USD</small></span><b>—</b><span><b>BTCUSD</b><small>Bitcoin</small></span><b>—</b></div><small className="nxf-muted-note">No live quote feed is connected to this widget. Prices are intentionally not displayed.</small></section>
+        <section className="nxf-side-card"><div className="nxf-section-heading"><b>Suggested accounts</b><span>Traders</span></div>{suggested.slice(0,5).map(person=><div className="nxf-suggested" key={person.id}><Avatar profile={person} size="small"/><span><b>{person.display_name}</b><small>@{person.handle} · {roleLabel(person)||'Trader'}</small></span><button onClick={()=>toggleFollow(person)}>{person.following?'Following':'Follow'}</button></div>)}</section>
+        <section className="nxf-side-note"><b>Trade with context.</b><p>Share analysis, not promises. Protect your account details and question guaranteed-return claims.</p></section>
+      </aside>
+    </div>
+
+    <nav className="nxf-mobile-nav" aria-label="Mobile feed navigation">
+      <button className="active"><Activity size={19}/><small>Feed</small></button>
+      <button onClick={()=>{setTickerFilter('');document.getElementById('nxf-search')?.focus()}}><Compass size={19}/><small>Explore</small></button>
+      <button onClick={()=>setNotice('Notifications will appear here as community activity grows.')}><Bell size={19}/><small>Alerts</small></button>
+      <button onClick={()=>{setTab('For You');setTickerFilter('');setBookmarksOnly(false)}}><UserRound size={19}/><small>Profile</small></button>
+    </nav>
+
+    {lightbox && <div className="nxf-lightbox" role="dialog" aria-modal="true" onClick={()=>setLightbox(null)}><button aria-label="Close image"><X size={22}/></button><img src={lightbox} alt="Expanded chart attachment" onClick={e=>e.stopPropagation()}/></div>}
+  </section>
+}
+ + symbol) }
   const activePostCount = visiblePosts.length
 
   if (!user?.id) return <section className="nxf-shell"><div className="nxf-empty"><Users size={30}/><h2>Join the trading conversation</h2><p>Sign in with your existing YUJAY account to post and follow traders.</p></div></section>
