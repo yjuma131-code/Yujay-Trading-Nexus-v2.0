@@ -245,7 +245,15 @@ function AcademySectionDiagram({ lessonTitle, heading, body, index }) {
       <text x="360" y="202" textAnchor="middle" fill="#94a3b8" fontSize="10">Simplified network illustration · protocols differ</text>
     </svg>,
     broker: <svg viewBox="0 0 720 210" role="img" aria-label="Broker verification checklist showing legal entity, regulator register and contract review">
-      {['Legal entity','Official register','Domain match','Client agreement'].map((label,i)=><g key={label}><rect x={18+i*178} y="55" width="160" height="94" rx="10" fill="#1e293b" stroke="#38bdf8"/><circle cx={98+i*178} cy="82" r="13" fill="#0f766e"/><path d={`M${91+i*178} 82l5 5l10 -11`} fill="none" stroke="#ecfdf5" strokeWidth="2"/><text x={98+i*178} y="119" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<3&&<path d={`M${178+i*178} 102H${196+i*178}`} stroke="#38bdf8" strokeWidth="2"/></g>)}
+      {['Legal entity','Official register','Domain match','Client agreement'].map((label,i)=>(
+        <g key={label}>
+          <rect x={18+i*178} y="55" width="160" height="94" rx="10" fill="#1e293b" stroke="#38bdf8"/>
+          <circle cx={98+i*178} cy="82" r="13" fill="#0f766e"/>
+          <path d={'M'+(91+i*178)+' 82l5 5l10 -11'} fill="none" stroke="#ecfdf5" strokeWidth="2"/>
+          <text x={98+i*178} y="119" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>
+          {i < 3 ? <path d={'M'+(178+i*178)+' 102H'+(196+i*178)} stroke="#38bdf8" strokeWidth="2"/> : null}
+        </g>
+      ))}
       <text x="360" y="183" textAnchor="middle" fill="#94a3b8" fontSize="11">Verify independently before depositing or sharing documents.</text>
     </svg>,
     prop: <svg viewBox="0 0 720 210" role="img" aria-label="Illustrative account equity curve and trailing drawdown threshold">
