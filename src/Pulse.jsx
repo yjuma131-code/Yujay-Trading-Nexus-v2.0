@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Activity, Search, Home, Compass, MessageCircle, UserRound, Heart, Bookmark, Share2, Send, X, ArrowLeft, Camera, Plus, Hash, Users, Bell, UserPlus, UserCheck, Pencil, Trash2, Flag, ShieldBan, Lock, Pin } from 'lucide-react'
+import { Activity, Search, Home, Compass, MessageCircle, UserRound, Heart, Bookmark, Share2, Send, X, ArrowLeft, Camera, Plus, Hash, Users, Bell, UserPlus, UserCheck, Pencil, Trash2, Flag, ShieldBan, Lock, Pin, VolumeX } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 import './pulse.css'
 
@@ -54,6 +54,8 @@ async function compressAvatar(file) {
 
 export default function Pulse({ user }) {
   const [tab, setTab] = useState('Feed')
+  const [feedMode, setFeedMode] = useState('Latest')
+  const [searchCommunities, setSearchCommunities] = useState([])
   const [editingPost, setEditingPost] = useState(null)
   const [editDraft, setEditDraft] = useState('')
   const [friendRequests, setFriendRequests] = useState([])
@@ -155,6 +157,7 @@ export default function Pulse({ user }) {
         .select('id,author_id,title,body,created_at,pinned_at')
         .is('parent_post_id', null).is('deleted_at', null)
         .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE_SIZE)
+      if (feedMode === 'Following') request = request.in('author_id', [user.id, ...followedIds])
       if (!reset && cursor) {
         request = request.or('created_at.lt.' + cursor.created_at + ',and(created_at.eq.' + cursor.created_at + ',id.lt.' + cursor.id + ')')
       }
@@ -168,7 +171,7 @@ export default function Pulse({ user }) {
       setCursor(last ? { created_at: last.created_at, id: last.id } : null)
     } catch (err) { setError(err.message || 'Feed could not be loaded.') }
     finally { setLoading(false) }
-  }, [user?.id, cursor, enrich])
+  }, [user?.id, cursor, enrich, feedMode, followedIds])
 
   useEffect(() => {
     let alive = true
@@ -179,7 +182,7 @@ export default function Pulse({ user }) {
     return () => { alive = false }
   }, [ensureProfile])
 
-  useEffect(() => { loadFeed(true) }, [user?.id])
+  useEffect(() => { loadFeed(true) }, [user?.id, feedMode, followedIds.join('|')])
   useEffect(() => {
     const tags = {}
     for (const post of posts) for (const tag of post.body.match(/#[A-Za-z0-9_]{1,30}/g) || []) tags[tag] = (tags[tag] || 0) + 1
@@ -259,17 +262,24 @@ export default function Pulse({ user }) {
     const sequence = ++searchSequence.current
     const term = value.trim().replace(/[%,()\\]/g, '')
     if (!term) { setSearchPosts([]); setPeople([]); return }
-    const [postResult, peopleResult] = await Promise.all([
-      supabase.from('community_posts').select('id,author_id,title,body,created_at')
+    const [postResult, peopleResult, groupResult] = await Promise.all([
+      supabase.from('community_posts').select('id,author_id,title,body,created_at,pinned_at')
         .is('deleted_at', null).ilike('body', '%' + term + '%')
         .order('created_at', { ascending: false }).limit(PAGE_SIZE),
       supabase.from('community_profiles').select('id,handle,display_name,bio,avatar_url,is_verified')
-        .or('handle.ilike.%' + term.replace(/^@/, '') + '%,display_name.ilike.%' + term + '%').limit(PAGE_SIZE)
+        .or('handle.ilike.%' + term.replace(/^@/, '') + '%,display_name.ilike.%' + term + '%').limit(PAGE_SIZE),
+      supabase.from('communities').select('id,name,slug,description,category,visibility,owner_id,created_at')
+        .ilike('name', '%' + term + '%').order('created_at', { ascending: false }).limit(12)
     ])
     if (sequence !== searchSequence.current) return
-    if (postResult.error || peopleResult.error) { setError(postResult.error?.message || peopleResult.error?.message); return }
+    if (postResult.error || peopleResult.error || groupResult.error) { setError(postResult.error?.message || peopleResult.error?.message || groupResult.error?.message); return }
     setSearchPosts(await enrich(postResult.data || []))
     setPeople(peopleResult.data || [])
+    const groupIds = (groupResult.data || []).map(group => group.id)
+    const memberResult = groupIds.length ? await supabase.from('community_members').select('community_id,role,status').eq('user_id', user.id).in('community_id', groupIds) : { data: [], error: null }
+    if (memberResult.error) { setError(memberResult.error.message); return }
+    const memberMap = Object.fromEntries((memberResult.data || []).map(row => [row.community_id, row]))
+    setSearchCommunities((groupResult.data || []).map(group => ({ ...group, membership: memberMap[group.id] || null })))
   }, [enrich])
 
   useEffect(() => {
@@ -480,6 +490,15 @@ export default function Pulse({ user }) {
     })
     if (result.error) setError(result.error.message)
     else setNotice('Report submitted for moderator review.')
+  }
+
+  const mutePerson = async person => {
+    if (!window.confirm('Mute @' + person.handle + '? Their posts will be hidden from your feed.')) return
+    const result = await supabase.from('user_mutes').insert({ muter_id: user.id, muted_id: person.id })
+    if (result.error && !String(result.error.message).includes('duplicate')) { setError(result.error.message); return }
+    setPosts(rows => rows.filter(row => row.author_id !== person.id))
+    setSearchPosts(rows => rows.filter(row => row.author_id !== person.id))
+    setNotice('Account muted.')
   }
 
   const blockPerson = async person => {
@@ -704,7 +723,7 @@ export default function Pulse({ user }) {
         <button type="button" onClick={() => sharePost(post)} aria-label="Share"><Share2 size={17}/></button>
         {post.author_id === user.id && <><button type="button" onClick={() => { setEditingPost(post); setEditDraft(post.body) }} aria-label="Edit post"><Pencil size={16}/></button><button type="button" onClick={() => deletePost(post)} aria-label="Delete post"><Trash2 size={16}/></button></>}
         {profile?.role === 'moderator' || profile?.role === 'admin' ? <button type="button" onClick={() => pinPost(post)} aria-label={post.pinned_at ? 'Unpin post' : 'Pin post'}><Pin size={16}/></button> : null}
-        {post.author_id !== user.id && <><button type="button" onClick={() => reportPost(post)} aria-label="Report post"><Flag size={16}/></button><button type="button" onClick={() => blockPerson(post.author)} aria-label="Block author"><ShieldBan size={16}/></button></>}
+        {post.author_id !== user.id && <><button type="button" onClick={() => reportPost(post)} aria-label="Report post"><Flag size={16}/></button><button type="button" onClick={() => mutePerson(post.author)} aria-label="Mute author"><VolumeX size={16}/></button><button type="button" onClick={() => blockPerson(post.author)} aria-label="Block author"><ShieldBan size={16}/></button></>}
         {post.author_id !== user.id && ['moderator','admin'].includes(profile?.role) && <button type="button" onClick={() => deletePost(post)} aria-label="Moderate delete post"><Trash2 size={16}/></button>}
       </div>
     </div>
@@ -736,7 +755,7 @@ export default function Pulse({ user }) {
             <div className="pulse-compose-bottom"><span>{draft.length}/500</span><button type="submit" disabled={!draft.trim() || posting}>{posting ? 'Posting…' : <><Plus size={16}/> Post</>}</button></div>
           </form>
         </section>
-        <div className="pulse-feed-heading"><h2>Latest</h2><button type="button" onClick={() => loadFeed(true)}>Refresh</button></div>
+        <div className="pulse-feed-heading"><div className="pulse-feed-modes"><button type="button" className={feedMode === 'Latest' ? 'active' : ''} onClick={() => setFeedMode('Latest')}>Latest</button><button type="button" className={feedMode === 'Following' ? 'active' : ''} onClick={() => setFeedMode('Following')}>Following</button></div><button type="button" onClick={() => loadFeed(true)}>Refresh</button></div>
         {loading ? <div className="pulse-empty">Loading your feed…</div> : renderPostList(posts)}
         {more && posts.length > 0 && <button className="pulse-load-more" type="button" onClick={() => loadFeed(false)}>Load more</button>}
       </>}
@@ -747,11 +766,11 @@ export default function Pulse({ user }) {
           <h2 className="pulse-section-title">Trending tags</h2>
           <div className="pulse-trends">{trending.length ? trending.map(item => <button key={item.tag} onClick={() => setQuery(item.tag)}><Hash size={15}/><b>{item.tag}</b><small>{item.count} posts</small></button>) : <p>Tags will appear as traders post.</p>}</div>
           <h2 className="pulse-section-title">Find traders</h2>
-          <div className="pulse-people">{people.map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => sendFriendRequest(person)}><UserPlus size={15}/> Add</button><button type="button" className="subtle" onClick={() => toggleFollow(person)}>{followedIds.includes(person.id) ? <UserCheck size={15}/> : <Users size={15}/>} {followedIds.includes(person.id) ? "Following" : "Follow"}</button><button type="button" className="subtle" onClick={() => openChat(person)} aria-label="Message"><MessageCircle size={15}/></button><button type="button" className="subtle" onClick={() => blockPerson(person)} aria-label="Block user"><ShieldBan size={15}/></button></div>)}</div>
+          <div className="pulse-people">{people.map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => sendFriendRequest(person)}><UserPlus size={15}/> Add</button><button type="button" className="subtle" onClick={() => toggleFollow(person)}>{followedIds.includes(person.id) ? <UserCheck size={15}/> : <Users size={15}/>} {followedIds.includes(person.id) ? "Following" : "Follow"}</button><button type="button" className="subtle" onClick={() => openChat(person)} aria-label="Message"><MessageCircle size={15}/></button><button type="button" className="subtle" onClick={() => mutePerson(person)} aria-label="Mute user"><VolumeX size={15}/></button><button type="button" className="subtle" onClick={() => blockPerson(person)} aria-label="Block user"><ShieldBan size={15}/></button></div>)}</div>
         </>}
-        {query.trim() && <><h2 className="pulse-section-title">Posts</h2>{renderPostList(searchPosts)}<h2 className="pulse-section-title">People</h2><div className="pulse-people">{people.map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => sendFriendRequest(person)}><UserPlus size={15}/> Add</button><button type="button" className="subtle" onClick={() => toggleFollow(person)}>{followedIds.includes(person.id) ? <UserCheck size={15}/> : <Users size={15}/>} {followedIds.includes(person.id) ? "Following" : "Follow"}</button><button type="button" className="subtle" onClick={() => openChat(person)} aria-label="Message"><MessageCircle size={15}/></button><button type="button" className="subtle" onClick={() => blockPerson(person)} aria-label="Block user"><ShieldBan size={15}/></button></div>)}</div></>}
+        {query.trim() && <><h2 className="pulse-section-title">Posts</h2>{renderPostList(searchPosts)}<h2 className="pulse-section-title">People</h2><div className="pulse-people">{people.map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => sendFriendRequest(person)}><UserPlus size={15}/> Add</button><button type="button" className="subtle" onClick={() => toggleFollow(person)}>{followedIds.includes(person.id) ? <UserCheck size={15}/> : <Users size={15}/>} {followedIds.includes(person.id) ? "Following" : "Follow"}</button><button type="button" className="subtle" onClick={() => openChat(person)} aria-label="Message"><MessageCircle size={15}/></button><button type="button" className="subtle" onClick={() => blockPerson(person)} aria-label="Block user"><ShieldBan size={15}/></button></div>)}</div><h2 className="pulse-section-title">Communities</h2>{searchCommunities.map(group => <article className="pulse-group-card" key={group.id}><div className="pulse-group-icon"><Users size={20}/></div><div className="pulse-group-info"><b>{group.name}</b><small>{group.visibility === 'private' ? 'Private' : 'Public'} · {group.category}</small><p>{group.description}</p></div>{group.membership?.status === 'active' ? <button type="button" onClick={() => openGroup(group)}>Open</button> : group.membership?.status === 'pending' ? <span className="pulse-pending-label">Requested</span> : <button type="button" onClick={() => joinCommunity(group)}>Join</button>}</article>)}</>}
       </>}
-
+ 
       {tab === 'Friends' && <>
         <div className="pulse-page-heading"><div><h2>Friends</h2><p>Connect with traders and build your network.</p></div><button type="button" onClick={loadFriends}>Refresh</button></div>
         <h3 className="pulse-section-title">Friend requests</h3>
