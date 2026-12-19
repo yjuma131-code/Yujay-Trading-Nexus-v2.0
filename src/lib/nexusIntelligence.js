@@ -116,7 +116,8 @@ export function analyseMarket({ candles, agent = 'day', symbol = 'UNKNOWN', time
     [last.close > previous.high, 'Price closed above the previous candle high.'],
     [priceAction.bullishStructure, 'Swing structure confirms higher highs and higher lows.'],
     [priceAction.liquiditySweepLow, 'Price swept a prior swing low and reclaimed it on the close.'],
-    [priceAction.bullishFvgContext, 'Price is interacting with a recent bullish imbalance zone.']
+    [priceAction.bullishFvgContext, 'Price is interacting with a recent bullish imbalance zone.'],
+    [!priceAction.compressed, 'Market is not in a compressed range.']
   ];
   const sellChecks = [
     [downTrend, 'Moving averages show an aligned bearish trend.'],
@@ -126,7 +127,8 @@ export function analyseMarket({ candles, agent = 'day', symbol = 'UNKNOWN', time
     [last.close < previous.low, 'Price closed below the previous candle low.'],
     [priceAction.bearishStructure, 'Swing structure confirms lower highs and lower lows.'],
     [priceAction.liquiditySweepHigh, 'Price swept a prior swing high and rejected it on the close.'],
-    [priceAction.bearishFvgContext, 'Price is interacting with a recent bearish imbalance zone.']
+    [priceAction.bearishFvgContext, 'Price is interacting with a recent bearish imbalance zone.'],
+    [!priceAction.compressed, 'Market is not in a compressed range.']
   ];
 
   const buyScore = buyChecks.filter(([passed]) => passed).length;
@@ -152,7 +154,7 @@ export function analyseMarket({ candles, agent = 'day', symbol = 'UNKNOWN', time
       priceAction
     },
     confluenceScore: side ? (side === 'BUY' ? buyScore : sellScore) : Math.max(buyScore, sellScore),
-    maxConfluenceScore: 8,
+    maxConfluenceScore: 9,
     confidenceMeaning: 'Confluence score only; not a win probability.',
     reasons: side
       ? (side === 'BUY' ? buyChecks : sellChecks).filter(([passed]) => passed).map(([, reason]) => reason)
