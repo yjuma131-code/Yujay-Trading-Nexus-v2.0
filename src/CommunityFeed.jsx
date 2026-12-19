@@ -104,7 +104,7 @@ export default function CommunityFeed({ user }) {
   const [loading, setLoading] = useState(true)
   const [loadingMore, setLoadingMore] = useState(false)
   const [hasMore, setHasMore] = useState(true)
-  const [cursor, setCursor] = useState(null)
+  const cursorRef = useRef(null)
   const [posting, setPosting] = useState(false)
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
@@ -172,7 +172,7 @@ export default function CommunityFeed({ user }) {
     if (!user?.id) return
     if (reset) {
       if (!silent) setLoading(true)
-      setCursor(null)
+      cursorRef.current = null
       setHasMore(true)
     } else if (!silent) setLoadingMore(true)
     setError('')
@@ -184,7 +184,7 @@ export default function CommunityFeed({ user }) {
         .order('created_at', { ascending: false })
         .order('id', { ascending: false })
         .limit(PAGE_SIZE)
-      const activeCursor = reset ? null : cursor
+      const activeCursor = reset ? null : cursorRef.current
       if (activeCursor) {
         const [stamp, id] = activeCursor.split('|')
         query = query.or('created_at.lt.' + stamp + ',and(created_at.eq.' + stamp + ',id.lt.' + id + ')')
@@ -234,14 +234,14 @@ export default function CommunityFeed({ user }) {
       setHasMore(rows.length === PAGE_SIZE)
       if (rows.length) {
         const last = rows[rows.length - 1]
-        setCursor(last.created_at + '|' + last.id)
-      } else if (reset) setCursor(null)
+        cursorRef.current = last.created_at + '|' + last.id
+      } else if (reset) cursorRef.current = null
     } catch (err) {
       setError(err.message || 'The feed could not be loaded.')
     } finally {
       if (!silent) { setLoading(false); setLoadingMore(false) }
     }
-  }, [user?.id, user?.user_metadata?.homepage_watchlist, tab, tickerFilter, search, cursor, enrichPosts])
+  }, [user?.id, user?.user_metadata?.homepage_watchlist, tab, tickerFilter, search, enrichPosts])
 
   const loadSideData = useCallback(async () => {
     if (!user?.id) return
