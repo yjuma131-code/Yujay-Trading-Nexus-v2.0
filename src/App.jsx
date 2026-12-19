@@ -18,11 +18,17 @@ import {
 
 function WelcomeSplash() {
   return <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
-    <div className="nexus-welcome-glow" />
-    <img className="nexus-welcome-logo" src="/logo.webp" alt="YUJAY Trading Nexus" />
+    <div className="nexus-welcome-grid" />
+    <div className="nexus-welcome-orbit nexus-welcome-orbit-one"><span><CandlestickChart size={19} /></span></div>
+    <div className="nexus-welcome-orbit nexus-welcome-orbit-two"><span><Users size={18} /></span></div>
+    <div className="nexus-welcome-orbit nexus-welcome-orbit-three"><span><TrendingUp size={18} /></span></div>
+    <div className="nexus-welcome-logo-frame">
+      <div className="nexus-welcome-logo-halo" />
+      <img className="nexus-welcome-logo" src="/yujay-nexus-logo.svg" alt="YUJAY Nexus" />
+    </div>
     <span className="nexus-welcome-kicker">WELCOME TO</span>
     <strong>YUJAY <em>TRADING NEXUS</em></strong>
-    <small>Think clearly. Trade with discipline.</small>
+    <small>Markets move. People connect. Ideas grow.</small>
     <div className="nexus-welcome-progress"><i /></div>
   </div>
 }
@@ -31,6 +37,7 @@ const navigation = [
   { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'markets', label: 'Nexus Terminal', icon: CandlestickChart },
   { id: 'agents', label: 'Nexus AI Traders', icon: Activity },
+  { id: 'community', label: 'Community', icon: Users },
   { id: 'assistant', label: 'Nexus Intelligence', icon: Bot },
   { id: 'analysis', label: 'Nexus Labs', icon: Activity },
   { id: 'risk', label: 'Risk calculator', icon: Calculator },
@@ -39,7 +46,6 @@ const navigation = [
   { id: 'performance', label: 'Nexus Insights', icon: LineChart },
   { id: 'academy', label: 'Nexus Academy', icon: GraduationCap },
   { id: 'calendar', label: 'Economic calendar', icon: CalendarDays },
-  { id: 'community', label: 'Community', icon: Users },
   { id: 'mt5', label: 'MT5 Connection', icon: Cable },
   { id: 'brokers', label: 'Broker directory', icon: Building2 },
   { id: 'security', label: 'Nexus Shield', icon: Shield },
