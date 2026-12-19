@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Activity, Search, Home, Compass, MessageCircle, UserRound, Heart, Bookmark, Share2, Send, X, ArrowLeft, Camera, Plus, Hash } from 'lucide-react'
+import { Activity, Search, Home, Compass, MessageCircle, UserRound, Heart, Bookmark, Share2, Send, X, ArrowLeft, Camera, Plus, Hash, Users, Bell, UserPlus, UserCheck, Pencil, Trash2, Flag, ShieldBan, Lock, Pin } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 import './pulse.css'
 
@@ -54,6 +54,19 @@ async function compressAvatar(file) {
 
 export default function Pulse({ user }) {
   const [tab, setTab] = useState('Feed')
+  const [editingPost, setEditingPost] = useState(null)
+  const [editDraft, setEditDraft] = useState('')
+  const [friendRequests, setFriendRequests] = useState([])
+  const [friends, setFriends] = useState([])
+  const [followedIds, setFollowedIds] = useState([])
+  const [communities, setCommunities] = useState([])
+  const [communityName, setCommunityName] = useState('')
+  const [communityDescription, setCommunityDescription] = useState('')
+  const [communityVisibility, setCommunityVisibility] = useState('public')
+  const [creatingCommunity, setCreatingCommunity] = useState(false)
+  const [notifications, setNotifications] = useState([])
+  const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [selectedPerson, setSelectedPerson] = useState(null)
   const [profile, setProfile] = useState(null)
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -423,6 +436,177 @@ export default function Pulse({ user }) {
     finally { setAvatarBusy(false) }
   }
 
+
+  const savePostEdit = async event => {
+    event?.preventDefault()
+    const body = editDraft.trim()
+    if (!editingPost || !body || body.length > 500) return
+    const result = await supabase.from('community_posts')
+      .update({ title: body.slice(0, 80), body, updated_at: new Date().toISOString() })
+      .eq('id', editingPost.id).eq('author_id', user.id)
+    if (result.error) { setError(result.error.message); return }
+    setPosts(rows => rows.map(row => row.id === editingPost.id ? { ...row, title: body.slice(0, 80), body } : row))
+    setSearchPosts(rows => rows.map(row => row.id === editingPost.id ? { ...row, title: body.slice(0, 80), body } : row))
+    setProfilePosts(rows => rows.map(row => row.id === editingPost.id ? { ...row, title: body.slice(0, 80), body } : row))
+    setEditingPost(null); setEditDraft(''); setNotice('Post updated.')
+  }
+
+  const deletePost = async post => {
+    if (!window.confirm('Delete this post? It will be removed from the feed.')) return
+    const result = await supabase.from('community_posts').update({ deleted_at: new Date().toISOString() }).eq('id', post.id).eq('author_id', user.id)
+    if (result.error) { setError(result.error.message); return }
+    setPosts(rows => rows.filter(row => row.id !== post.id))
+    setSearchPosts(rows => rows.filter(row => row.id !== post.id))
+    setProfilePosts(rows => rows.filter(row => row.id !== post.id))
+    setNotice('Post deleted.')
+  }
+
+  const reportPost = async post => {
+    const reason = window.prompt('Why are you reporting this post? Enter: Spam or scam, Abusive or harassing, Misleading financial claim, Impersonation, or Other.')
+    if (!reason) return
+    const allowed = ['Spam or scam','Abusive or harassing','Misleading financial claim','Impersonation','Other']
+    if (!allowed.includes(reason.trim())) { setError('Choose one of the listed report reasons.'); return }
+    const result = await supabase.from('community_reports').insert({
+      reporter_id: user.id, target_type: 'post', target_id: post.id, reason: reason.trim()
+    })
+    if (result.error) setError(result.error.message)
+    else setNotice('Report submitted for moderator review.')
+  }
+
+  const blockPerson = async person => {
+    if (!window.confirm('Block @' + person.handle + '? Their posts and interactions will be hidden from you.')) return
+    const result = await supabase.from('user_blocks').insert({ blocker_id: user.id, blocked_id: person.id })
+    if (result.error && !String(result.error.message).includes('duplicate')) { setError(result.error.message); return }
+    setPosts(rows => rows.filter(row => row.author_id !== person.id))
+    setSearchPosts(rows => rows.filter(row => row.author_id !== person.id))
+    setNotice('Account blocked.')
+  }
+
+  const toggleFollow = async person => {
+    const isFollowing = followedIds.includes(person.id)
+    const result = isFollowing
+      ? await supabase.from('user_follows').delete().eq('follower_id', user.id).eq('following_id', person.id)
+      : await supabase.from('user_follows').insert({ follower_id: user.id, following_id: person.id })
+    if (result.error) { setError(result.error.message); return }
+    setFollowedIds(ids => isFollowing ? ids.filter(id => id !== person.id) : [...ids, person.id])
+    setNotice(isFollowing ? 'You unfollowed @' + person.handle + '.' : 'You are now following @' + person.handle + '.')
+  }
+
+  const loadFriends = useCallback(async () => {
+    const [requests, follows] = await Promise.all([
+      supabase.from('friend_requests').select('id,sender_id,receiver_id,status,created_at')
+        .or('sender_id.eq.' + user.id + ',receiver_id.eq.' + user.id).order('created_at', { ascending: false }).limit(100),
+      supabase.from('user_follows').select('follower_id,following_id')
+        .or('follower_id.eq.' + user.id + ',following_id.eq.' + user.id).limit(200)
+    ])
+    if (requests.error || follows.error) { setError(requests.error?.message || follows.error?.message); return }
+    const requestRows = requests.data || []
+    const followRows = follows.data || []
+    setFriendRequests(requestRows)
+    const mutual = new Set(followRows.filter(row => row.follower_id === user.id).map(row => row.following_id)
+      .filter(id => followRows.some(row => row.follower_id === id && row.following_id === user.id)))
+    setFollowedIds(followRows.filter(row => row.follower_id === user.id).map(row => row.following_id))
+    const ids = [...new Set([...mutual, ...requestRows.map(row => row.sender_id), ...requestRows.map(row => row.receiver_id)])].filter(id => id !== user.id)
+    if (!ids.length) { setFriends([]); return }
+    const peopleResult = await supabase.from('community_profiles').select('id,handle,display_name,bio,avatar_url,is_verified').in('id', ids)
+    if (peopleResult.error) { setError(peopleResult.error.message); return }
+    setFriends((peopleResult.data || []).map(person => ({
+      ...person,
+      isFriend: mutual.has(person.id),
+      incoming: requestRows.some(row => row.sender_id === person.id && row.receiver_id === user.id && row.status === 'pending'),
+      outgoing: requestRows.some(row => row.sender_id === user.id && row.receiver_id === person.id && row.status === 'pending')
+    })))
+  }, [user?.id])
+
+  const sendFriendRequest = async person => {
+    const result = await supabase.from('friend_requests').insert({ sender_id: user.id, receiver_id: person.id })
+    if (result.error) { setError(result.error.message); return }
+    setNotice('Friend request sent to @' + person.handle + '.')
+    loadFriends()
+  }
+
+  const respondFriendRequest = async (requestId, status) => {
+    const result = await supabase.from('friend_requests')
+      .update({ status, responded_at: new Date().toISOString() }).eq('id', requestId).eq('receiver_id', user.id)
+    if (result.error) { setError(result.error.message); return }
+    setNotice(status === 'accepted' ? 'Friend request accepted.' : 'Friend request declined.')
+    loadFriends()
+  }
+
+  const loadCommunities = useCallback(async () => {
+    const [groups, memberships] = await Promise.all([
+      supabase.from('communities').select('id,name,slug,description,category,visibility,owner_id,created_at')
+        .order('created_at', { ascending: false }).limit(50),
+      supabase.from('community_members').select('community_id,role,status').eq('user_id', user.id)
+    ])
+    if (groups.error || memberships.error) { setError(groups.error?.message || memberships.error?.message); return }
+    const membershipMap = Object.fromEntries((memberships.data || []).map(row => [row.community_id, row]))
+    setCommunities((groups.data || []).map(group => ({ ...group, membership: membershipMap[group.id] || null })))
+  }, [user?.id])
+
+  const createCommunity = async event => {
+    event.preventDefault()
+    const name = communityName.trim()
+    if (name.length < 3 || name.length > 60 || creatingCommunity) return
+    setCreatingCommunity(true); setError('')
+    const slugBase = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
+    const slug = slugBase + '-' + user.id.replace(/-/g, '').slice(0, 6)
+    const created = await supabase.from('communities').insert({
+      owner_id: user.id, name, slug, description: communityDescription.trim().slice(0, 500),
+      category: 'Trading', visibility: communityVisibility
+    }).select('id,name,slug,description,category,visibility,owner_id,created_at').single()
+    if (created.error) { setError(created.error.message); setCreatingCommunity(false); return }
+    await supabase.from('community_channels').insert({
+      community_id: created.data.id, name: 'general', description: 'General trading discussion',
+      channel_type: 'chat', created_by: user.id
+    })
+    setCommunityName(''); setCommunityDescription(''); setNotice('Community created.')
+    setCreatingCommunity(false); loadCommunities()
+  }
+
+  const joinCommunity = async group => {
+    const status = group.visibility === 'private' ? 'pending' : 'active'
+    const result = await supabase.from('community_members').insert({
+      community_id: group.id, user_id: user.id, role: 'member', status
+    })
+    if (result.error) { setError(result.error.message); return }
+    setNotice(status === 'pending' ? 'Join request sent.' : 'You joined ' + group.name + '.')
+    loadCommunities()
+  }
+
+  const loadNotifications = useCallback(async () => {
+    const result = await supabase.from('community_notifications')
+      .select('id,actor_id,notification_type,entity_id,body,read_at,created_at')
+      .eq('user_id', user.id).order('created_at', { ascending: false }).limit(40)
+    if (result.error) { setError(result.error.message); return }
+    const actorIds = [...new Set((result.data || []).map(row => row.actor_id).filter(Boolean))]
+    const peopleResult = actorIds.length
+      ? await supabase.from('community_profiles').select('id,handle,display_name,avatar_url').in('id', actorIds)
+      : { data: [], error: null }
+    if (peopleResult.error) { setError(peopleResult.error.message); return }
+    const map = Object.fromEntries((peopleResult.data || []).map(person => [person.id, person]))
+    setNotifications((result.data || []).map(row => ({ ...row, actor: map[row.actor_id] })))
+  }, [user?.id])
+
+  const markNotificationRead = async notification => {
+    const result = await supabase.from('community_notifications').update({ read_at: new Date().toISOString() })
+      .eq('id', notification.id).eq('user_id', user.id)
+    if (result.error) { setError(result.error.message); return }
+    setNotifications(rows => rows.map(row => row.id === notification.id ? { ...row, read_at: new Date().toISOString() } : row))
+  }
+
+  const pinPost = async post => {
+    const pinned_at = post.pinned_at ? null : new Date().toISOString()
+    const result = await supabase.from('community_posts').update({ pinned_at }).eq('id', post.id)
+    if (result.error) { setError(result.error.message); return }
+    setPosts(rows => rows.map(row => row.id === post.id ? { ...row, pinned_at } : row))
+    setNotice(pinned_at ? 'Post pinned.' : 'Post unpinned.')
+  }
+
+  useEffect(() => { if (tab === 'Friends') loadFriends() }, [tab, loadFriends])
+  useEffect(() => { if (tab === 'Groups') loadCommunities() }, [tab, loadCommunities])
+  useEffect(() => { if (notificationsOpen) loadNotifications() }, [notificationsOpen, loadNotifications])
+
   const renderPost = post => <article className="pulse-post" key={post.id}>
     <Avatar profile={post.author} />
     <div className="pulse-post-main">
@@ -433,6 +617,9 @@ export default function Pulse({ user }) {
         <button type="button" className={post.liked ? 'is-active' : ''} onClick={() => toggleReaction(post, 'like')} aria-label="Like"><Heart size={17}/><span>{post.likeCount}</span></button>
         <button type="button" className={post.bookmarked ? 'is-active' : ''} onClick={() => toggleReaction(post, 'bookmark')} aria-label="Bookmark"><Bookmark size={17}/></button>
         <button type="button" onClick={() => sharePost(post)} aria-label="Share"><Share2 size={17}/></button>
+        {post.author_id === user.id && <><button type="button" onClick={() => { setEditingPost(post); setEditDraft(post.body) }} aria-label="Edit post"><Pencil size={16}/></button><button type="button" onClick={() => deletePost(post)} aria-label="Delete post"><Trash2 size={16}/></button></>}
+        {profile?.role === 'moderator' || profile?.role === 'admin' ? <button type="button" onClick={() => pinPost(post)} aria-label={post.pinned_at ? 'Unpin post' : 'Pin post'}><Pin size={16}/></button> : null}
+        {post.author_id !== user.id && <button type="button" onClick={() => reportPost(post)} aria-label="Report post"><Flag size={16}/></button>}
       </div>
     </div>
   </article>
@@ -442,9 +629,10 @@ export default function Pulse({ user }) {
   return <div className="pulse-shell">
     <header className="pulse-header">
       <div className="pulse-brand"><span className="pulse-mark"><Activity size={19}/></span><b>Pulse</b><small>TRADING COMMUNITY</small></div>
+      <div className="pulse-header-actions"><button type="button" className="pulse-notification-button" onClick={() => setNotificationsOpen(open => !open)} aria-label="Notifications"><Bell size={18}/>{notifications.some(item => !item.read_at) && <i/>}</button></div>
       <nav className="pulse-tabs" aria-label="Pulse sections">
-        {['Feed', 'Explore', 'Chats', 'Profile'].map((item, index) => {
-          const Icon = [Home, Compass, MessageCircle, UserRound][index]
+        {['Feed', 'Explore', 'Friends', 'Groups', 'Chats', 'Profile'].map((item, index) => {
+          const Icon = [Home, Compass, Users, Users, MessageCircle, UserRound][index]
           return <button type="button" key={item} className={tab === item ? 'active' : ''} onClick={() => { setTab(item); setError(''); setNotice('') }}><Icon size={17}/><span>{item}</span></button>
         })}
       </nav>
@@ -473,9 +661,40 @@ export default function Pulse({ user }) {
           <h2 className="pulse-section-title">Trending tags</h2>
           <div className="pulse-trends">{trending.length ? trending.map(item => <button key={item.tag} onClick={() => setQuery(item.tag)}><Hash size={15}/><b>{item.tag}</b><small>{item.count} posts</small></button>) : <p>Tags will appear as traders post.</p>}</div>
           <h2 className="pulse-section-title">Find traders</h2>
-          <div className="pulse-people">{people.map(person => <button key={person.id} onClick={() => openChat(person)}><Avatar profile={person}/><span><b>{person.display_name}</b><small>@{person.handle}</small></span><MessageCircle size={17}/></button>)}</div>
+          <div className="pulse-people">{people.map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => sendFriendRequest(person)}><UserPlus size={15}/> Add</button><button type="button" className="subtle" onClick={() => toggleFollow(person)}>{followedIds.includes(person.id) ? <UserCheck size={15}/> : <Users size={15}/>} {followedIds.includes(person.id) ? "Following" : "Follow"}</button><button type="button" className="subtle" onClick={() => openChat(person)} aria-label="Message"><MessageCircle size={15}/></button><button type="button" className="subtle" onClick={() => blockPerson(person)} aria-label="Block user"><ShieldBan size={15}/></button></div>)}</div>
         </>}
-        {query.trim() && <><h2 className="pulse-section-title">Posts</h2>{renderPostList(searchPosts)}<h2 className="pulse-section-title">People</h2><div className="pulse-people">{people.map(person => <button key={person.id} onClick={() => openChat(person)}><Avatar profile={person}/><span><b>{person.display_name}</b><small>@{person.handle}</small></span><MessageCircle size={17}/></button>)}</div></>}
+        {query.trim() && <><h2 className="pulse-section-title">Posts</h2>{renderPostList(searchPosts)}<h2 className="pulse-section-title">People</h2><div className="pulse-people">{people.map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => sendFriendRequest(person)}><UserPlus size={15}/> Add</button><button type="button" className="subtle" onClick={() => toggleFollow(person)}>{followedIds.includes(person.id) ? <UserCheck size={15}/> : <Users size={15}/>} {followedIds.includes(person.id) ? "Following" : "Follow"}</button><button type="button" className="subtle" onClick={() => openChat(person)} aria-label="Message"><MessageCircle size={15}/></button><button type="button" className="subtle" onClick={() => blockPerson(person)} aria-label="Block user"><ShieldBan size={15}/></button></div>)}</div></>}
+      </>}
+
+      {tab === 'Friends' && <>
+        <div className="pulse-page-heading"><div><h2>Friends</h2><p>Connect with traders and build your network.</p></div><button type="button" onClick={loadFriends}>Refresh</button></div>
+        <h3 className="pulse-section-title">Friend requests</h3>
+        {friends.filter(person => person.incoming).map(person => {
+          const request = friendRequests.find(row => row.sender_id === person.id && row.receiver_id === user.id && row.status === 'pending')
+          return <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => respondFriendRequest(request.id,'accepted')}>Accept</button><button type="button" className="subtle" onClick={() => respondFriendRequest(request.id,'declined')}>Decline</button></div>
+        })}
+        {!friends.some(person => person.incoming) && <p className="pulse-muted-note">No pending friend requests.</p>}
+        <h3 className="pulse-section-title">Your friends</h3>
+        {friends.filter(person => person.isFriend).map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => openChat(person)}><MessageCircle size={15}/> Message</button></div>)}
+        {!friends.some(person => person.isFriend) && <p className="pulse-muted-note">Your accepted friends will appear here. Find traders in Explore and send a request.</p>}
+        <h3 className="pulse-section-title">Sent requests</h3>
+        {friends.filter(person => person.outgoing).map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><span className="pulse-pending-label">Pending</span></div>)}
+      </>}
+
+      {tab === 'Groups' && <>
+        <div className="pulse-page-heading"><div><h2>Communities</h2><p>Create or join focused trading communities.</p></div><button type="button" onClick={loadCommunities}>Refresh</button></div>
+        <form className="pulse-create-group" onSubmit={createCommunity}>
+          <h3>Create a community</h3>
+          <input value={communityName} onChange={event => setCommunityName(event.target.value)} minLength={3} maxLength={60} placeholder="Community name" required/>
+          <textarea value={communityDescription} onChange={event => setCommunityDescription(event.target.value)} maxLength={500} placeholder="What is this community about?"/>
+          <div><select value={communityVisibility} onChange={event => setCommunityVisibility(event.target.value)}><option value="public">Public — anyone can join</option><option value="private">Private — approval required</option></select><button type="submit" disabled={creatingCommunity || communityName.trim().length < 3}>{creatingCommunity ? 'Creating…' : 'Create community'}</button></div>
+        </form>
+        <h3 className="pulse-section-title">Discover communities</h3>
+        {communities.map(group => <article className="pulse-group-card" key={group.id}>
+          <div className="pulse-group-icon"><Users size={20}/></div><div className="pulse-group-info"><b>{group.name}</b><small>{group.visibility === 'private' ? <><Lock size={12}/> Private</> : 'Public'} · {group.category}</small><p>{group.description || 'A place for traders to connect and share ideas.'}</p></div>
+          {group.membership?.status === 'active' ? <span className="pulse-joined-label">Joined</span> : group.membership?.status === 'pending' ? <span className="pulse-pending-label">Requested</span> : <button type="button" onClick={() => joinCommunity(group)}>{group.visibility === 'private' ? 'Request to join' : 'Join'}</button>}
+        </article>)}
+        {!communities.length && <p className="pulse-muted-note">No communities are visible yet. Create the first one.</p>}
       </>}
 
       {tab === 'Chats' && <>
@@ -486,7 +705,7 @@ export default function Pulse({ user }) {
           <form className="pulse-message-compose" onSubmit={sendMessage}><input value={messageDraft} onChange={event => setMessageDraft(event.target.value)} maxLength={1000} placeholder="Write a message…" aria-label="Message"/><button disabled={!messageDraft.trim()} aria-label="Send"><Send size={18}/></button></form>
         </section> : <>
           <div className="pulse-search"><Search size={18}/><input value={chatSearch} onChange={event => setChatSearch(event.target.value)} placeholder="Find a trader to message…" aria-label="Find a trader"/></div>
-          {chatSearch.trim() ? <div className="pulse-people">{people.filter(person => person.handle.includes(cleanHandle(chatSearch)) || person.display_name.toLowerCase().includes(chatSearch.toLowerCase())).map(person => <button key={person.id} onClick={() => openChat(person)}><Avatar profile={person}/><span><b>{person.display_name}</b><small>@{person.handle}</small></span><MessageCircle size={17}/></button>)}</div> : <><h2 className="pulse-section-title">Messages</h2>{chats.map(item => <button className="pulse-chat-row" key={item.person.id} onClick={() => openChat(item.person)}><Avatar profile={item.person}/><span><b>{item.person.display_name}</b><small>{item.last?.body || 'Start a conversation'}</small></span>{item.last && <time>{ago(item.last.created_at)}</time>}</button>)}{!chats.length && <div className="pulse-empty">Your private conversations will appear here. Search for a trader to start a chat.</div>}</>}
+          {chatSearch.trim() ? <div className="pulse-people">{people.filter(person => person.handle.includes(cleanHandle(chatSearch)) || person.display_name.toLowerCase().includes(chatSearch.toLowerCase())).map(person => <div className="pulse-person-card" key={person.id}><Avatar profile={person}/><div><b>{person.display_name}</b><small>@{person.handle}</small></div><button type="button" onClick={() => sendFriendRequest(person)}><UserPlus size={15}/> Add</button><button type="button" className="subtle" onClick={() => toggleFollow(person)}>{followedIds.includes(person.id) ? <UserCheck size={15}/> : <Users size={15}/>} {followedIds.includes(person.id) ? "Following" : "Follow"}</button><button type="button" className="subtle" onClick={() => openChat(person)} aria-label="Message"><MessageCircle size={15}/></button><button type="button" className="subtle" onClick={() => blockPerson(person)} aria-label="Block user"><ShieldBan size={15}/></button></div>)}</div> : <><h2 className="pulse-section-title">Messages</h2>{chats.map(item => <button className="pulse-chat-row" key={item.person.id} onClick={() => openChat(item.person)}><Avatar profile={item.person}/><span><b>{item.person.display_name}</b><small>{item.last?.body || 'Start a conversation'}</small></span>{item.last && <time>{ago(item.last.created_at)}</time>}</button>)}{!chats.length && <div className="pulse-empty">Your private conversations will appear here. Search for a trader to start a chat.</div>}</>}
         </>}
       </>}
 
@@ -507,11 +726,24 @@ export default function Pulse({ user }) {
     </main>
 
     <nav className="pulse-mobile-nav" aria-label="Pulse navigation">
-      {['Feed', 'Explore', 'Chats', 'Profile'].map((item, index) => {
-        const Icon = [Home, Compass, MessageCircle, UserRound][index]
-        return <button type="button" key={item} className={tab === item ? 'active' : ''} onClick={() => { setTab(item); setError(''); setNotice('') }}><Icon size={20}/><span>{item}</span></button>
+      {['Feed', 'Explore', 'Friends', 'Groups', 'Chats', 'Profile'].map((item, index) => {
+        const Icon = [Home, Compass, Users, Users, MessageCircle, UserRound][index]
+        return <button type="button" key={item} className={tab === item ? 'active' : ''} onClick={() => { setTab(item); setError(''); setNotice('') }}><Icon size={18}/><span>{item}</span></button>
       })}
     </nav>
+
+    {notificationsOpen && <div className="pulse-notification-backdrop" onClick={() => setNotificationsOpen(false)}><section className="pulse-notification-panel" role="dialog" aria-modal="true" aria-label="Notifications" onClick={event => event.stopPropagation()}>
+      <div className="pulse-drawer-head"><h2>Notifications</h2><button type="button" onClick={() => setNotificationsOpen(false)} aria-label="Close"><X size={18}/></button></div>
+      {notifications.map(item => <button type="button" className={'pulse-notification-row ' + (!item.read_at ? 'unread' : '')} key={item.id} onClick={() => markNotificationRead(item)}>
+        <Avatar profile={item.actor}/><span><b>{item.actor?.display_name || 'Pulse'}</b><small>{item.body}</small><time>{ago(item.created_at)}</time></span><i>{!item.read_at ? 'New' : ''}</i>
+      </button>)}
+      {!notifications.length && <div className="pulse-empty">You're all caught up.</div>}
+    </section></div>}
+
+    {editingPost && <div className="pulse-drawer-backdrop" onClick={() => setEditingPost(null)}><section className="pulse-edit-dialog" role="dialog" aria-modal="true" aria-label="Edit post" onClick={event => event.stopPropagation()}>
+      <div className="pulse-drawer-head"><h2>Edit post</h2><button type="button" onClick={() => setEditingPost(null)} aria-label="Close"><X size={18}/></button></div>
+      <form onSubmit={savePostEdit}><textarea value={editDraft} onChange={event => setEditDraft(event.target.value)} maxLength={500}/><div><small>{editDraft.length}/500</small><button type="submit" disabled={!editDraft.trim()}>Save changes</button></div></form>
+    </section></div>}
 
     {commentsFor && <div className="pulse-drawer-backdrop" onClick={() => setCommentsFor(null)}><section className="pulse-drawer" role="dialog" aria-modal="true" aria-label="Comments" onClick={event => event.stopPropagation()}>
       <div className="pulse-drawer-head"><h2>Comments</h2><button onClick={() => setCommentsFor(null)} aria-label="Close"><X size={18}/></button></div>
