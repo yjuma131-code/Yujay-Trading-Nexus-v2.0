@@ -285,3 +285,5 @@
  .nxf-lightbox{padding:12px}
 }
 @media(max-width:390px){.nxf-avatar{width:36px;height:36px}.nxf-composer-row{gap:8px}.nxf-composer-actions button{font-size:10px}.nxf-setup-levels{grid-template-columns:repeat(2,minmax(0,1fr))}.nxf-post-actions button span{font-size:9px}}
+
+.nxf-quote-compose{display:flex;align-items:center;justify-content:space-between;margin:6px 0;padding:7px 10px;border:1px solid #2c4257;border-radius:8px;background:#0b1722;color:#9bc9ef;font-size:10px}.nxf-quote-compose button{display:grid;place-items:center;border:0;background:transparent;color:#9bc9ef;cursor:pointer}
