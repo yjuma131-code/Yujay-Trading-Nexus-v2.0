@@ -907,26 +907,22 @@ html,body{background:#07090d;color:#e5e9ef}
 .mt5-status-card button:disabled{opacity:.6}
 @media(max-width:560px){.mt5-status-card{align-items:flex-start;flex-direction:column}.mt5-hero{align-items:flex-start}.mt5-session-list article{align-items:flex-start;flex-wrap:wrap}.mt5-session-list article>strong{margin-left:20px}}
 
-/* Welcome sequence: brief cinematic entry on each fresh site load */
-.nexus-welcome{position:fixed;z-index:9999;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(35,111,187,.22),transparent 38%),#070a10;animation:welcomeFade 2.6s cubic-bezier(.2,.7,.2,1) both;pointer-events:none}
-.nexus-welcome-glow{position:absolute;width:min(72vw,560px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(37,143,255,.18),rgba(37,143,255,.04) 42%,transparent 70%);filter:blur(12px);animation:welcomeGlow 2.6s ease both}
-.nexus-welcome-mark{position:relative;display:grid;place-items:center;width:76px;height:76px;border:1px solid rgba(117,190,255,.65);border-radius:25px;background:linear-gradient(145deg,#263f5e,#0d1725);box-shadow:0 0 45px rgba(47,144,255,.25),inset 0 1px 14px rgba(255,255,255,.14);animation:welcomeMark .8s cubic-bezier(.2,.8,.2,1) both}
-.nexus-welcome-mark span{font-size:34px;font-weight:900;letter-spacing:-.09em;color:#f1f8ff;text-shadow:0 0 24px rgba(103,184,255,.75)}
-.nexus-welcome-mark i{position:absolute;bottom:-9px;width:4px;height:4px;border-radius:50%;background:#7cc7ff;box-shadow:0 0 12px #57b6ff}
-.nexus-welcome-mark i:nth-of-type(1){left:24px}.nexus-welcome-mark i:nth-of-type(2){left:36px;animation:welcomeDot .7s .2s infinite alternate}.nexus-welcome-mark i:nth-of-type(3){left:48px}
+/* Full-screen welcome sequence: visible from the first app render */
+.nexus-welcome{position:fixed;z-index:99999;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,rgba(35,111,187,.22),transparent 38%),#070a10;animation:welcomeFade 10s cubic-bezier(.2,.7,.2,1) both;pointer-events:none}
+.nexus-welcome-glow{position:absolute;width:min(72vw,560px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,rgba(37,143,255,.18),rgba(37,143,255,.04) 42%,transparent 70%);filter:blur(12px);animation:welcomeGlow 10s ease both}
+.nexus-welcome-logo{position:relative;display:block;width:min(68vw,340px);max-height:150px;object-fit:contain;object-position:center;border-radius:12px;filter:drop-shadow(0 12px 32px rgba(47,144,255,.2));animation:welcomeMark 1.1s cubic-bezier(.2,.8,.2,1) both}
 .nexus-welcome-kicker{position:relative;margin-top:12px;color:#94b8dc;font-size:9px;font-weight:800;letter-spacing:.34em;animation:welcomeText .7s .2s both}
 .nexus-welcome>strong{position:relative;color:#f2f6fc;font-size:clamp(21px,5vw,34px);font-weight:850;letter-spacing:.09em;animation:welcomeText .8s .32s both}
 .nexus-welcome>strong em{color:#77bfff;font-style:normal}
 .nexus-welcome>small{position:relative;color:#8d9caf;font-size:11px;letter-spacing:.08em;animation:welcomeText .8s .48s both}
 .nexus-welcome-progress{position:relative;width:112px;height:2px;margin-top:16px;overflow:hidden;border-radius:9px;background:#243246;animation:welcomeText .6s .5s both}
-.nexus-welcome-progress i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#438bca,#b4e0ff);animation:welcomeProgress 1.8s .55s ease-in-out both}
-@keyframes welcomeFade{0%,76%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
-@keyframes welcomeMark{from{opacity:0;transform:translateY(18px) scale(.78) rotate(-9deg);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1) rotate(0);filter:blur(0)}}
+.nexus-welcome-progress i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#438bca,#b4e0ff);animation:welcomeProgress 8.8s .7s ease-in-out both}
+@keyframes welcomeFade{0%,92%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes welcomeMark{from{opacity:0;transform:translateY(18px) scale(.94);filter:blur(8px)}to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
 @keyframes welcomeText{from{opacity:0;transform:translateY(12px);letter-spacing:.2em}to{opacity:1;transform:translateY(0)}}
 @keyframes welcomeGlow{from{transform:scale(.6);opacity:0}to{transform:scale(1.2);opacity:1}}
-@keyframes welcomeDot{to{transform:translateY(-5px);opacity:.4}}
 @keyframes welcomeProgress{to{transform:scaleX(1)}}
-@keyframes welcomeFade{0%,78%{opacity:1;visibility:visible}100%{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.nexus-welcome,.nexus-welcome *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 @media(prefers-reduced-motion:reduce){.nexus-welcome,.nexus-welcome *,.nexus-voice-button,.nexus-voice-button *{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}}
 /* App icon and in-app marks use softened rounded geometry. */
 .brand-full-logo{border-radius:18px;overflow:hidden}
