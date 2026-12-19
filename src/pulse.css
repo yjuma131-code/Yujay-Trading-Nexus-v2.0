@@ -25,3 +25,54 @@
 .pulse-mobile-nav{display:none}
 @media(max-width:700px){.pulse-shell{margin:-8px;border:0;border-radius:0}.pulse-header{position:relative;display:block;padding:12px 15px}.pulse-brand small{font-size:8px}.pulse-tabs{display:none}.pulse-column{min-height:calc(100vh - 125px);padding:14px 15px 90px}.pulse-mobile-nav{position:fixed;right:0;bottom:0;left:0;z-index:20;display:grid;grid-template-columns:repeat(4,1fr);padding:7px 4px calc(7px + env(safe-area-inset-bottom));border-top:1px solid #26313b;background:rgba(11,13,16,.97);backdrop-filter:blur(16px)}.pulse-mobile-nav button{flex-direction:column;gap:3px;padding:5px 2px;font-size:9px}.pulse-avatar{width:36px;height:36px}.pulse-avatar.large{width:68px;height:68px}.pulse-profile{align-items:flex-start;flex-wrap:wrap}.pulse-profile>small{flex-basis:100%;max-width:none;text-align:left;margin-left:0}.pulse-trends{grid-template-columns:1fr 1fr}.pulse-drawer{max-height:84vh}.pulse-post{gap:9px}.pulse-post-body{font-size:13px}}
 @media(max-width:360px){.pulse-column{padding-right:11px;padding-left:11px}.pulse-trends{grid-template-columns:1fr}.pulse-post-meta{gap:5px;font-size:10px}.pulse-post-meta b{font-size:12px}}
+
+
+/* Pulse social features and app-shell layering */
+.pulse-header{position:relative;z-index:0}
+.pulse-header-actions{display:flex;align-items:center;margin-left:auto}
+.pulse-notification-button{position:relative;display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--pulse-line);border-radius:11px;background:#111820;color:var(--pulse-muted)}
+.pulse-notification-button i{position:absolute;right:7px;top:7px;width:7px;height:7px;border-radius:50%;background:#5aa8ff;box-shadow:0 0 0 2px #111820}
+.pulse-page-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 18px}
+.pulse-page-heading h2{margin:0 0 5px;font-size:19px}
+.pulse-page-heading p,.pulse-muted-note{margin:0;color:var(--pulse-muted);font-size:12px;line-height:1.5}
+.pulse-page-heading>button{border:1px solid #2a3948;border-radius:9px;background:#121a22;color:var(--pulse-accent);padding:8px 11px;font-size:11px}
+.pulse-person-card{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--pulse-line);min-width:0}
+.pulse-person-card>div{display:grid;gap:4px;flex:1;min-width:0}
+.pulse-person-card b{font-size:12px}.pulse-person-card small{font-size:10px;color:var(--pulse-muted)}
+.pulse-person-card button,.pulse-group-card>button{display:inline-flex;align-items:center;justify-content:center;gap:5px;border:1px solid #31475b;border-radius:9px;padding:7px 9px;background:#172536;color:var(--pulse-accent);font-size:10px;white-space:nowrap}
+.pulse-person-card button.subtle{background:transparent;border-color:var(--pulse-line);color:var(--pulse-muted)}
+.pulse-pending-label,.pulse-joined-label{color:#9bb5d0;font-size:10px;white-space:nowrap}
+.pulse-joined-label{color:#80c9a0}
+.pulse-muted-note{padding:10px 0 16px}
+.pulse-create-group{display:grid;gap:10px;padding:15px;border:1px solid var(--pulse-line);border-radius:13px;background:#10171e}
+.pulse-create-group h3{margin:0 0 2px;font-size:13px}
+.pulse-create-group input,.pulse-create-group textarea,.pulse-create-group select,.pulse-edit-dialog textarea{width:100%;min-width:0;border:1px solid #293743;border-radius:9px;padding:10px 12px;background:#0b1117;color:var(--pulse-text);outline:0;font:inherit;font-size:12px}
+.pulse-create-group textarea{min-height:65px;resize:vertical}
+.pulse-create-group>div{display:flex;gap:9px;align-items:center}
+.pulse-create-group>div select{flex:1}
+.pulse-create-group button,.pulse-edit-dialog form button{border:0;border-radius:9px;padding:10px 13px;background:#dcecff;color:#101923;font-size:11px;font-weight:700;white-space:nowrap}
+.pulse-create-group button:disabled,.pulse-edit-dialog form button:disabled{opacity:.45}
+.pulse-group-card{display:flex;align-items:center;gap:11px;padding:14px 0;border-bottom:1px solid var(--pulse-line)}
+.pulse-group-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border:1px solid #2d4052;border-radius:12px;background:#14202c;color:var(--pulse-accent)}
+.pulse-group-info{flex:1;min-width:0}.pulse-group-info>b{font-size:13px}.pulse-group-info>small{display:flex;align-items:center;gap:4px;margin-top:4px;color:var(--pulse-muted);font-size:10px}
+.pulse-group-info p{margin:6px 0 0;color:#9aa7b3;font-size:11px;line-height:1.45}
+.pulse-notification-backdrop{position:fixed;inset:0;z-index:60;display:flex;justify-content:flex-end;align-items:flex-start;padding:78px 18px 18px;background:#0007}
+.pulse-notification-panel{width:min(100%,390px);max-height:min(75vh,620px);overflow:auto;padding:15px;border:1px solid #2c3945;border-radius:15px;background:#10161c;box-shadow:0 20px 60px #0009}
+.pulse-notification-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 2px;border:0;border-bottom:1px solid var(--pulse-line);background:transparent;color:var(--pulse-text);text-align:left}
+.pulse-notification-row>span{display:grid;gap:4px;flex:1;min-width:0}.pulse-notification-row b{font-size:11px}.pulse-notification-row small{color:#aab5c0;font-size:11px;line-height:1.4}.pulse-notification-row time{color:var(--pulse-muted);font-size:9px}.pulse-notification-row i{font-size:9px;color:var(--pulse-accent);font-style:normal}.pulse-notification-row.unread{background:#152130}
+.pulse-edit-dialog{width:min(100%,540px);padding:17px;border:1px solid #2c3945;border-radius:16px;background:#10161c}
+.pulse-edit-dialog form{display:grid;gap:12px;padding-top:14px}.pulse-edit-dialog textarea{min-height:150px;resize:vertical;line-height:1.6}.pulse-edit-dialog form>div{display:flex;align-items:center;justify-content:space-between}.pulse-edit-dialog form small{color:var(--pulse-muted);font-size:10px}
+@media(max-width:700px){
+ .pulse-header{display:flex;align-items:center;gap:10px;padding:11px 14px}
+ .pulse-header-actions{margin-left:auto}
+ .pulse-tabs{display:none}
+ .pulse-mobile-nav{grid-template-columns:repeat(6,minmax(0,1fr));}
+ .pulse-mobile-nav button{gap:3px;padding:5px 0;font-size:8px}
+ .pulse-mobile-nav button svg{width:17px;height:17px}
+ .pulse-column{padding-bottom:100px}
+ .pulse-person-card{gap:6px;flex-wrap:wrap}
+ .pulse-person-card>div{min-width:calc(100% - 54px);flex-basis:calc(100% - 54px)}
+ .pulse-person-card button{padding:7px 8px}
+ .pulse-create-group>div{align-items:stretch;flex-direction:column}
+ .pulse-notification-backdrop{padding:65px 9px 10px}
+}
