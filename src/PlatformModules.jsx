@@ -140,6 +140,10 @@ export function EconomicCalendar() {
     widget.style.display = 'block'
     widget.style.width = '100%'
     widget.style.minHeight = '620px'
+    widget.style.height = '620px'
+    widget.setAttribute('color-theme', 'dark')
+    widget.setAttribute('locale', 'en')
+    widget.setAttribute('height', '620')
     container.replaceChildren(widget)
     let script = document.querySelector('script[data-yujay-economic-calendar]')
     const markReady = () => {
@@ -223,10 +227,12 @@ export function BrokerDirectory() {
   return <section className="panel">
     <span className="eyebrow">NEXUS RESEARCH / BROKER DUE DILIGENCE</span><h2>Broker directory</h2>
     <p className="muted">A starting point for independent research. Listing a company is not an endorsement; availability and protections vary by jurisdiction.</p>
-    <div className="module-section-title"><h3>Broker websites</h3><span>Official links</span></div>
-    <div className="module-link-list">{brokerResources.map(item => <a key={item.name} href={item.url} target="_blank" rel="noreferrer"><span className="module-link-icon"><ArrowUpRight size={18} /></span><span><b>{item.name}</b><small>{item.detail}</small></span><ExternalLink size={16} /></a>)}</div>
-    <div className="module-section-title"><h3>Regulator verification</h3><span>Check the legal entity</span></div>
-    <div className="module-link-list compact">{regulators.map(item => <a key={item.name} href={item.url} target="_blank" rel="noreferrer"><span><b>{item.name}</b></span><ExternalLink size={15} /></a>)}</div>
+    <details className="module-disclosure" open><summary><span><b>Broker websites</b><small>Official links and provider information</small></span><ChevronRight size={16}/></summary>
+      <div className="module-link-list">{brokerResources.map(item => <a key={item.name} href={item.url} target="_blank" rel="noreferrer"><span className="module-link-icon"><ArrowUpRight size={18} /></span><span><b>{item.name}</b><small>{item.detail}</small></span><ExternalLink size={16} /></a>)}</div>
+    </details>
+    <details className="module-disclosure"><summary><span><b>Regulator verification</b><small>Check the legal entity and licence</small></span><ChevronRight size={16}/></summary>
+      <div className="module-link-list compact">{regulators.map(item => <a key={item.name} href={item.url} target="_blank" rel="noreferrer"><span><b>{item.name}</b></span><ExternalLink size={15} /></a>)}</div>
+    </details>
     <div className="module-note"><b>Verify before depositing</b><p>Confirm the exact legal entity, licence number, regulator register entry, client-country eligibility, withdrawal rules, fees, negative-balance protection and complaint process. A brand may operate several entities with different protections. Avoid unsolicited account managers and guaranteed-return claims.</p></div>
   </section>
 }
