@@ -1,0 +1,480 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Activity, Search, Home, Compass, MessageCircle, UserRound, Heart, Bookmark, Share2, Send, X, ArrowLeft, Camera, Plus, Hash, AtSign } from 'lucide-react'
+import { supabase } from './lib/supabase.js'
+import './pulse.css'
+
+const PAGE_SIZE = 25
+const cleanHandle = value => String(value || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 24)
+const initials = value => String(value || 'Trader').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase() || 'T'
+const ago = value => {
+  const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
+  if (seconds < 60) return 'now'
+  if (seconds < 3600) return Math.floor(seconds / 60) + 'm'
+  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h'
+  if (seconds < 604800) return Math.floor(seconds / 86400) + 'd'
+  return new Date(value).toLocaleDateString()
+}
+
+function Avatar({ profile, size = '' }) {
+  return profile?.avatar_url
+    ? <img className={'pulse-avatar ' + size} src={profile.avatar_url} alt="" />
+    : <span className={'pulse-avatar pulse-avatar-fallback ' + size}>{initials(profile?.display_name || profile?.handle)}</span>
+}
+
+function RichText({ value }) {
+  const parts = String(value || '').split(/(#[A-Za-z0-9_]{1,30}|\$[A-Za-z0-9][A-Za-z0-9._/-]{0,19}|@[A-Za-z0-9_]{1,24})/g)
+  return <>{parts.map((part, index) => {
+    if (part.startsWith('#') || part.startsWith('$') || part.startsWith('@')) return <span className="pulse-token" key={index}>{part}</span>
+    return <span key={index}>{part}</span>
+  })}</>
+}
+
+async function compressAvatar(file) {
+  if (!file || !file.type.startsWith('image/')) throw new Error('Choose an image file.')
+  if (file.size > 12 * 1024 * 1024) throw new Error('Choose an image smaller than 12 MB.')
+  const image = await createImageBitmap(file)
+  const canvas = document.createElement('canvas')
+  canvas.width = 200
+  canvas.height = 200
+  const ctx = canvas.getContext('2d')
+  const scale = Math.max(200 / image.width, 200 / image.height)
+  const width = image.width * scale
+  const height = image.height * scale
+  ctx.drawImage(image, (200 - width) / 2, (200 - height) / 2, width, height)
+  image.close()
+  let quality = 0.88
+  let blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality))
+  while (blob && blob.size > 100 * 1024 && quality > 0.35) {
+    quality -= 0.1
+    blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', quality))
+  }
+  if (!blob || blob.size > 100 * 1024) throw new Error('This image could not be compressed below 100 KB. Try another image.')
+  return blob
+}
+
+export default function Pulse({ user }) {
+  const [tab, setTab] = useState('Feed')
+  const [profile, setProfile] = useState(null)
+  const [posts, setPosts] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [more, setMore] = useState(true)
+  const [cursor, setCursor] = useState(null)
+  const [draft, setDraft] = useState('')
+  const [posting, setPosting] = useState(false)
+  const [query, setQuery] = useState('')
+  const [searchPosts, setSearchPosts] = useState([])
+  const [people, setPeople] = useState([])
+  const [trending, setTrending] = useState([])
+  const [commentsFor, setCommentsFor] = useState(null)
+  const [comments, setComments] = useState([])
+  const [commentDraft, setCommentDraft] = useState('')
+  const [chats, setChats] = useState([])
+  const [chatSearch, setChatSearch] = useState('')
+  const [activeChat, setActiveChat] = useState(null)
+  const [messages, setMessages] = useState([])
+  const [messageDraft, setMessageDraft] = useState('')
+  const [chatCursor, setChatCursor] = useState(null)
+  const [chatMore, setChatMore] = useState(false)
+  const [profileTab, setProfileTab] = useState('Posts')
+  const [profilePosts, setProfilePosts] = useState([])
+  const [notice, setNotice] = useState('')
+  const [error, setError] = useState('')
+  const [savingProfile, setSavingProfile] = useState(false)
+  const [displayName, setDisplayName] = useState('')
+  const [bio, setBio] = useState('')
+  const [avatarBusy, setAvatarBusy] = useState(false)
+  const fileRef = useRef(null)
+  const searchSequence = useRef(0)
+  const selectedChatRef = useRef(null)
+
+  const ensureProfile = useCallback(async () => {
+    const found = await supabase.from('community_profiles')
+      .select('id,handle,display_name,bio,avatar_url,role,is_verified')
+      .eq('id', user.id).maybeSingle()
+    if (found.error) throw found.error
+    if (found.data) return found.data
+    const meta = user.user_metadata || {}
+    const name = String(meta.full_name || meta.name || user.email?.split('@')[0] || 'Trader').trim().slice(0, 32) || 'Trader'
+    const base = cleanHandle(meta.preferred_username || name) || 'trader'
+    const handle = base.slice(0, 17) + '_' + user.id.replace(/-/g, '').slice(0, 6)
+    const created = await supabase.from('community_profiles').insert({
+      id: user.id, handle, display_name: name, bio: '', avatar_url: null
+    }).select('id,handle,display_name,bio,avatar_url,role,is_verified').single()
+    if (created.error) throw created.error
+    return created.data
+  }, [user?.id])
+
+  const enrich = useCallback(async rows => {
+    if (!rows.length) return []
+    const ids = rows.map(row => row.id)
+    const authorIds = [...new Set(rows.map(row => row.author_id))]
+    const [profiles, reactions, replies] = await Promise.all([
+      supabase.from('community_profiles').select('id,handle,display_name,avatar_url,is_verified,role').in('id', authorIds),
+      supabase.from('community_reactions').select('post_id,user_id,type').in('post_id', ids),
+      supabase.from('community_comments').select('post_id').in('post_id', ids)
+    ])
+    for (const result of [profiles, reactions, replies]) if (result.error) throw result.error
+    const peopleById = Object.fromEntries((profiles.data || []).map(person => [person.id, person]))
+    return rows.map(row => {
+      const rs = (reactions.data || []).filter(item => item.post_id === row.id)
+      return {
+        ...row,
+        author: peopleById[row.author_id] || { display_name: 'Trader', handle: 'trader' },
+        likeCount: rs.filter(item => item.type === 'like').length,
+        liked: rs.some(item => item.user_id === user.id && item.type === 'like'),
+        bookmarked: rs.some(item => item.user_id === user.id && item.type === 'bookmark'),
+        commentCount: (replies.data || []).filter(item => item.post_id === row.id).length
+      }
+    })
+  }, [user?.id])
+
+  const loadFeed = useCallback(async (reset = true) => {
+    if (!user?.id) return
+    setError('')
+    if (reset) { setLoading(true); setCursor(null); setMore(true) }
+    try {
+      let request = supabase.from('community_posts')
+        .select('id,author_id,title,body,created_at')
+        .is('parent_post_id', null).is('deleted_at', null)
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE_SIZE)
+      if (!reset && cursor) {
+        request = request.or('created_at.lt.' + cursor.created_at + ',and(created_at.eq.' + cursor.created_at + ',id.lt.' + cursor.id + ')')
+      }
+      const result = await request
+      if (result.error) throw result.error
+      const rows = await enrich(result.data || [])
+      setPosts(current => reset ? rows : [...current, ...rows])
+      setMore((result.data || []).length === PAGE_SIZE)
+      const last = (result.data || []).at(-1)
+      setCursor(last ? { created_at: last.created_at, id: last.id } : null)
+    } catch (err) { setError(err.message || 'Feed could not be loaded.') }
+    finally { setLoading(false) }
+  }, [user?.id, cursor, enrich])
+
+  useEffect(() => {
+    let alive = true
+    ensureProfile().then(value => {
+      if (!alive) return
+      setProfile(value); setDisplayName(value.display_name || ''); setBio(value.bio || '')
+    }).catch(err => { if (alive) setError(err.message || 'Profile could not be loaded.') })
+    return () => { alive = false }
+  }, [ensureProfile])
+
+  useEffect(() => { loadFeed(true) }, [user?.id])
+  useEffect(() => {
+    const tags = {}
+    for (const post of posts) for (const tag of post.body.match(/#[A-Za-z0-9_]{1,30}/g) || []) tags[tag] = (tags[tag] || 0) + 1
+    setTrending(Object.entries(tags).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([tag, count]) => ({ tag, count })))
+  }, [posts])
+
+  const publish = async event => {
+    event?.preventDefault()
+    const text = draft.trim()
+    if (!text || text.length > 500 || posting) return
+    setPosting(true); setError(''); setNotice('')
+    try {
+      const result = await supabase.from('community_posts').insert({
+        author_id: user.id, title: text.slice(0, 80), body: text
+      }).select('id,author_id,title,body,created_at').single()
+      if (result.error) throw result.error
+      setDraft(''); setNotice('Your post is live.')
+      await loadFeed(true)
+    } catch (err) { setError(err.message || 'Could not publish your post.') }
+    finally { setPosting(false) }
+  }
+
+  const toggleReaction = async (post, type) => {
+    setError('')
+    const exists = type === 'like' ? post.liked : post.bookmarked
+    try {
+      if (exists) {
+        const result = await supabase.from('community_reactions').delete()
+          .eq('post_id', post.id).eq('user_id', user.id).eq('type', type)
+        if (result.error) throw result.error
+      } else {
+        const result = await supabase.from('community_reactions').insert({ post_id: post.id, user_id: user.id, type })
+        if (result.error) throw result.error
+      }
+      setPosts(current => current.map(item => item.id !== post.id ? item : {
+        ...item,
+        liked: type === 'like' ? !exists : item.liked,
+        bookmarked: type === 'bookmark' ? !exists : item.bookmarked,
+        likeCount: type === 'like' ? Math.max(0, item.likeCount + (exists ? -1 : 1)) : item.likeCount
+      }))
+    } catch (err) { setError(err.message || 'Could not update post.') }
+  }
+
+  const sharePost = async post => {
+    const url = window.location.origin + '/feed?post=' + post.id
+    try { await navigator.clipboard.writeText(url); setNotice('Post link copied.') }
+    catch { setError('Could not copy the link on this device.') }
+  }
+
+  const openComments = async post => {
+    setCommentsFor(post); setComments([]); setCommentDraft('')
+    const result = await supabase.from('community_comments')
+      .select('id,post_id,author_id,body,created_at')
+      .eq('post_id', post.id).order('created_at', { ascending: true }).limit(100)
+    if (result.error) { setError(result.error.message); return }
+    const ids = [...new Set((result.data || []).map(row => row.author_id))]
+    const peopleResult = ids.length ? await supabase.from('community_profiles').select('id,handle,display_name,avatar_url').in('id', ids) : { data: [], error: null }
+    if (peopleResult.error) { setError(peopleResult.error.message); return }
+    const map = Object.fromEntries((peopleResult.data || []).map(person => [person.id, person]))
+    setComments((result.data || []).map(row => ({ ...row, author: map[row.author_id] })))
+  }
+
+  const addComment = async event => {
+    event.preventDefault()
+    const text = commentDraft.trim()
+    if (!text || text.length > 300 || !commentsFor) return
+    const result = await supabase.from('community_comments').insert({
+      post_id: commentsFor.id, author_id: user.id, body: text
+    }).select('id,post_id,author_id,body,created_at').single()
+    if (result.error) { setError(result.error.message); return }
+    const own = { ...result.data, author: profile }
+    setComments(current => [...current, own]); setCommentDraft('')
+    setPosts(current => current.map(post => post.id === commentsFor.id ? { ...post, commentCount: post.commentCount + 1 } : post))
+  }
+
+  const runSearch = useCallback(async value => {
+    const sequence = ++searchSequence.current
+    const term = value.trim().replace(/[%,()]/g, '')
+    if (!term) { setSearchPosts([]); setPeople([]); return }
+    const [postResult, peopleResult] = await Promise.all([
+      supabase.from('community_posts').select('id,author_id,title,body,created_at')
+        .is('deleted_at', null).ilike('body', '%' + term + '%')
+        .order('created_at', { ascending: false }).limit(PAGE_SIZE),
+      supabase.from('community_profiles').select('id,handle,display_name,bio,avatar_url,is_verified')
+        .or('handle.ilike.%' + term.replace(/^@/, '') + '%,display_name.ilike.%' + term + '%').limit(PAGE_SIZE)
+    ])
+    if (sequence !== searchSequence.current) return
+    if (postResult.error || peopleResult.error) { setError(postResult.error?.message || peopleResult.error?.message); return }
+    setSearchPosts(await enrich(postResult.data || []))
+    setPeople(peopleResult.data || [])
+  }, [enrich])
+
+  useEffect(() => {
+    if (tab !== 'Explore') return
+    const timer = window.setTimeout(() => runSearch(query), 120)
+    return () => window.clearTimeout(timer)
+  }, [tab, query, runSearch])
+
+  const loadChats = useCallback(async () => {
+    const result = await supabase.from('community_direct_messages')
+      .select('id,sender_id,receiver_id,body,created_at')
+      .or('sender_id.eq.' + user.id + ',receiver_id.eq.' + user.id)
+      .order('created_at', { ascending: false }).limit(PAGE_SIZE)
+    if (result.error) { setError(result.error.message); return }
+    const latest = new Map()
+    for (const message of result.data || []) {
+      const other = message.sender_id === user.id ? message.receiver_id : message.sender_id
+      if (!latest.has(other)) latest.set(other, message)
+    }
+    const ids = [...latest.keys()]
+    if (!ids.length) { setChats([]); return }
+    const peopleResult = await supabase.from('community_profiles')
+      .select('id,handle,display_name,avatar_url').in('id', ids)
+    if (peopleResult.error) { setError(peopleResult.error.message); return }
+    const map = Object.fromEntries((peopleResult.data || []).map(person => [person.id, person]))
+    setChats(ids.map(id => ({ person: map[id], last: latest.get(id) })).filter(item => item.person))
+  }, [user?.id])
+
+  const loadMessages = useCallback(async (person, reset = true) => {
+    if (!person) return
+    const activeCursor = reset ? null : chatCursor
+    let request = supabase.from('community_direct_messages')
+      .select('id,sender_id,receiver_id,body,created_at')
+      .or('and(sender_id.eq.' + user.id + ',receiver_id.eq.' + person.id + '),and(sender_id.eq.' + person.id + ',receiver_id.eq.' + user.id + ')')
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE_SIZE)
+    if (activeCursor) request = request.or('created_at.lt.' + activeCursor.created_at + ',and(created_at.eq.' + activeCursor.created_at + ',id.lt.' + activeCursor.id + ')')
+    const result = await request
+    if (result.error) { setError(result.error.message); return }
+    const rows = (result.data || []).reverse()
+    setMessages(current => reset ? rows : [...rows, ...current])
+    setChatMore((result.data || []).length === PAGE_SIZE)
+    const last = (result.data || []).at(-1)
+    setChatCursor(last ? { created_at: last.created_at, id: last.id } : null)
+  }, [user?.id, chatCursor])
+
+  useEffect(() => { if (tab === 'Chats') loadChats() }, [tab, loadChats])
+  useEffect(() => {
+    const channel = supabase.channel('pulse-messages-' + user.id)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_direct_messages' }, payload => {
+        const row = payload.new || payload.old
+        if (!row || (row.sender_id !== user.id && row.receiver_id !== user.id)) return
+        loadChats()
+        if (selectedChatRef.current && [row.sender_id, row.receiver_id].includes(selectedChatRef.current.id)) {
+          loadMessages(selectedChatRef.current, true)
+        }
+      }).subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [user?.id, loadChats, loadMessages])
+
+  const sendMessage = async event => {
+    event.preventDefault()
+    const text = messageDraft.trim()
+    if (!text || text.length > 1000 || !activeChat) return
+    const result = await supabase.from('community_direct_messages').insert({
+      sender_id: user.id, receiver_id: activeChat.id, body: text
+    }).select('id,sender_id,receiver_id,body,created_at').single()
+    if (result.error) { setError(result.error.message); return }
+    setMessages(current => [...current, result.data]); setMessageDraft('')
+    loadChats()
+  }
+
+  const openChat = person => {
+    setActiveChat(person); selectedChatRef.current = person
+    setChatCursor(null); setChatMore(false); setMessages([])
+    loadMessages(person, true)
+  }
+
+  const loadProfilePosts = useCallback(async () => {
+    if (!profile) return
+    let ids = null
+    if (profileTab === 'Bookmarks') {
+      const saved = await supabase.from('community_reactions').select('post_id')
+        .eq('user_id', user.id).eq('type', 'bookmark').order('created_at', { ascending: false }).limit(PAGE_SIZE)
+      if (saved.error) { setError(saved.error.message); return }
+      ids = (saved.data || []).map(row => row.post_id)
+      if (!ids.length) { setProfilePosts([]); return }
+    }
+    let request = supabase.from('community_posts').select('id,author_id,title,body,created_at')
+      .is('deleted_at', null).order('created_at', { ascending: false }).limit(PAGE_SIZE)
+    request = ids ? request.in('id', ids) : request.eq('author_id', user.id)
+    const result = await request
+    if (result.error) { setError(result.error.message); return }
+    setProfilePosts(await enrich(result.data || []))
+  }, [profile, profileTab, user?.id, enrich])
+
+  useEffect(() => { if (tab === 'Profile') loadProfilePosts() }, [tab, profileTab, loadProfilePosts])
+
+  const saveProfile = async event => {
+    event.preventDefault()
+    const name = displayName.trim()
+    if (name.length < 2 || name.length > 32 || bio.length > 240) return setError('Display name must be 2–32 characters and bio no more than 240.')
+    setSavingProfile(true); setError('')
+    const result = await supabase.from('community_profiles').update({ display_name: name, bio: bio.trim() }).eq('id', user.id)
+      .select('id,handle,display_name,bio,avatar_url,role,is_verified').single()
+    if (result.error) setError(result.error.message)
+    else { setProfile(result.data); setNotice('Profile updated.') }
+    setSavingProfile(false)
+  }
+
+  const uploadAvatar = async event => {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file) return
+    setAvatarBusy(true); setError('')
+    try {
+      const blob = await compressAvatar(file)
+      const path = user.id + '/avatar.webp'
+      const uploaded = await supabase.storage.from('avatars').upload(path, blob, {
+        upsert: true, contentType: 'image/webp', cacheControl: '3600'
+      })
+      if (uploaded.error) throw uploaded.error
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path)
+      const updated = await supabase.from('community_profiles').update({ avatar_url: data.publicUrl }).eq('id', user.id)
+        .select('id,handle,display_name,bio,avatar_url,role,is_verified').single()
+      if (updated.error) throw updated.error
+      setProfile(updated.data); setNotice('Profile picture updated.')
+    } catch (err) { setError(err.message || 'Could not upload profile picture.') }
+    finally { setAvatarBusy(false) }
+  }
+
+  const renderPost = post => <article className="pulse-post" key={post.id}>
+    <Avatar profile={post.author} />
+    <div className="pulse-post-main">
+      <div className="pulse-post-meta"><b>{post.author.display_name}</b>{post.author.is_verified && <span className="pulse-verified">✓</span>}<span>@{post.author.handle}</span><i>·</i><time>{ago(post.created_at)}</time></div>
+      <p className="pulse-post-body"><RichText value={post.body} /></p>
+      <div className="pulse-post-actions">
+        <button type="button" onClick={() => openComments(post)} aria-label="Comments"><MessageCircle size={17}/><span>{post.commentCount}</span></button>
+        <button type="button" className={post.liked ? 'is-active' : ''} onClick={() => toggleReaction(post, 'like')} aria-label="Like"><Heart size={17}/><span>{post.likeCount}</span></button>
+        <button type="button" className={post.bookmarked ? 'is-active' : ''} onClick={() => toggleReaction(post, 'bookmark')} aria-label="Bookmark"><Bookmark size={17}/></button>
+        <button type="button" onClick={() => sharePost(post)} aria-label="Share"><Share2 size={17}/></button>
+      </div>
+    </div>
+  </article>
+
+  const renderPostList = list => list.length ? list.map(renderPost) : <div className="pulse-empty">Nothing here yet. Start a conversation.</div>
+
+  return <div className="pulse-shell">
+    <header className="pulse-header">
+      <div className="pulse-brand"><span className="pulse-mark"><Activity size={19}/></span><b>Pulse</b><small>TRADING COMMUNITY</small></div>
+      <nav className="pulse-tabs" aria-label="Pulse sections">
+        {['Feed', 'Explore', 'Chats', 'Profile'].map((item, index) => {
+          const Icon = [Home, Compass, MessageCircle, UserRound][index]
+          return <button type="button" key={item} className={tab === item ? 'active' : ''} onClick={() => { setTab(item); setError(''); setNotice('') }}><Icon size={17}/><span>{item}</span></button>
+        })}
+      </nav>
+    </header>
+
+    <main className="pulse-column">
+      {error && <div className="pulse-alert error" role="alert">{error}<button onClick={() => setError('')} aria-label="Dismiss"><X size={15}/></button></div>}
+      {notice && <div className="pulse-alert" role="status">{notice}<button onClick={() => setNotice('')} aria-label="Dismiss"><X size={15}/></button></div>}
+
+      {tab === 'Feed' && <>
+        <section className="pulse-compose">
+          <Avatar profile={profile}/>
+          <form onSubmit={publish}>
+            <textarea value={draft} onChange={event => setDraft(event.target.value)} maxLength={500} placeholder="What's happening in the markets?" aria-label="Write a post"/>
+            <div className="pulse-compose-bottom"><span>{draft.length}/500</span><button type="submit" disabled={!draft.trim() || posting}>{posting ? 'Posting…' : <><Plus size={16}/> Post</>}</button></div>
+          </form>
+        </section>
+        <div className="pulse-feed-heading"><h2>Latest</h2><button type="button" onClick={() => loadFeed(true)}>Refresh</button></div>
+        {loading ? <div className="pulse-empty">Loading your feed…</div> : renderPostList(posts)}
+        {more && posts.length > 0 && <button className="pulse-load-more" type="button" onClick={() => loadFeed(false)}>Load more</button>}
+      </>}
+
+      {tab === 'Explore' && <>
+        <div className="pulse-search"><Search size={18}/><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search posts, @handles, #tags or $tickers" aria-label="Search Pulse"/></div>
+        {!query.trim() && <>
+          <h2 className="pulse-section-title">Trending tags</h2>
+          <div className="pulse-trends">{trending.length ? trending.map(item => <button key={item.tag} onClick={() => setQuery(item.tag)}><Hash size={15}/><b>{item.tag}</b><small>{item.count} posts</small></button>) : <p>Tags will appear as traders post.</p>}</div>
+          <h2 className="pulse-section-title">Find traders</h2>
+          <div className="pulse-people">{people.map(person => <button key={person.id} onClick={() => openChat(person)}><Avatar profile={person}/><span><b>{person.display_name}</b><small>@{person.handle}</small></span><MessageCircle size={17}/></button>)}</div>
+        </>}
+        {query.trim() && <><h2 className="pulse-section-title">Posts</h2>{renderPostList(searchPosts)}<h2 className="pulse-section-title">People</h2><div className="pulse-people">{people.map(person => <button key={person.id} onClick={() => openChat(person)}><Avatar profile={person}/><span><b>{person.display_name}</b><small>@{person.handle}</small></span><MessageCircle size={17}/></button>)}</div></>}
+      </>}
+
+      {tab === 'Chats' && <>
+        {activeChat ? <section className="pulse-chat">
+          <div className="pulse-chat-head"><button type="button" onClick={() => { setActiveChat(null); selectedChatRef.current = null; loadChats() }} aria-label="Back"><ArrowLeft size={18}/></button><Avatar profile={activeChat}/><div><b>{activeChat.display_name}</b><small>@{activeChat.handle}</small></div></div>
+          {chatMore && <button className="pulse-load-more" type="button" onClick={() => loadMessages(activeChat, false)}>Load older messages</button>}
+          <div className="pulse-message-list">{messages.map(message => <div key={message.id} className={'pulse-message ' + (message.sender_id === user.id ? 'mine' : '')}><p>{message.body}</p><time>{ago(message.created_at)}</time></div>)}</div>
+          <form className="pulse-message-compose" onSubmit={sendMessage}><input value={messageDraft} onChange={event => setMessageDraft(event.target.value)} maxLength={1000} placeholder="Write a message…" aria-label="Message"/><button disabled={!messageDraft.trim()} aria-label="Send"><Send size={18}/></button></form>
+        </section> : <>
+          <div className="pulse-search"><Search size={18}/><input value={chatSearch} onChange={event => setChatSearch(event.target.value)} placeholder="Find a trader to message…" aria-label="Find a trader"/></div>
+          {chatSearch.trim() ? <div className="pulse-people">{people.filter(person => person.handle.includes(cleanHandle(chatSearch)) || person.display_name.toLowerCase().includes(chatSearch.toLowerCase())).map(person => <button key={person.id} onClick={() => openChat(person)}><Avatar profile={person}/><span><b>{person.display_name}</b><small>@{person.handle}</small></span><MessageCircle size={17}/></button>)}</div> : <><h2 className="pulse-section-title">Messages</h2>{chats.map(item => <button className="pulse-chat-row" key={item.person.id} onClick={() => openChat(item.person)}><Avatar profile={item.person}/><span><b>{item.person.display_name}</b><small>{item.last.body}</small></span><time>{ago(item.last.created_at)}</time></button>)}{!chats.length && <div className="pulse-empty">Your private conversations will appear here. Search for a trader to start a chat.</div>}</>}
+        </>}
+      </>}
+
+      {tab === 'Profile' && <>
+        <section className="pulse-profile">
+          <div className="pulse-profile-avatar"><Avatar profile={profile} size="large"/><button type="button" onClick={() => fileRef.current?.click()} disabled={avatarBusy} aria-label="Change profile picture"><Camera size={15}/></button><input ref={fileRef} type="file" accept="image/*" onChange={uploadAvatar} hidden/></div>
+          <div><h2>{profile?.display_name || 'Your profile'}</h2><p>@{profile?.handle || 'trader'}</p></div>
+          <small>Profile pictures are resized to 200 × 200 WebP and compressed below 100 KB.</small>
+        </section>
+        <form className="pulse-profile-form" onSubmit={saveProfile}>
+          <label>Display name<input value={displayName} onChange={event => setDisplayName(event.target.value)} maxLength={32}/></label>
+          <label>Bio<textarea value={bio} onChange={event => setBio(event.target.value)} maxLength={240}/></label>
+          <button type="submit" disabled={savingProfile}>{savingProfile ? 'Saving…' : 'Save profile'}</button>
+        </form>
+        <div className="pulse-profile-tabs"><button className={profileTab === 'Posts' ? 'active' : ''} onClick={() => setProfileTab('Posts')}>Posts</button><button className={profileTab === 'Bookmarks' ? 'active' : ''} onClick={() => setProfileTab('Bookmarks')}>Bookmarks</button></div>
+        {renderPostList(profilePosts)}
+      </>}
+    </main>
+
+    <nav className="pulse-mobile-nav" aria-label="Pulse navigation">
+      {['Feed', 'Explore', 'Chats', 'Profile'].map((item, index) => {
+        const Icon = [Home, Compass, MessageCircle, UserRound][index]
+        return <button type="button" key={item} className={tab === item ? 'active' : ''} onClick={() => { setTab(item); setError(''); setNotice('') }}><Icon size={20}/><span>{item}</span></button>
+      })}
+    </nav>
+
+    {commentsFor && <div className="pulse-drawer-backdrop" onClick={() => setCommentsFor(null)}><section className="pulse-drawer" role="dialog" aria-modal="true" aria-label="Comments" onClick={event => event.stopPropagation()}>
+      <div className="pulse-drawer-head"><h2>Comments</h2><button onClick={() => setCommentsFor(null)} aria-label="Close"><X size={18}/></button></div>
+      <div className="pulse-comment-list">{comments.map(comment => <article key={comment.id}><Avatar profile={comment.author}/><div><b>{comment.author?.display_name || 'Trader'}</b><small>@{comment.author?.handle || 'trader'} · {ago(comment.created_at)}</small><p>{comment.body}</p></div></article>)}</div>
+      <form className="pulse-comment-compose" onSubmit={addComment}><input value={commentDraft} onChange={event => setCommentDraft(event.target.value)} maxLength={300} placeholder="Write a comment…" aria-label="Write a comment"/><button disabled={!commentDraft.trim()}><Send size={17}/></button></form>
+    </section></div>}
+  </div>
+}
