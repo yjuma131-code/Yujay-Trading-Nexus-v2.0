@@ -45,7 +45,7 @@ const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
 let economicCalendarCache = { expiresAt: 0, events: [] };
 app.get('/api/economic-calendar', async (_req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
-  if (economicCalendarCache.expiresAt > Date.now() && economicCalendarCache.events.length) {
+  if (economicCalendarCache.expiresAt > Date.now()) {
     return res.json({ events: economicCalendarCache.events, cached: true });
   }
   try {
@@ -69,7 +69,7 @@ app.get('/api/economic-calendar', async (_req, res) => {
         forecast: item.forecast ?? item.estimate ?? null,
         actual: item.actual ?? null
       }));
-    economicCalendarCache = { expiresAt: Date.now() + 5 * 60 * 1000, events };
+    economicCalendarCache = { expiresAt: Date.now() + 30 * 60 * 1000, events };
     return res.json({ events, cached: false, updatedAt: new Date().toISOString() });
   } catch (error) {
     console.error('Economic calendar fetch failed:', error.name || 'network_error');
