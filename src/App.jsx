@@ -627,13 +627,12 @@ function MT5Connection({ accessToken }) {
 }
 
 function App() {
-  const [active, setActive] = useState('overview')
+  const [active, setActive] = useState(() => ['/feed', '/community'].includes(window.location.pathname) ? 'community' : 'overview')
   useEffect(() => {
     const syncRoute = () => {
       const path = window.location.pathname
-      if (path === '/feed' || path === '/community') setActive('community')
+      setActive(path === '/feed' || path === '/community' ? 'community' : 'overview')
     }
-    syncRoute()
     window.addEventListener('popstate', syncRoute)
     return () => window.removeEventListener('popstate', syncRoute)
   }, [])
