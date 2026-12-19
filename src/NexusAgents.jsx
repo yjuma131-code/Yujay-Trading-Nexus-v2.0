@@ -4,9 +4,9 @@ import { calculateRiskPlan, NEXUS_DEMO_RISK_POLICY } from './lib/nexusRiskEngine
 import { Activity, ArrowLeft, Bot, ShieldCheck, LockKeyhole, Save, AlertTriangle, TrendingUp, Gauge, CheckCircle2, Link2, RefreshCw, Unplug, Copy, Clock3 } from 'lucide-react'
 
 const AGENTS = [
-  { id:'scalper', name:'Nexus Scalper', tag:'SCALPING AGENT', subtitle:'Short-term setups and fast position management', description:'Focuses on short timeframes, disciplined entries and tightly controlled trade duration.', timeframe:'1m', options:['1m','5m','15m'], accent:'blue' },
-  { id:'swing', name:'Nexus Swing', tag:'SWING TRADING AGENT', subtitle:'Multi-session market opportunities', description:'Looks for broader market moves and manages positions across multiple sessions.', timeframe:'4h', options:['1h','4h','1d','1w'], accent:'silver' },
-  { id:'day', name:'Nexus Day', tag:'DAY TRADING AGENT', subtitle:'Intraday analysis and execution', description:'Finds and manages opportunities during the trading day, with session-aware risk controls.', timeframe:'15m', options:['5m','15m','30m','1h','4h','1d','1w'], accent:'cyan' }
+  { id:'scalper', name:'Nexus Scalper', tag:'SCALPING AGENT', subtitle:'Short-term setups and fast position management', description:'Short-term signals follow the same active-position limit as the trading rules.', timeframe:'1m', options:['1m','5m','15m'], accent:'blue' },
+  { id:'swing', name:'Nexus Swing', tag:'SWING TRADING AGENT', subtitle:'Multi-session market opportunities', description:'One active signal per instrument; the next becomes available only after take profit or stop loss.', timeframe:'4h', options:['1h','4h','1d','1w'], accent:'silver' },
+  { id:'day', name:'Nexus Day', tag:'DAY TRADING AGENT', subtitle:'Intraday analysis and execution', description:'Maximum one signal per instrument per trading day, even if the trade closes early.', timeframe:'15m', options:['5m','15m','30m','1h','4h','1d','1w'], accent:'cyan' }
 ]
 const INSTRUMENTS = ['XAU/USD','XAG/USD','EUR/USD','GBP/USD','USD/JPY','AUD/USD','USD/CAD','USD/CHF','NZD/USD','EUR/GBP','EUR/JPY','GBP/JPY','BTCUSDm','ETH/USDT','US30','US500','US100','UK100','GER40']
 const KEY = 'yujay-nexus-agent-config-v2'

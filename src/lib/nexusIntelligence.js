@@ -1,3 +1,4 @@
+import { analysePriceAction } from './nexusPriceAction.js';
 /**
  * YUJAY Nexus native trading intelligence.
  *
@@ -9,9 +10,9 @@
  */
 
 const AGENT_RULES = Object.freeze({
-  scalper: { fast: 9, slow: 21, trend: 50, rsiBuy: [51, 68], rsiSell: [32, 49], minScore: 4, stopAtr: 1.25, rewardRisk: 1.5 },
-  day:     { fast: 9, slow: 21, trend: 50, rsiBuy: [52, 69], rsiSell: [31, 48], minScore: 4, stopAtr: 1.6, rewardRisk: 2.0 },
-  swing:   { fast: 21, slow: 50, trend: 100, rsiBuy: [52, 68], rsiSell: [32, 48], minScore: 4, stopAtr: 2.0, rewardRisk: 2.5 }
+  scalper: { fast: 9, slow: 21, trend: 50, rsiBuy: [51, 68], rsiSell: [32, 49], minScore: 5, stopAtr: 1.25, rewardRisk: 1.5 },
+  day:     { fast: 9, slow: 21, trend: 50, rsiBuy: [52, 69], rsiSell: [31, 48], minScore: 5, stopAtr: 1.6, rewardRisk: 2.0 },
+  swing:   { fast: 21, slow: 50, trend: 100, rsiBuy: [52, 68], rsiSell: [32, 48], minScore: 5, stopAtr: 2.0, rewardRisk: 2.5 }
 });
 
 const finite = value => Number.isFinite(Number(value));
@@ -105,26 +106,35 @@ export function analyseMarket({ candles, agent = 'day', symbol = 'UNKNOWN', time
   const bearishCandle = last.close < last.open && last.close < previous.close;
   const rsiBuy = momentum >= rules.rsiBuy[0] && momentum <= rules.rsiBuy[1];
   const rsiSell = momentum >= rules.rsiSell[0] && momentum <= rules.rsiSell[1];
+  const priceAction = analysePriceAction(closed, volatility, fast, slow);
 
   const buyChecks = [
     [upTrend, 'Moving averages show an aligned bullish trend.'],
     [last.close > fast, 'Price closed above the fast moving average.'],
     [bullishCandle, 'Latest closed candle confirms bullish momentum.'],
     [rsiBuy, 'RSI is inside the configured bullish momentum band.'],
-    [last.close > previous.high, 'Price closed above the previous candle high.']
+    [last.close > previous.high, 'Price closed above the previous candle high.'],
+    [priceAction.bullishStructure, 'Swing structure confirms higher highs and higher lows.'],
+    [priceAction.liquiditySweepLow, 'Price swept a prior swing low and reclaimed it on the close.'],
+    [priceAction.bullishFvgContext, 'Price is interacting with a recent bullish imbalance zone.'],
+    [!priceAction.compressed, 'Market is not in a compressed range.']
   ];
   const sellChecks = [
     [downTrend, 'Moving averages show an aligned bearish trend.'],
     [last.close < fast, 'Price closed below the fast moving average.'],
     [bearishCandle, 'Latest closed candle confirms bearish momentum.'],
     [rsiSell, 'RSI is inside the configured bearish momentum band.'],
-    [last.close < previous.low, 'Price closed below the previous candle low.']
+    [last.close < previous.low, 'Price closed below the previous candle low.'],
+    [priceAction.bearishStructure, 'Swing structure confirms lower highs and lower lows.'],
+    [priceAction.liquiditySweepHigh, 'Price swept a prior swing high and rejected it on the close.'],
+    [priceAction.bearishFvgContext, 'Price is interacting with a recent bearish imbalance zone.'],
+    [!priceAction.compressed, 'Market is not in a compressed range.']
   ];
 
   const buyScore = buyChecks.filter(([passed]) => passed).length;
   const sellScore = sellChecks.filter(([passed]) => passed).length;
-  const side = buyScore >= rules.minScore && buyScore > sellScore ? 'BUY'
-    : sellScore >= rules.minScore && sellScore > buyScore ? 'SELL' : null;
+  const side = !priceAction.compressed && buyScore >= rules.minScore && buyScore > sellScore ? 'BUY'
+    : !priceAction.compressed && sellScore >= rules.minScore && sellScore > buyScore ? 'SELL' : null;
 
   const base = {
     engine: 'YUJAY-NATIVE-1',
@@ -140,15 +150,17 @@ export function analyseMarket({ candles, agent = 'day', symbol = 'UNKNOWN', time
       emaFast: round(fast), emaSlow: round(slow), emaTrend: round(trend),
       rsi14: round(momentum), atr14: round(volatility),
       recentSupport: round(support), recentResistance: round(resistance),
-      lastClosedPrice: round(last.close)
+      lastClosedPrice: round(last.close),
+      priceAction
     },
     confluenceScore: side ? (side === 'BUY' ? buyScore : sellScore) : Math.max(buyScore, sellScore),
-    maxConfluenceScore: 5,
+    maxConfluenceScore: 9,
     confidenceMeaning: 'Confluence score only; not a win probability.',
     reasons: side
       ? (side === 'BUY' ? buyChecks : sellChecks).filter(([passed]) => passed).map(([, reason]) => reason)
-      : ['No direction met the minimum confluence rules. Wait for a clearer setup.'],
+      : [priceAction.compressed ? 'Market is compressed; wait for expansion and a confirmed break before considering a trade.' : 'No direction met the minimum confluence rules. Wait for a clearer setup.'],
     limitations: [
+      'Market structure, liquidity sweeps and imbalance zones are OHLC-derived approximations, not verified institutional orders or full order flow.',
       'Uses indicative supplied candles; verify prices against the connected broker.',
       'Does not include spread, commission, slippage, news or execution latency.',
       'A candidate is not permission to trade; the central risk gate must approve it.'
