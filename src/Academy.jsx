@@ -262,7 +262,11 @@ function AcademySectionDiagram({ lessonTitle, heading, body, index }) {
       <g fill="#e2e8f0" fontSize="12"><text x="40" y="18">ACCOUNT EQUITY (ILLUSTRATIVE)</text><text x="40" y="205" fill="#fb7185">Drawdown threshold · breaching rules may fail an evaluation</text></g>
     </svg>,
     platform: <svg viewBox="0 0 720 210" role="img" aria-label="Trading platform workflow from chart analysis to order ticket to trade review">
-      {['Analyse chart','Calculate size','Place & protect','Review history'].map((label,i)=><g key={label}><rect x={12+i*178} y="55" width="158" height="92" rx="10" fill="#1e293b" stroke="#64748b"/><text x={91+i*178} y="105" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<3&&<path d={'M'+(170+i*178)+' 101H'+(190+i*178)} stroke="#38bdf8" strokeWidth="2"/></g>)}
+      <g><rect x="12" y="55" width="158" height="92" rx="10" fill="#1e293b" stroke="#64748b"/><text x="91" y="105" textAnchor="middle" fill="#e2e8f0" fontSize="12">Analyse chart</text></g>
+      <g><rect x="190" y="55" width="158" height="92" rx="10" fill="#1e293b" stroke="#64748b"/><text x="269" y="105" textAnchor="middle" fill="#e2e8f0" fontSize="12">Calculate size</text></g>
+      <g><rect x="368" y="55" width="158" height="92" rx="10" fill="#1e293b" stroke="#64748b"/><text x="447" y="105" textAnchor="middle" fill="#e2e8f0" fontSize="12">Place &amp; protect</text></g>
+      <g><rect x="546" y="55" width="158" height="92" rx="10" fill="#1e293b" stroke="#64748b"/><text x="625" y="105" textAnchor="middle" fill="#e2e8f0" fontSize="12">Review history</text></g>
+      <path d="M170 101H190 M348 101H368 M526 101H546" stroke="#38bdf8" strokeWidth="2"/>
     </svg>,
     journal: <svg viewBox="0 0 720 210" role="img" aria-label="Trading journal feedback loop from plan to trade to review and improvement">
       {['Plan','Execute','Record','Review','Improve'].map((label,i)=><g key={label}><rect x={15+i*142} y="68" width="126" height="70" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x={78+i*142} y="109" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<4&&<path d={'M'+(141+i*142)+' 103H'+(157+i*142)} stroke="#38bdf8" strokeWidth="2"/>}</g>)}
