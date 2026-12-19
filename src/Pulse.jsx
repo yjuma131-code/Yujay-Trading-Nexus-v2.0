@@ -154,13 +154,14 @@ export default function Pulse({ user }) {
       let request = supabase.from('community_posts')
         .select('id,author_id,title,body,created_at,pinned_at')
         .is('parent_post_id', null).is('deleted_at', null)
-        .order('pinned_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE_SIZE)
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE_SIZE)
       if (!reset && cursor) {
         request = request.or('created_at.lt.' + cursor.created_at + ',and(created_at.eq.' + cursor.created_at + ',id.lt.' + cursor.id + ')')
       }
       const result = await request
       if (result.error) throw result.error
       const rows = await enrich(result.data || [])
+      rows.sort((left,right) => Number(Boolean(right.pinned_at)) - Number(Boolean(left.pinned_at)))
       setPosts(current => reset ? rows : [...current, ...rows])
       setMore((result.data || []).length === PAGE_SIZE)
       const last = (result.data || []).at(-1)
@@ -685,6 +686,7 @@ export default function Pulse({ user }) {
     setNotice(pinned_at ? 'Post pinned.' : 'Post unpinned.')
   }
 
+  useEffect(() => { loadFriends() }, [loadFriends])
   useEffect(() => { if (tab === 'Friends') loadFriends() }, [tab, loadFriends])
   useEffect(() => { if (tab === 'Groups') loadCommunities() }, [tab, loadCommunities])
   useEffect(() => { loadNotifications() }, [loadNotifications])
