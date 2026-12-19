@@ -41,6 +41,42 @@ const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
 });
 
+// Public, cached weekly economic-events feed used by the in-app calendar.
+let economicCalendarCache = { expiresAt: 0, events: [] };
+app.get('/api/economic-calendar', async (_req, res) => {
+  res.setHeader('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+  if (economicCalendarCache.expiresAt > Date.now() && economicCalendarCache.events.length) {
+    return res.json({ events: economicCalendarCache.events, cached: true });
+  }
+  try {
+    const upstream = await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json', {
+      headers: { Accept: 'application/json', 'User-Agent': 'YUJAY-Trading-Nexus/2.0' },
+      signal: AbortSignal.timeout(12000)
+    });
+    const payload = await upstream.json().catch(() => null);
+    if (!upstream.ok || !Array.isArray(payload)) {
+      console.error('Economic calendar provider response:', upstream.status);
+      return res.status(502).json({ error: 'The economic-events provider is temporarily unavailable.' });
+    }
+    const events = payload.filter(item => item && typeof item === 'object' && (item.date || item.datetime) && (item.title || item.event))
+      .map(item => ({
+        id: String(item.id || item.url || [item.date,item.country,item.title || item.event].join('|')),
+        date: item.date || item.datetime,
+        country: String(item.country || item.currency || 'GLOBAL'),
+        title: String(item.title || item.event || 'Economic release'),
+        impact: String(item.impact || 'Not rated'),
+        previous: item.previous ?? null,
+        forecast: item.forecast ?? item.estimate ?? null,
+        actual: item.actual ?? null
+      }));
+    economicCalendarCache = { expiresAt: Date.now() + 5 * 60 * 1000, events };
+    return res.json({ events, cached: false, updatedAt: new Date().toISOString() });
+  } catch (error) {
+    console.error('Economic calendar fetch failed:', error.name || 'network_error');
+    return res.status(502).json({ error: 'Could not retrieve economic events right now. Please try again shortly.' });
+  }
+});
+
 app.use('/api/chat', (req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
