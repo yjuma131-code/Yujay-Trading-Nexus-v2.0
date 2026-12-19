@@ -10,7 +10,7 @@ import NexusLiveVoice from './NexusLiveVoice.jsx'
 import { supabase } from './lib/supabase.js'
 import * as signalR from '@microsoft/signalr'
 import {
-  Activity, BarChart3, BookOpen, Calculator, ClipboardCheck, ChevronRight, CircleHelp,
+  Activity, ArrowUpRight, BarChart3, BookOpen, Calculator, ClipboardCheck, ChevronRight, CircleHelp,
   LayoutDashboard, Menu, Plus, ShieldCheck, TrendingUp, Wallet, X,
   Bot, CandlestickChart, Trash2, Target, GraduationCap,
   UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
@@ -257,24 +257,70 @@ function Overview({ onNavigate, onSelectMarket, trades }) {
   const wins = closed.filter(t => t.result === 'Win').length
   const winRate = closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'
   const winsCount = trades.filter(t => t.result === 'Win').length
-  return <>
-    <section className="welcome">
-      <div><span className="eyebrow">YOUR TRADING WORKSPACE</span><h2>Trade with a plan.</h2><p>Analyse your setup, calculate risk and review your decisions. Build consistency one trade at a time.</p></div>
-      <div className="welcome-mark"><Activity size={34} /></div>
+  return <div className="nexus-home">
+    <section className="nexus-hero">
+      <div className="nexus-hero-grid" aria-hidden="true" />
+      <div className="nexus-hero-copy">
+        <div className="nexus-kicker"><span className="nexus-kicker-dot" /> THE NEXT PERSPECTIVE ON TRADING</div>
+        <h1>See the markets.<br /><span>Think beyond them.</span></h1>
+        <p>One connected environment for market intelligence, AI-assisted analysis, disciplined trading and a community built to grow.</p>
+        <div className="nexus-hero-actions">
+          <button className="nexus-primary-cta" onClick={() => onNavigate('markets')}>Explore Nexus Terminal <ArrowUpRight size={17} /></button>
+          <button className="nexus-secondary-cta" onClick={() => onNavigate('agents')}>Meet the AI traders <ChevronRight size={16} /></button>
+        </div>
+        <div className="nexus-hero-proof"><span><ShieldCheck size={14} /> Risk-aware tools</span><i /><span><Activity size={14} /> Multi-market workspace</span><i /><span><Bot size={14} /> AI-assisted insight</span></div>
+      </div>
+      <div className="nexus-hero-visual" aria-hidden="true">
+        <div className="nexus-orbit orbit-one" /><div className="nexus-orbit orbit-two" />
+        <div className="nexus-core"><div className="nexus-core-mark">YN</div><span>YUJAY<br />NEXUS</span></div>
+        <div className="nexus-visual-label visual-label-top"><span>01 / INTELLIGENCE</span><b>Market context</b></div>
+        <div className="nexus-visual-label visual-label-bottom"><span>02 / EXECUTION</span><b>Disciplined decisions</b></div>
+        <div className="nexus-visual-spark spark-a" /><div className="nexus-visual-spark spark-b" />
+      </div>
+      <div className="nexus-hero-index">YUJAY <span>TRADING NEXUS</span><b>02.0</b></div>
     </section>
-    <div className="stats-grid">
-      <StatCard label="Journal entries" value={String(trades.length)} note="Synced to your account" icon={BookOpen} />
-      <StatCard label="Win rate" value={winRate} note="Wins versus wins and losses" icon={TrendingUp} />
-      <StatCard label="Winning trades" value={String(winsCount)} note="Recorded journal results" icon={Target} />
+
+    <div className="nexus-capability-rail">
+      <span>BUILT AROUND YOUR PROCESS</span>
+      <div><CandlestickChart size={16} /><b>MARKET ACCESS</b></div><i />
+      <div><Bot size={16} /><b>AI INTELLIGENCE</b></div><i />
+      <div><ShieldCheck size={16} /><b>RISK DISCIPLINE</b></div><i />
+      <div><Users size={16} /><b>GLOBAL COMMUNITY</b></div>
     </div>
-    <SectionTitle eyebrow="QUICK ACCESS" title="Trading tools" />
-    <div className="quick-grid">
-      <button className="quick-card" onClick={() => onNavigate('risk')}><span className="quick-icon"><Calculator /></span><b>Risk calculator</b><small>Calculate planned risk and illustrative position size.</small><ChevronRight className="quick-arrow" size={18} /></button>
-      <button className="quick-card" onClick={() => onNavigate('analysis')}><span className="quick-icon"><CandlestickChart /></span><b>Market analysis</b><small>Prepare a structured technical-analysis plan.</small><ChevronRight className="quick-arrow" size={18} /></button>
-      <button className="quick-card" onClick={() => onNavigate('journal')}><span className="quick-icon"><BookOpen /></span><b>Trading journal</b><small>Record trades and review your process.</small><ChevronRight className="quick-arrow" size={18} /></button>
-    </div>
-    <section className="panel"><SectionTitle eyebrow="WATCHLIST" title="Markets to follow"><button className="text-button" onClick={() => onNavigate('markets')}>View all <ChevronRight size={15} /></button></SectionTitle><MarketTable onSelectMarket={onSelectMarket} /></section>
-  </>
+
+    <section className="nexus-discover">
+      <div className="nexus-section-intro"><span className="eyebrow">THE NEXUS ECOSYSTEM</span><h2>Everything connects.<br /><em>Your edge starts here.</em></h2><p>Move between the tools you need without losing sight of the bigger picture.</p></div>
+      <div className="nexus-feature-grid">
+        <button className="nexus-feature-card feature-terminal" onClick={() => onNavigate('markets')}>
+          <div className="nexus-feature-top"><span>01 / MARKETS</span><ArrowUpRight size={18} /></div><div className="nexus-feature-icon"><CandlestickChart size={22} /></div><h3>Nexus Terminal</h3><p>Explore instruments, charts and market context in one focused workspace.</p><span className="nexus-feature-link">Open terminal <ChevronRight size={15} /></span>
+          <div className="feature-chart-lines"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
+        </button>
+        <button className="nexus-feature-card feature-ai" onClick={() => onNavigate('agents')}>
+          <div className="nexus-feature-top"><span>02 / AUTOMATION</span><ArrowUpRight size={18} /></div><div className="nexus-feature-icon"><Bot size={22} /></div><h3>Nexus AI Traders</h3><p>Discover strategy-focused trading agents and review their activity.</p><span className="nexus-feature-link">Explore agents <ChevronRight size={15} /></span>
+          <div className="feature-orbit-art"><i /><i /><i /></div>
+        </button>
+        <button className="nexus-feature-card feature-insights" onClick={() => onNavigate('analysis')}>
+          <div className="nexus-feature-top"><span>03 / INTELLIGENCE</span><ArrowUpRight size={18} /></div><div className="nexus-feature-icon"><Activity size={22} /></div><h3>Nexus Labs</h3><p>Structure your technical thinking and turn observations into a plan.</p><span className="nexus-feature-link">Enter Labs <ChevronRight size={15} /></span>
+          <div className="feature-signal-art"><b /><b /><b /><b /><b /><b /><b /></div>
+        </button>
+        <button className="nexus-feature-card feature-academy" onClick={() => onNavigate('academy')}>
+          <div className="nexus-feature-top"><span>04 / KNOWLEDGE</span><ArrowUpRight size={18} /></div><div className="nexus-feature-icon"><GraduationCap size={22} /></div><h3>Nexus Academy</h3><p>Build market knowledge through structured lessons and practical learning.</p><span className="nexus-feature-link">Start learning <ChevronRight size={15} /></span>
+          <div className="feature-academy-art"><span>LEARN</span><span>APPLY</span><span>REFINE</span></div>
+        </button>
+      </div>
+    </section>
+
+    <section className="nexus-personal-overview">
+      <div className="nexus-personal-heading"><div><span className="eyebrow">YOUR PRIVATE WORKSPACE</span><h2>Your progress, at a glance.</h2><p>A clear view of the trading process you're building.</p></div><button className="nexus-text-link" onClick={() => onNavigate('journal')}>Open journal <ArrowUpRight size={15} /></button></div>
+      <div className="nexus-stats-grid">
+        <StatCard label="Journal entries" value={String(trades.length)} note="Recorded in your journal" icon={BookOpen} />
+        <StatCard label="Win rate" value={winRate} note="Wins versus wins and losses" icon={TrendingUp} />
+        <StatCard label="Winning trades" value={String(winsCount)} note="Recorded journal results" icon={Target} />
+      </div>
+    </section>
+    <section className="panel nexus-market-panel"><SectionTitle eyebrow="MARKET PULSE" title="Keep an eye on the markets"><button className="text-button" onClick={() => onNavigate('markets')}>Open full terminal <ChevronRight size={15} /></button></SectionTitle><MarketTable onSelectMarket={onSelectMarket} /></section>
+    <div className="nexus-bottom-note"><span>YN</span><p>One connected space to <b>analyse</b>, <b>learn</b> and <b>trade with intention.</b></p><button onClick={() => onNavigate('community')}>Discover the community <ArrowUpRight size={15} /></button></div>
+  </div>
 }
 
 function RiskCalculator() {
