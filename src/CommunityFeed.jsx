@@ -3,7 +3,7 @@ import {
   Activity, ArrowUpRight, BarChart3, Bell, Bookmark, Check, ChevronDown, ChevronLeft,
   ChevronRight, CircleHelp, Compass, ImagePlus, LineChart, MessageCircle, MoreHorizontal,
   Repeat2, Search, Send, Share2, ShieldAlert, SlidersHorizontal, Sparkles, TrendingUp,
-  UserRound, Users, X, Trash2, Flag, Heart, BarChart3
+  UserRound, Users, X, Trash2, Flag, Heart
 } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
