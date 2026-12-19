@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase.js'
 import { calculateRiskPlan, NEXUS_DEMO_RISK_POLICY } from './lib/nexusRiskEngine.js'
-import { Activity, ArrowLeft, Bot, ShieldCheck, LockKeyhole, Save, AlertTriangle, TrendingUp, Gauge, CheckCircle2, Link2, RefreshCw, Unplug, Copy, Clock3 } from 'lucide-react'
+import { Activity, ArrowLeft, Bot, ShieldCheck, LockKeyhole, Save, AlertTriangle, TrendingUp, Gauge, CheckCircle2, Link2, RefreshCw, Unplug, Copy, Clock3, ChevronRight } from 'lucide-react'
 
 const AGENTS = [
   { id:'scalper', name:'Nexus Scalper', tag:'SCALPING AGENT', subtitle:'Short-term setups and fast position management', description:'Short-term signals follow the same active-position limit as the trading rules.', timeframe:'1m', options:['1m','5m','15m'], accent:'blue' },
