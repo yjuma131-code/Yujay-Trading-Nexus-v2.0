@@ -109,7 +109,9 @@ function SectionTitle({ eyebrow, title, children }) {
   return <div className="section-heading"><div><span className="eyebrow">{eyebrow}</span><h3>{title}</h3></div>{children}</div>
 }
 
-function MarketTable({ onSelectMarket }) {
+function MarketTable({ onSelectMarket, symbols = WATCHLIST_SYMBOLS }) {
+  const activeSymbols = symbols?.length ? symbols : ['XAU/USD'];
+  const symbolKey = activeSymbols.join('|');
   const [markets, setMarkets] = useState([]);
   const [updatedAt, setUpdatedAt] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -121,7 +123,7 @@ function MarketTable({ onSelectMarket }) {
     let connection = null;
     let streamActive = false;
     let restInFlight = false;
-    const providerSymbols = WATCHLIST_SYMBOLS.map(symbol => BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, ''));
+    const providerSymbols = activeSymbols.map(symbol => BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, ''));
 
     const mapTick = (symbol, tick) => {
       const mid = tick?.mid != null && Number.isFinite(Number(tick.mid))
@@ -147,7 +149,7 @@ function MarketTable({ onSelectMarket }) {
 
     const applyTick = tick => {
       if (!active || !tick?.symbol) return;
-      const symbol = WATCHLIST_SYMBOLS.find(item => (BIQUOTE_SYMBOLS[item] || item.replace(/[^A-Z0-9]/g, '')) === String(tick.symbol).toUpperCase());
+      const symbol = activeSymbols.find(item => (BIQUOTE_SYMBOLS[item] || item.replace(/[^A-Z0-9]/g, '')) === String(tick.symbol).toUpperCase());
       if (!symbol) return;
       const mapped = mapTick(symbol, tick);
       setMarkets(current => {
@@ -158,7 +160,7 @@ function MarketTable({ onSelectMarket }) {
         const next = previous
           ? current.map(item => item.symbol === symbol ? quote : item)
           : [...current, quote];
-        return WATCHLIST_SYMBOLS.map(name => next.find(item => item.symbol === name) || { symbol: name, status: 'unavailable' });
+        return activeSymbols.map(name => next.find(item => item.symbol === name) || { symbol: name, status: 'unavailable' });
       });
       setUpdatedAt(new Date().toISOString());
       setLoading(false);
@@ -174,7 +176,7 @@ function MarketTable({ onSelectMarket }) {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.message || payload.error || 'Market watchlist unavailable');
         if (streamActive) return;
-        for (const symbol of WATCHLIST_SYMBOLS) {
+        for (const symbol of activeSymbols) {
           const providerSymbol = BIQUOTE_SYMBOLS[symbol] || symbol.replace(/[^A-Z0-9]/g, '');
           const tick = Array.isArray(payload) ? payload.find(item => item?.symbol === providerSymbol)
             : payload?.[providerSymbol] || payload?.items?.find(item => item?.symbol === providerSymbol);
@@ -232,7 +234,7 @@ function MarketTable({ onSelectMarket }) {
       if (fallbackTimer) clearInterval(fallbackTimer);
       connection?.stop().catch(() => {});
     };
-  }, []);
+  }, [symbolKey]);
 
   const formatPrice = value => {
     if (!Number.isFinite(value)) return '—';
@@ -252,7 +254,22 @@ function MarketTable({ onSelectMarket }) {
     <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · Market data by BiQuote · {streaming ? 'live tick stream' : 'backup refresh every 30 seconds'}</p>
   </>;
 }
-function Overview({ onNavigate, onSelectMarket, trades }) {
+function Overview({ onNavigate, onSelectMarket, trades, userId, initialWatchlist }) {
+  const [watchlist, setWatchlist] = useState(() => Array.isArray(initialWatchlist) && initialWatchlist.length ? initialWatchlist : ['XAU/USD', 'EUR/USD', 'BTC/USDT']);
+  const [watchlistEditorOpen, setWatchlistEditorOpen] = useState(false);
+  const [watchlistDraft, setWatchlistDraft] = useState(watchlist);
+  const [watchlistSaving, setWatchlistSaving] = useState(false);
+  const [watchlistMessage, setWatchlistMessage] = useState('');
+  const toggleWatchSymbol = symbol => setWatchlistDraft(current => current.includes(symbol) ? current.filter(item => item !== symbol) : current.length >= 8 ? current : [...current, symbol]);
+  const saveWatchlist = async () => {
+    setWatchlistSaving(true); setWatchlistMessage('');
+    try {
+      if (userId) { const { error } = await supabase.auth.updateUser({ data: { homepage_watchlist: watchlistDraft } }); if (error) throw error; }
+      try { localStorage.setItem('yujay-home-watchlist-' + (userId || 'guest'), JSON.stringify(watchlistDraft)); } catch {}
+      setWatchlist(watchlistDraft); setWatchlistEditorOpen(false); setWatchlistMessage('Your homepage watchlist is saved.');
+    } catch (error) { setWatchlistMessage('Could not save your watchlist: ' + (error.message || 'Please try again.')); }
+    finally { setWatchlistSaving(false); }
+  };
   const [activeSlide, setActiveSlide] = useState(0)
   const slides = [
     { kicker: '01 / MARKET ACCESS', title: 'See the bigger market picture.', description: 'Explore multi-asset markets, interactive charts and a focused workspace built to keep your favourite instruments close.', visual: 'MARKET TERMINAL', route: 'markets', action: 'Explore Nexus Terminal', icon: CandlestickChart, tone: 'market' },
@@ -268,7 +285,7 @@ function Overview({ onNavigate, onSelectMarket, trades }) {
       setActiveSlide(index => (index + 1) % slides.length)
     }, 5000)
     return () => window.clearInterval(timer)
-  }, [activeSlide, slides.length])
+  }, [])
 
   const CurrentSlideIcon = slides[activeSlide].icon
   return <div className="nexus-home">
@@ -298,7 +315,22 @@ function Overview({ onNavigate, onSelectMarket, trades }) {
         <span className="nexus-slide-art-label">{slides[activeSlide].visual}</span>
         <span className="nexus-slide-art-index">0{activeSlide + 1}<i />04</span>
       </div>
-      <div className="nexus-home-slider-progress" key={`progress-${activeSlide}`} aria-hidden="true"><i /></div>
+    </section>
+
+    <section className="nexus-home-watchlist" aria-label="Your market watchlist">
+      <div className="nexus-home-watchlist-heading">
+        <div><span className="eyebrow">YOUR MARKETS</span><h2>My Watchlist</h2><p>Keep the instruments you follow close at hand.</p></div>
+        <button type="button" className="nexus-watchlist-edit" onClick={() => { setWatchlistDraft(watchlist); setWatchlistEditorOpen(true); }}><Plus size={15}/> Customize</button>
+      </div>
+      <MarketTable onSelectMarket={onSelectMarket} symbols={watchlist} />
+      {watchlistMessage && <p className="nexus-watchlist-feedback" role="status">{watchlistMessage}</p>}
+      {watchlistEditorOpen && <div className="nexus-watchlist-overlay" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) setWatchlistEditorOpen(false); }}>
+        <div className="nexus-watchlist-dialog" role="dialog" aria-modal="true" aria-labelledby="nexus-watchlist-title">
+          <div className="nexus-watchlist-dialog-head"><div><span className="eyebrow">PERSONALIZE HOME</span><h3 id="nexus-watchlist-title">Choose your markets</h3><p>Select up to 8 instruments for your homepage.</p></div><button type="button" aria-label="Close" onClick={() => setWatchlistEditorOpen(false)}><X size={19}/></button></div>
+          <div className="nexus-watchlist-options">{WATCHLIST_SYMBOLS.map(symbol => <button type="button" key={symbol} className={watchlistDraft.includes(symbol) ? 'selected' : ''} onClick={() => toggleWatchSymbol(symbol)} aria-pressed={watchlistDraft.includes(symbol)}><span>{symbol}</span><i>{watchlistDraft.includes(symbol) ? '✓' : '+'}</i></button>)}</div>
+          <div className="nexus-watchlist-dialog-foot"><span>{watchlistDraft.length} of 8 selected</span><button type="button" className="nexus-primary-cta" disabled={!watchlistDraft.length || watchlistSaving} onClick={saveWatchlist}>{watchlistSaving ? 'Saving…' : 'Save watchlist'}</button></div>
+        </div>
+      </div>}
     </section>
 
     <div className="nexus-capability-rail">
@@ -804,7 +836,7 @@ function App() {
       </div></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
-        {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} />}
+        {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} userId={user?.id} initialWatchlist={user?.user_metadata?.homepage_watchlist} />}
         {active === 'risk' && <RiskCalculator />}
         {active === 'planner' && <TradePlanner userId={user.id} />}
         {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
