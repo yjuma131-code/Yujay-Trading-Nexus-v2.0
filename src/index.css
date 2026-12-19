@@ -1131,3 +1131,58 @@ html,body{background:#07090d;color:#e5e9ef}
 }
 @media(max-height:700px){.nexus-laptop-art{width:min(45vw,230px)}.nexus-float-card-market{top:19%}.nexus-float-card-community{top:23%}.nexus-float-card-signal{bottom:15%}.nexus-brand-lockup{margin-top:7px}.nexus-welcome-tagline{margin-top:6px}.nexus-welcome-progress{margin-top:11px}}
 @media(prefers-reduced-motion:reduce){.nexus-laptop-art,.nexus-brand-lockup,.nexus-brand-mark,.nexus-float-card,.nexus-scene-orbit,.nexus-scene-stars i,.nexus-shooting-star,.nexus-chart-line,.nexus-chart-point,.nexus-mini-bars i,.nexus-laptop-bars i{animation:none!important}}
+
+
+/* Calm, spacious welcome scene refinement */
+.nexus-welcome{overflow:hidden}
+.nexus-laptop-art{width:min(43vw,245px);margin-top:0}
+.nexus-laptop-screen{box-shadow:0 0 30px rgba(49,143,220,.12),inset 0 0 0 1px rgba(180,222,255,.07)}
+.nexus-float-card{padding:8px 10px;border-radius:11px;box-shadow:0 8px 24px rgba(0,0,0,.24);backdrop-filter:blur(5px)}
+.nexus-float-card-market{top:17%;left:8%;width:96px}
+.nexus-float-card-community{top:43%;right:7%}
+.nexus-float-card-signal{left:auto;right:12%;bottom:17%}
+.nexus-float-card-market>strong{font-size:16px}
+.nexus-float-card-community>strong{font-size:8px}
+.nexus-float-card-signal>strong{font-size:14px}
+.nexus-mini-bars{height:14px}
+.nexus-people-icons i{width:21px;height:21px}
+.nexus-brand-lockup{margin-top:9px}
+.nexus-brand-mark{width:34px;height:34px;animation:none;box-shadow:0 0 17px rgba(55,155,235,.16)}
+.nexus-brand-lockup>strong{font-size:clamp(25px,6vw,34px)}
+.nexus-scene-stars i{width:2px;height:2px;box-shadow:0 0 6px 1px rgba(111,192,255,.48);animation:nexusStarBlink 3.8s ease-in-out infinite alternate}
+.nexus-scene-stars i:nth-child(1){top:12%;left:15%}
+.nexus-scene-stars i:nth-child(2){top:22%;right:12%;animation-delay:.7s}
+.nexus-scene-stars i:nth-child(3){bottom:17%;left:24%;animation-delay:1.2s}
+.nexus-scene-stars i:nth-child(4){bottom:13%;right:18%;animation-delay:1.8s}
+.nexus-scene-stars i:nth-child(5){top:9%;right:38%;animation-delay:2.3s}
+.nexus-scene-stars i:nth-child(6){top:38%;left:5%;animation-delay:.4s}
+.nexus-scene-stars i:nth-child(7){top:57%;left:17%;animation-delay:1.5s}
+.nexus-scene-stars i:nth-child(8){top:69%;right:8%;animation-delay:2.1s}
+.nexus-scene-stars i:nth-child(9){top:31%;right:27%;animation-delay:1.1s}
+.nexus-scene-stars i:nth-child(10){bottom:31%;left:8%;animation-delay:2.6s}
+.nexus-scene-stars i:nth-child(11){bottom:9%;left:49%;animation-delay:.9s}
+.nexus-scene-stars i:nth-child(12){top:15%;left:48%;animation-delay:1.9s}
+.nexus-scene-stars i:nth-child(13){top:76%;left:38%;animation-delay:2.8s}
+.nexus-scene-stars i:nth-child(14){top:47%;right:4%;animation-delay:1.4s}
+.nexus-galaxy-haze{position:absolute;z-index:0;top:7%;left:50%;width:min(78vw,560px);height:105px;transform:translateX(-50%) rotate(-16deg);border-radius:50%;background:radial-gradient(ellipse at center,rgba(91,153,211,.13),rgba(74,111,175,.055) 36%,transparent 70%);filter:blur(12px);opacity:.65;animation:nexusGalaxyDrift 26s ease-in-out infinite alternate;pointer-events:none}
+.nexus-shooting-star-one{top:14%;right:16%;width:62px;height:1px;opacity:0;animation-duration:8s;filter:drop-shadow(0 0 3px #6ebcff)}
+.nexus-scene-orbit{display:none}
+@keyframes nexusGalaxyDrift{from{rotate:-4deg;scale:.94}to{rotate:5deg;scale:1.06}}
+@media(max-width:600px){
+ .nexus-laptop-art{width:min(48vw,205px);margin-top:0}
+ .nexus-float-card-market{top:17%;left:4%;width:86px}
+ .nexus-float-card-community{top:45%;right:3%}
+ .nexus-float-card-signal{right:5%;left:auto;bottom:17%}
+ .nexus-float-card{padding:7px 8px}
+ .nexus-brand-lockup{margin-top:8px}
+ .nexus-brand-mark{width:30px;height:30px;font-size:16px}
+ .nexus-brand-lockup>strong{font-size:27px}
+ .nexus-brand-lockup>span{font-size:6px}
+}
+@media(max-height:700px){
+ .nexus-laptop-art{width:min(38vw,190px)}
+ .nexus-float-card-market{top:14%}
+ .nexus-float-card-community{top:40%}
+ .nexus-float-card-signal{bottom:13%}
+}
+@media(prefers-reduced-motion:reduce){.nexus-galaxy-haze{animation:none!important}}
