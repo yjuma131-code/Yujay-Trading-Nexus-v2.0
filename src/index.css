@@ -1660,3 +1660,59 @@ html,body{background:#07090d;color:#e5e9ef}
 .academy-subject-grid,.academy-course-grid{grid-template-columns:minmax(0,1fr);gap:10px}
 .academy-book-toc nav{grid-template-columns:minmax(0,1fr)}
 .academy-dashboard-columns{grid-template-columns:minmax(0,1fr)}
+
+
+/* Individual, accessible collapsible content panels */
+.academy-topic-accordion{display:block;overflow:hidden;border:1px solid rgba(148,163,184,.16);border-radius:10px;background:#0d141e}
+.academy-topic-accordion>summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:14px 16px}
+.academy-topic-accordion>summary::-webkit-details-marker{display:none}
+.academy-topic-accordion>summary h4{flex:1;margin:0!important}
+.academy-topic-accordion>summary>svg{flex:0 0 auto;color:#c2a47e;transition:transform .18s}
+.academy-topic-accordion[open]>summary>svg{transform:rotate(90deg)}
+.academy-topic-number{display:grid;place-items:center;min-width:28px;height:28px;border-radius:7px;background:rgba(194,164,126,.12);color:#d7bb97;font-size:10px;font-weight:700}
+.academy-explanation-body{padding:0 16px 16px}
+.academy-explanation-body>p{margin-top:0}
+.academy-topic-accordion+.academy-topic-accordion{margin-top:9px}
+.planner-disclosure{margin:16px 0;border:1px solid #26364b;border-radius:12px;background:#0d141e;overflow:hidden}
+.planner-disclosure>summary,.tt-section-disclosure>summary{display:flex;align-items:center;gap:12px;list-style:none;cursor:pointer;padding:14px 16px;color:#e6edf5}
+.planner-disclosure>summary::-webkit-details-marker,.tt-section-disclosure>summary::-webkit-details-marker{display:none}
+.planner-disclosure>summary>b,.tt-section-disclosure>summary>b{flex:1;font-size:13px}
+.planner-disclosure>summary>small,.tt-section-disclosure>summary>small{color:#8d9bad;font-size:10px}
+.planner-disclosure>summary>svg,.tt-section-disclosure>summary>svg{color:#27b8ff;transition:transform .18s}
+.planner-disclosure[open]>summary>svg,.tt-section-disclosure[open]>summary>svg{transform:rotate(90deg)}
+.planner-disclosure>.planner-form,.planner-disclosure>.planner-saved{padding:0 15px 16px}
+.tt-section-disclosure{display:block;margin:13px 0;border:1px solid rgba(148,163,184,.16);border-radius:12px;background:#0e151e;overflow:hidden}
+.tt-section-disclosure>.tt-section{padding:4px 14px 14px}
+.econ-calendar-toolbar{margin:18px 0 14px;padding:14px;border:1px solid #26364b;border-radius:12px;background:#0e151e}
+.econ-toolbar-heading,.econ-date-navigation{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.econ-toolbar-heading>span{display:flex;align-items:center;gap:8px;color:#e8eef6;font-weight:700;font-size:12px}
+.econ-toolbar-heading svg{color:#27b8ff}
+.econ-refresh-button,.econ-date-navigation button,.econ-period-tabs button,.econ-filter-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid #293b50;border-radius:8px;background:#121e2b;color:#b8c7d8;padding:8px 11px;font-size:10px;cursor:pointer}
+.econ-refresh-button:disabled,.econ-date-navigation button:disabled{opacity:.4;cursor:not-allowed}
+.econ-refresh-button .is-spinning{animation:econ-spin 1s linear infinite}
+@keyframes econ-spin{to{transform:rotate(360deg)}}
+.econ-date-navigation{justify-content:center;margin:16px auto 12px}
+.econ-date-navigation strong{min-width:190px;text-align:center;color:#f0f4fa;font-size:13px}
+.econ-date-navigation button{width:36px;height:34px;padding:5px}
+.econ-period-tabs,.econ-filter-tabs{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.econ-period-tabs button.selected,.econ-filter-tabs button.selected{border-color:#278ec4;background:rgba(39,142,196,.16);color:#e4f4ff}
+.econ-filter-label{margin-top:13px;color:#91a2b6;font-size:9px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+.econ-event-list{display:grid;gap:8px;min-height:120px}
+.econ-event-row{display:flex;gap:14px;padding:13px;border:1px solid #233246;border-radius:10px;background:#0d141e}
+.econ-event-time{display:flex;flex:0 0 76px;flex-direction:column;gap:5px;color:#dce8f5}
+.econ-event-time b{font-size:12px;font-variant-numeric:tabular-nums}
+.econ-event-time small{color:#28b5ef;font-size:9px;font-weight:700}
+.econ-event-main{min-width:0;flex:1}
+.econ-event-title{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.econ-event-title>b{color:#e5edf6;font-size:12px;line-height:1.5}
+.econ-impact{flex:0 0 auto;padding:3px 6px;border-radius:5px;background:#273343;color:#aab8c7;font-size:8px;text-transform:uppercase}
+.econ-impact.impact-high{background:rgba(244,93,112,.13);color:#ff9aa8}
+.econ-impact.impact-medium{background:rgba(235,169,69,.13);color:#eac17e}
+.econ-impact.impact-low{background:rgba(71,181,143,.12);color:#7ed5b1}
+.econ-event-values{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:8px;color:#8192a5;font-size:9px}
+.econ-event-values b{color:#c4d1df;font-weight:600}
+.econ-calendar-state{display:grid;gap:8px;place-items:center;padding:34px 16px;border:1px dashed #2c3e52;border-radius:10px;color:#a3b2c3;text-align:center;font-size:11px}
+.econ-calendar-state.error{color:#ffb0b7}
+.econ-calendar-state button{margin-top:5px;border:1px solid #2b83b2;border-radius:7px;background:#13293a;color:#d8f1ff;padding:8px 12px}
+.econ-calendar-footnote{margin-top:14px;color:#8091a4;font-size:10px;line-height:1.6}
+@media(max-width:640px){.econ-event-row{gap:9px;padding:10px}.econ-event-time{flex-basis:56px}.econ-event-title{flex-direction:column;gap:5px}.econ-event-values{gap:6px 10px}.econ-calendar-toolbar{padding:10px}.planner-disclosure>summary,.tt-section-disclosure>summary{flex-wrap:wrap}.planner-disclosure>summary>small,.tt-section-disclosure>summary>small{order:3;width:100%;padding-left:0}}
