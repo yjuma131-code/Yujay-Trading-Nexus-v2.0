@@ -66,6 +66,7 @@ export default function Pulse({ user }) {
   const [creatingCommunity, setCreatingCommunity] = useState(false)
   const [notifications, setNotifications] = useState([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
+  const [moderationReports, setModerationReports] = useState([])
   const [activeGroup, setActiveGroup] = useState(null)
   const [groupChannels, setGroupChannels] = useState([])
   const [activeGroupChannel, setActiveGroupChannel] = useState(null)
@@ -457,7 +458,10 @@ export default function Pulse({ user }) {
 
   const deletePost = async post => {
     if (!window.confirm('Delete this post? It will be removed from the feed.')) return
-    const result = await supabase.from('community_posts').update({ deleted_at: new Date().toISOString() }).eq('id', post.id).eq('author_id', user.id)
+    if (post.author_id !== user.id && !['moderator','admin'].includes(profile?.role)) return setError('You can only delete your own posts.')
+    let request = supabase.from('community_posts').update({ deleted_at: new Date().toISOString() }).eq('id', post.id)
+    if (post.author_id === user.id) request = request.eq('author_id', user.id)
+    const result = await request
     if (result.error) { setError(result.error.message); return }
     setPosts(rows => rows.filter(row => row.id !== post.id))
     setSearchPosts(rows => rows.filter(row => row.id !== post.id))
@@ -641,6 +645,38 @@ export default function Pulse({ user }) {
     setNotifications(rows => rows.map(row => row.id === notification.id ? { ...row, read_at: new Date().toISOString() } : row))
   }
 
+  const loadModerationReports = useCallback(async () => {
+    if (!['moderator','admin'].includes(profile?.role)) return
+    const result = await supabase.from('community_reports')
+      .select('id,reporter_id,target_type,target_id,reason,details,status,created_at')
+      .eq('status','open').order('created_at',{ascending:false}).limit(40)
+    if (result.error) { setError(result.error.message); return }
+    const postIds = [...new Set((result.data || []).filter(row => row.target_type === 'post').map(row => row.target_id))]
+    const postsResult = postIds.length
+      ? await supabase.from('community_posts').select('id,author_id,body').in('id',postIds)
+      : { data: [], error: null }
+    if (postsResult.error) { setError(postsResult.error.message); return }
+    const postMap = Object.fromEntries((postsResult.data || []).map(row => [row.id,row]))
+    setModerationReports((result.data || []).map(row => ({ ...row, post: postMap[row.target_id] })))
+  }, [profile?.role])
+
+  const resolveReport = async (report, status) => {
+    const result = await supabase.from('community_reports').update({ status }).eq('id',report.id)
+    if (result.error) { setError(result.error.message); return }
+    setModerationReports(rows => rows.filter(row => row.id !== report.id))
+    setNotice(status === 'reviewed' ? 'Report marked as reviewed.' : 'Report dismissed.')
+  }
+
+  const removeReportedPost = async report => {
+    if (!report.post?.id) return resolveReport(report,'reviewed')
+    const removed = await supabase.from('community_posts').update({ deleted_at: new Date().toISOString() }).eq('id',report.post.id)
+    if (removed.error) { setError(removed.error.message); return }
+    await resolveReport(report,'reviewed')
+    setPosts(rows => rows.filter(row => row.id !== report.post.id))
+  }
+
+  useEffect(() => { if (tab === 'Profile') loadModerationReports() }, [tab, loadModerationReports])
+
   const pinPost = async post => {
     const pinned_at = post.pinned_at ? null : new Date().toISOString()
     const result = await supabase.rpc('set_community_post_pin', { p_post_id: post.id, p_pinned: Boolean(pinned_at) })
@@ -651,6 +687,7 @@ export default function Pulse({ user }) {
 
   useEffect(() => { if (tab === 'Friends') loadFriends() }, [tab, loadFriends])
   useEffect(() => { if (tab === 'Groups') loadCommunities() }, [tab, loadCommunities])
+  useEffect(() => { loadNotifications() }, [loadNotifications])
   useEffect(() => { if (notificationsOpen) loadNotifications() }, [notificationsOpen, loadNotifications])
 
   const renderPost = post => <article className="pulse-post" key={post.id}>
@@ -665,7 +702,8 @@ export default function Pulse({ user }) {
         <button type="button" onClick={() => sharePost(post)} aria-label="Share"><Share2 size={17}/></button>
         {post.author_id === user.id && <><button type="button" onClick={() => { setEditingPost(post); setEditDraft(post.body) }} aria-label="Edit post"><Pencil size={16}/></button><button type="button" onClick={() => deletePost(post)} aria-label="Delete post"><Trash2 size={16}/></button></>}
         {profile?.role === 'moderator' || profile?.role === 'admin' ? <button type="button" onClick={() => pinPost(post)} aria-label={post.pinned_at ? 'Unpin post' : 'Pin post'}><Pin size={16}/></button> : null}
-        {post.author_id !== user.id && <button type="button" onClick={() => reportPost(post)} aria-label="Report post"><Flag size={16}/></button>}
+        {post.author_id !== user.id && <><button type="button" onClick={() => reportPost(post)} aria-label="Report post"><Flag size={16}/></button><button type="button" onClick={() => blockPerson(post.author)} aria-label="Block author"><ShieldBan size={16}/></button></>}
+        {post.author_id !== user.id && ['moderator','admin'].includes(profile?.role) && <button type="button" onClick={() => deletePost(post)} aria-label="Moderate delete post"><Trash2 size={16}/></button>}
       </div>
     </div>
   </article>
@@ -774,6 +812,10 @@ export default function Pulse({ user }) {
         </form>
         <div className="pulse-profile-tabs"><button className={profileTab === 'Posts' ? 'active' : ''} onClick={() => setProfileTab('Posts')}>Posts</button><button className={profileTab === 'Bookmarks' ? 'active' : ''} onClick={() => setProfileTab('Bookmarks')}>Bookmarks</button></div>
         {renderPostList(profilePosts)}
+        {['moderator','admin'].includes(profile?.role) && <section className="pulse-moderation"><div className="pulse-page-heading"><div><h3>Moderation queue</h3><p>Review reports submitted by Pulse members.</p></div><button type="button" onClick={loadModerationReports}>Refresh</button></div>
+          {moderationReports.map(report => <article className="pulse-report-card" key={report.id}><div><b>{report.reason}</b><small>{report.target_type} · {ago(report.created_at)}</small><p>{report.post?.body || 'This reported content is no longer available.'}</p></div><div><button type="button" onClick={() => removeReportedPost(report)}>Remove content</button><button type="button" className="subtle" onClick={() => resolveReport(report,'dismissed')}>Dismiss</button></div></article>)}
+          {!moderationReports.length && <p className="pulse-muted-note">No open reports.</p>}
+        </section>}
       </>}
     </main>
 
