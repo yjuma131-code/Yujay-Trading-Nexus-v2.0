@@ -17,7 +17,7 @@ test('Swing agent cannot issue another signal while its previous trade is pendin
   const records=[signal('open','pending','2026-12-18T12:00:00.000Z','swing')];
   const result=evaluateNexusSignalEligibility({agent:'swing',records});
   assert.equal(result.allowed,false);
-  assert.equal(result.blockedBy,'open_trade');
+  assert.equal(result.blockedBy,'awaiting_tp_or_sl');
 });
 
 test('Swing agent may issue the next signal after TP or SL closes the previous trade',()=>{
