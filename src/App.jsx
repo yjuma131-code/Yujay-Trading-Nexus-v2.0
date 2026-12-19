@@ -65,7 +65,7 @@ function WelcomeSplash() {
 }
 
 const navigation = [
-  { id: 'overview', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'overview', label: 'Home', icon: LayoutDashboard },
   { id: 'markets', label: 'Nexus Terminal', icon: CandlestickChart },
   { id: 'agents', label: 'Nexus AI Traders', icon: Activity },
   { id: 'community', label: 'Community', icon: Users },
@@ -253,10 +253,13 @@ function MarketTable({ onSelectMarket }) {
   </>;
 }
 function Overview({ onNavigate, onSelectMarket, trades }) {
-  const closed = trades.filter(t => t.result === 'Win' || t.result === 'Loss')
-  const wins = closed.filter(t => t.result === 'Win').length
-  const winRate = closed.length ? Math.round(wins / closed.length * 100) + '%' : '—'
-  const winsCount = trades.filter(t => t.result === 'Win').length
+  const [activeSlide, setActiveSlide] = useState(0)
+  const slides = [
+    { kicker: '01 / MARKET ACCESS', title: 'See the bigger market picture.', description: 'Explore multi-asset markets, interactive charts and a focused workspace built to keep your favourite instruments close.', visual: 'MARKET TERMINAL', route: 'markets', action: 'Explore Nexus Terminal' },
+    { kicker: '02 / AI-ASSISTED TRADING', title: 'Meet your strategy-focused AI traders.', description: 'Discover Nexus Scalper, Nexus Swinger and Nexus Day, each designed around a different trading horizon and disciplined signal workflow.', visual: 'NEXUS AI TRADERS', route: 'agents', action: 'Meet the AI traders' },
+    { kicker: '03 / LEARN & IMPROVE', title: 'Build knowledge that compounds.', description: 'Explore structured lessons covering forex, crypto, stocks, commodities, market drivers and practical trading skills.', visual: 'NEXUS ACADEMY', route: 'academy', action: 'Explore the Academy' },
+    { kicker: '04 / COMMUNITY', title: 'Grow alongside other market thinkers.', description: 'Share ideas, discuss market moves and learn from a community built around thoughtful trading and continuous improvement.', visual: 'NEXUS COMMUNITY', route: 'community', action: 'Discover the community' },
+  ]
   return <div className="nexus-home">
     <section className="nexus-hero">
       <div className="nexus-hero-grid" aria-hidden="true" />
@@ -289,37 +292,29 @@ function Overview({ onNavigate, onSelectMarket, trades }) {
     </div>
 
     <section className="nexus-discover">
-      <div className="nexus-section-intro"><span className="eyebrow">THE NEXUS ECOSYSTEM</span><h2>Everything connects.<br /><em>Your edge starts here.</em></h2><p>Move between the tools you need without losing sight of the bigger picture.</p></div>
-      <div className="nexus-feature-grid">
-        <button className="nexus-feature-card feature-terminal" onClick={() => onNavigate('markets')}>
-          <div className="nexus-feature-top"><span>01 / MARKETS</span><ArrowUpRight size={18} /></div><div className="nexus-feature-icon"><CandlestickChart size={22} /></div><h3>Nexus Terminal</h3><p>Explore instruments, charts and market context in one focused workspace.</p><span className="nexus-feature-link">Open terminal <ChevronRight size={15} /></span>
-          <div className="feature-chart-lines"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
-        </button>
-        <button className="nexus-feature-card feature-ai" onClick={() => onNavigate('agents')}>
-          <div className="nexus-feature-top"><span>02 / AUTOMATION</span><ArrowUpRight size={18} /></div><div className="nexus-feature-icon"><Bot size={22} /></div><h3>Nexus AI Traders</h3><p>Discover strategy-focused trading agents and review their activity.</p><span className="nexus-feature-link">Explore agents <ChevronRight size={15} /></span>
-          <div className="feature-orbit-art"><i /><i /><i /></div>
-        </button>
-        <button className="nexus-feature-card feature-insights" onClick={() => onNavigate('analysis')}>
-          <div className="nexus-feature-top"><span>03 / INTELLIGENCE</span><ArrowUpRight size={18} /></div><div className="nexus-feature-icon"><Activity size={22} /></div><h3>Nexus Labs</h3><p>Structure your technical thinking and turn observations into a plan.</p><span className="nexus-feature-link">Enter Labs <ChevronRight size={15} /></span>
-          <div className="feature-signal-art"><b /><b /><b /><b /><b /><b /><b /></div>
-        </button>
-        <button className="nexus-feature-card feature-academy" onClick={() => onNavigate('academy')}>
-          <div className="nexus-feature-top"><span>04 / KNOWLEDGE</span><ArrowUpRight size={18} /></div><div className="nexus-feature-icon"><GraduationCap size={22} /></div><h3>Nexus Academy</h3><p>Build market knowledge through structured lessons and practical learning.</p><span className="nexus-feature-link">Start learning <ChevronRight size={15} /></span>
-          <div className="feature-academy-art"><span>LEARN</span><span>APPLY</span><span>REFINE</span></div>
-        </button>
+      <div className="nexus-section-intro"><span className="eyebrow">THE NEXUS ECOSYSTEM</span><h2>One platform.<br /><em>More ways to move forward.</em></h2><p>Explore the tools that bring your trading process together.</p></div>
+      <div className="nexus-slide-showcase">
+        <div className={`nexus-slide-visual nexus-slide-visual-${activeSlide}`} aria-hidden="true">
+          <div className="nexus-slide-orbit nexus-slide-orbit-one" /><div className="nexus-slide-orbit nexus-slide-orbit-two" />
+          <div className="nexus-slide-visual-core"><span>YN</span><small>YUJAY NEXUS</small></div>
+          <div className="nexus-slide-visual-tag">{slides[activeSlide].visual}</div>
+          <div className="nexus-slide-visual-index">0{activeSlide + 1}<i />04</div>
+        </div>
+        <div className="nexus-slide-copy" key={activeSlide}>
+          <span className="eyebrow">{slides[activeSlide].kicker}</span>
+          <h3>{slides[activeSlide].title}</h3>
+          <p>{slides[activeSlide].description}</p>
+          <button className="nexus-primary-cta" onClick={() => onNavigate(slides[activeSlide].route)}>{slides[activeSlide].action} <ArrowUpRight size={17} /></button>
+          <div className="nexus-slide-controls" aria-label="Explore platform features">
+            <button type="button" className="nexus-slide-arrow" aria-label="Previous slide" onClick={() => setActiveSlide(index => (index + slides.length - 1) % slides.length)}><ChevronRight className="nexus-slide-prev" size={18} /></button>
+            {slides.map((slide, index) => <button type="button" key={slide.route} className={activeSlide === index ? 'nexus-slide-dot active' : 'nexus-slide-dot'} aria-label={`Show slide ${index + 1}: ${slide.title}`} aria-pressed={activeSlide === index} onClick={() => setActiveSlide(index)}><span>0{index + 1}</span></button>)}
+            <button type="button" className="nexus-slide-arrow" aria-label="Next slide" onClick={() => setActiveSlide(index => (index + 1) % slides.length)}><ChevronRight size={18} /></button>
+          </div>
+        </div>
       </div>
     </section>
 
-    <section className="nexus-personal-overview">
-      <div className="nexus-personal-heading"><div><span className="eyebrow">YOUR PRIVATE WORKSPACE</span><h2>Your progress, at a glance.</h2><p>A clear view of the trading process you're building.</p></div><button className="nexus-text-link" onClick={() => onNavigate('journal')}>Open journal <ArrowUpRight size={15} /></button></div>
-      <div className="nexus-stats-grid">
-        <StatCard label="Journal entries" value={String(trades.length)} note="Recorded in your journal" icon={BookOpen} />
-        <StatCard label="Win rate" value={winRate} note="Wins versus wins and losses" icon={TrendingUp} />
-        <StatCard label="Winning trades" value={String(winsCount)} note="Recorded journal results" icon={Target} />
-      </div>
-    </section>
-    <section className="panel nexus-market-panel"><SectionTitle eyebrow="MARKET PULSE" title="Keep an eye on the markets"><button className="text-button" onClick={() => onNavigate('markets')}>Open full terminal <ChevronRight size={15} /></button></SectionTitle><MarketTable onSelectMarket={onSelectMarket} /></section>
-    <div className="nexus-bottom-note"><span>YN</span><p>One connected space to <b>analyse</b>, <b>learn</b> and <b>trade with intention.</b></p><button onClick={() => onNavigate('community')}>Discover the community <ArrowUpRight size={15} /></button></div>
+    <div className="nexus-bottom-note"><span>YN</span><p>One connected space to <b>analyse</b>, <b>learn</b> and <b>trade with intention.</b></p><button onClick={() => onNavigate('markets')}>Enter the platform <ArrowUpRight size={15} /></button></div>
   </div>
 }
 
