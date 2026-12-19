@@ -101,7 +101,7 @@ function CalendarEvent({ event }) {
   const impact = String(event.impact || 'Not rated')
   return <article className="econ-event-row">
     <div className="econ-event-time"><b>{Number.isFinite(date.getTime()) ? date.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}) : '—'}</b><small>{String(event.country || event.currency || 'GLOBAL').toUpperCase()}</small></div>
-    <div className="econ-event-main"><div className="econ-event-title"><b>{title}</b><span className={'econ-impact impact-'+impact.toLowerCase()}>{impact}</span></div><div className="econ-event-values"><span>Previous <b>{event.previous ?? '—'}</b></span><span>Forecast <b>{event.forecast ?? '—'}</b></span><span>Actual <b>{event.actual ?? '—'}</b></span></div></div>
+    <div className="econ-event-main"><div className="econ-event-title"><b>{title}</b><span className={'econ-impact impact-'+impact.toLowerCase()}>{impact}</span></div><div className="econ-event-values"><span>Previous <b>{event.previous ?? '—'}</b></span><span>Forecast <b>{event.forecast ?? '—'}</b></span>{event.actual != null && <span>Actual <b>{event.actual}</b></span>}</div></div>
   </article>
 }
 export function EconomicCalendar() {
@@ -113,6 +113,8 @@ export function EconomicCalendar() {
   const [period, setPeriod] = useState('all')
   const [selectedDayIndex, setSelectedDayIndex] = useState(null)
   const [refreshing, setRefreshing] = useState(false)
+  const globalCalendarRef = useRef(null)
+  const [globalCalendarStatus, setGlobalCalendarStatus] = useState('loading')
   async function loadEvents(manual = false) {
     if (manual) setRefreshing(true)
     else setLoading(true)
@@ -131,6 +133,35 @@ export function EconomicCalendar() {
     }
   }
   useEffect(() => { loadEvents(); }, [])
+  useEffect(() => {
+    const container = globalCalendarRef.current
+    if (!container) return undefined
+    const widget = document.createElement('tv-economic-calendar')
+    widget.style.display = 'block'
+    widget.style.width = '100%'
+    widget.style.minHeight = '620px'
+    container.replaceChildren(widget)
+    let script = document.querySelector('script[data-yujay-economic-calendar]')
+    const markReady = () => {
+      if (window.customElements?.whenDefined) {
+        window.customElements.whenDefined('tv-economic-calendar').then(() => setGlobalCalendarStatus('loaded'))
+      }
+    }
+    if (!script) {
+      script = document.createElement('script')
+      script.type = 'module'
+      script.src = 'https://widgets.tradingview-widget.com/w/en/tv-economic-calendar.js'
+      script.dataset.yujayEconomicCalendar = 'true'
+      script.onload = markReady
+      script.onerror = () => setGlobalCalendarStatus('error')
+      document.head.appendChild(script)
+    } else if (window.customElements?.get?.('tv-economic-calendar')) {
+      setGlobalCalendarStatus('loaded')
+    } else {
+      markReady()
+    }
+    return () => { container.replaceChildren() }
+  }, [])
   const days = useMemo(() => [...new Set(events.map(event=>calendarDayKey(event.date)).filter(Boolean))].sort(), [events])
   const today = calendarDayKey(new Date())
   const initialDayIndex = Math.max(0, days.indexOf(today) >= 0 ? days.indexOf(today) : days.findIndex(day=>day>today))
@@ -153,7 +184,7 @@ export function EconomicCalendar() {
     <span className="eyebrow">NEXUS TERMINAL / EVENT RISK</span><h2>Economic calendar</h2>
     <p className="muted">Explore previous releases and upcoming global economic events. Filter by region, event type or release status.</p>
     <div className="econ-calendar-toolbar">
-      <div className="econ-toolbar-heading"><span><CalendarDays size={17}/> Event schedule</span><button type="button" className="econ-refresh-button" onClick={()=>loadEvents(true)} disabled={refreshing || loading}><RefreshCw size={14} className={refreshing?'is-spinning':''}/>{refreshing?'Refreshing':'Refresh'}</button></div>
+      <div className="econ-toolbar-heading"><span><CalendarDays size={17}/> Weekly event feed</span><button type="button" className="econ-refresh-button" onClick={()=>loadEvents(true)} disabled={refreshing || loading}><RefreshCw size={14} className={refreshing?'is-spinning':''}/>{refreshing?'Refreshing':'Refresh'}</button></div>
       <div className="econ-date-navigation"><button type="button" aria-label="Previous event day" title="Previous event day" disabled={!days.length || activeDayIndex<=0} onClick={()=>setSelectedDayIndex(Math.max(0,activeDayIndex-1))}><ChevronLeft size={21}/></button><strong>{dateLabel}</strong><button type="button" aria-label="Next event day" title="Next event day" disabled={!days.length || activeDayIndex>=days.length-1} onClick={()=>setSelectedDayIndex(Math.min(days.length-1,activeDayIndex+1))}><ChevronRight size={21}/></button></div>
       <div className="econ-period-tabs" role="group" aria-label="Release period">{[{id:'all',label:'All releases'},{id:'previous',label:'Previous'},{id:'upcoming',label:'Upcoming'}].map(item=><button type="button" key={item.id} className={period===item.id?'selected':''} onClick={()=>setPeriod(item.id)}>{item.label}</button>)}</div>
       <div className="econ-filter-label">Region</div><div className="econ-filter-tabs" role="group" aria-label="Filter by region">{calendarRegions.map(item=><button type="button" key={item.id} className={region===item.id?'selected':''} onClick={()=>setRegion(item.id)}>{item.label}</button>)}</div>
@@ -162,7 +193,16 @@ export function EconomicCalendar() {
     <div className="econ-event-list" aria-live="polite">
       {loading ? <div className="econ-calendar-state">Loading global economic events…</div> : error ? <div className="econ-calendar-state error"><b>Calendar temporarily unavailable</b><span>{error}</span><button type="button" onClick={()=>loadEvents(true)}>Try again</button></div> : filteredEvents.length ? filteredEvents.map((event,index)=><CalendarEvent event={event} key={event.id || event.date+'-'+(event.title||event.event)+'-'+index}/>) : <div className="econ-calendar-state">No matching events for this day and filter. Use the date controls or choose another event focus.</div>}
     </div>
-    <p className="econ-calendar-footnote">Calendar data is provided by the weekly economic-events feed. Past actuals, forecasts and previous values depend on provider coverage. Event times are displayed in your browser's local time. Verify high-impact releases with an official source before trading.</p>
+    <p className="econ-calendar-footnote">The compact event feed covers the provider's current weekly window. Some releases may not include an actual figure. Event times are displayed in your browser's local time.</p>
+    <details className="econ-global-calendar" open>
+      <summary><span><CalendarDays size={17}/> Full global calendar</span><small>Browse dates, currencies and event importance</small><ChevronRight size={17}/></summary>
+      <p className="econ-global-calendar-note">Use the calendar's own date controls to move between earlier releases and upcoming events. Its filters let you narrow the schedule by affected currencies and importance.</p>
+      <div className="econ-global-calendar-frame">
+        {globalCalendarStatus === 'error' && <div className="econ-calendar-state error">The global calendar widget could not be loaded. The weekly event feed above remains available.</div>}
+        <div ref={globalCalendarRef} className="econ-global-calendar-widget" aria-label="Interactive global economic calendar" />
+      </div>
+    </details>
+    <p className="econ-calendar-footnote">Calendar providers may revise schedules and values. Verify high-impact releases with an official source before trading.</p>
   </section>
 }
 const brokerResources = [
