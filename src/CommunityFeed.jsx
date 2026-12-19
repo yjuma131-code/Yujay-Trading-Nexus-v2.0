@@ -39,6 +39,8 @@ function roleLabel(profile) {
   if (profile?.role === 'admin') return 'Admin'
   if (profile?.role === 'moderator') return 'Moderator'
   if (profile?.role === 'verified_trader') return 'Verified trader'
+  if (profile?.role === 'analyst') return 'Analyst'
+  if (profile?.role === 'educator') return 'Educator'
   if (profile?.is_verified) return 'Verified'
   return ''
 }
@@ -93,6 +95,7 @@ export default function CommunityFeed({ user }) {
   const [tickerFilter, setTickerFilter] = useState('')
   const [search, setSearch] = useState('')
   const [body, setBody] = useState('')
+  const [quoteTarget, setQuoteTarget] = useState(null)
   const [bias, setBias] = useState('')
   const [entry, setEntry] = useState('')
   const [stopLoss, setStopLoss] = useState('')
@@ -346,6 +349,7 @@ export default function CommunityFeed({ user }) {
         title: (text.split('\n')[0] || text).slice(0, 120),
         body: text,
         category: bias ? 'Trade idea' : 'Discussion',
+        repost_of_id: quoteTarget?.id || null,
         bias: bias || null,
         ticker_primary: primary,
         entry_price: entry === '' ? null : Number(entry),
@@ -374,7 +378,8 @@ export default function CommunityFeed({ user }) {
         if (savedMedia.error) throw savedMedia.error
       }
       clearComposer()
-      setNotice('Your trading post is published.')
+      setQuoteTarget(null)
+      setNotice(quoteTarget ? 'Your quote post is published.' : 'Your trading post is published.')
       await loadFeed({ reset: true })
     } catch (err) {
       setError(err.message || 'Could not publish your post.')
@@ -515,6 +520,7 @@ export default function CommunityFeed({ user }) {
         <div className="nxf-tabs">{TABS.map(item => <button key={item} className={tab===item?'active':''} onClick={() => {setTab(item);setTickerFilter('');setBookmarksOnly(false)}}>{item}</button>)}</div>
         <form className="nxf-composer" ref={composerRef} onSubmit={publishPost}>
           <div className="nxf-composer-row"><Avatar profile={profile}/><div className="nxf-composer-main">
+            {quoteTarget && <div className="nxf-quote-compose"><span>Quoting @{quoteTarget.author?.handle || 'trader'}</span><button type="button" onClick={()=>setQuoteTarget(null)}><X size={13}/></button></div>}
             <textarea value={body} onChange={e=>setBody(e.target.value.slice(0,500))} maxLength={500} rows={3} placeholder="Share a market view, trading lesson or setup…" required/>
             {showSuggestions && <div className="nxf-suggestions">{['EURUSD','XAUUSD','BTC','NVDA','GBPUSD'].map(symbol=><button type="button" key={symbol} onClick={()=>{setBody(v=>v+(v.endsWith(' ')?'':' ')+'$'+symbol+' ');setShowSuggestions(false)}}>${symbol}</button>)}</div>}
             <div className="nxf-composer-meta"><span>{body.length}/500 · Use $TICKER to tag a market</span><button type="button" onClick={()=>setShowSuggestions(v=>!v)}>Cashtags <ChevronDown size={14}/></button></div>
@@ -547,6 +553,7 @@ export default function CommunityFeed({ user }) {
             <div className="nxf-post-actions">
               <button onClick={()=>{setReplyFor(replyFor===post.id?null:post.id);if(replyFor!==post.id)loadReplies(post.id)}}><MessageCircle size={17}/><span>{post.replyCount||0}</span></button>
               <button onClick={()=>repost(post)}><Repeat2 size={17}/><span>Repost</span></button>
+              <button onClick={()=>{setQuoteTarget(post);setBody('@'+(post.author?.handle||'trader')+' ');composerRef.current?.scrollIntoView({behavior:'smooth',block:'center'})}}><MessageCircle size={17}/><span>Quote</span></button>
               <button className={post.liked?'liked':''} onClick={()=>toggleReaction(post,'like')}><Heart size={17}/><span>{post.likeCount||0}</span></button>
               <button className={post.bookmarked?'saved':''} onClick={()=>toggleReaction(post,'bookmark')}><Bookmark size={17}/><span>Save</span></button>
               <button onClick={()=>sharePost(post)}><Share2 size={17}/></button>
