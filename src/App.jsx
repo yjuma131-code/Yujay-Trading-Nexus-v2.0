@@ -628,6 +628,19 @@ function MT5Connection({ accessToken }) {
 
 function App() {
   const [active, setActive] = useState('overview')
+  useEffect(() => {
+    const syncRoute = () => {
+      const path = window.location.pathname
+      if (path === '/feed' || path === '/community') setActive('community')
+    }
+    syncRoute()
+    window.addEventListener('popstate', syncRoute)
+    return () => window.removeEventListener('popstate', syncRoute)
+  }, [])
+  useEffect(() => {
+    const target = active === 'community' ? '/feed' : '/'
+    if (window.location.pathname !== target) window.history.replaceState({}, '', target)
+  }, [active])
   const [selectedMarket, setSelectedMarket] = useState('EUR/USD')
   const [menuOpen, setMenuOpen] = useState(false)
   const [profileOpen, setProfileOpen] = useState(false)
