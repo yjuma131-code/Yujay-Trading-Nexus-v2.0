@@ -1731,3 +1731,17 @@ html,body{background:#07090d;color:#e5e9ef}
 .nax-panel-disclosure>summary svg{color:#27b8ff;transition:transform .18s}
 .nax-panel-disclosure[open]>summary svg{transform:rotate(90deg)}
 .nax-panel-disclosure>.nax-panel{margin:0;border:0;border-radius:0}
+
+
+.econ-global-calendar{margin-top:18px;border:1px solid #26364b;border-radius:12px;background:#0e151e;overflow:hidden}
+.econ-global-calendar>summary{display:flex;align-items:center;gap:10px;list-style:none;cursor:pointer;padding:14px 16px;color:#e4edf7;font-size:12px;font-weight:700}
+.econ-global-calendar>summary::-webkit-details-marker{display:none}
+.econ-global-calendar>summary>span{display:flex;align-items:center;gap:8px;flex:1}
+.econ-global-calendar>summary>span svg,.econ-global-calendar>summary>svg{color:#27b8ff}
+.econ-global-calendar>summary>small{color:#91a1b4;font-size:10px;font-weight:400}
+.econ-global-calendar>summary>svg{transition:transform .18s}
+.econ-global-calendar[open]>summary>svg{transform:rotate(90deg)}
+.econ-global-calendar-note{margin:0;padding:0 16px 12px;color:#91a1b4;font-size:10px;line-height:1.6}
+.econ-global-calendar-frame{min-height:620px;padding:0 8px 10px}
+.econ-global-calendar-widget{width:100%;min-height:620px}
+.econ-global-calendar-widget tv-economic-calendar{display:block;width:100%;min-height:620px}
