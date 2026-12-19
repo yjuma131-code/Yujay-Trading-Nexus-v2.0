@@ -1653,3 +1653,10 @@ html,body{background:#07090d;color:#e5e9ef}
 .academy-dashboard-section{margin-bottom:19px}
 .academy-video-search-grid{gap:10px}
 @media(max-width:760px){.academy-dashboard-aside{grid-template-columns:1fr}.academy-book-toc nav{grid-template-columns:1fr}.academy-subject-grid,.academy-course-grid{grid-template-columns:1fr}.workspace-disclosure-content{padding:0 9px 10px}.embedded-calendar-widget{height:560px;min-height:480px}}
+
+
+/* Academy pages stay in a true single-column reading flow at every breakpoint */
+.academy-dashboard-aside{grid-template-columns:minmax(0,1fr)}
+.academy-subject-grid,.academy-course-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+.academy-book-toc nav{grid-template-columns:minmax(0,1fr)}
+.academy-dashboard-columns{grid-template-columns:minmax(0,1fr)}
