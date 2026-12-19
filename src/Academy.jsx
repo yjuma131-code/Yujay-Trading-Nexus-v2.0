@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ArrowLeft, BookOpen, CheckCircle2, ChevronRight, GraduationCap, PlayCircle, ShieldCheck } from 'lucide-react'
 
 const levels = [
