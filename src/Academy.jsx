@@ -182,19 +182,95 @@ function AcademyVisualGuide({ guide }) {
 
 
 function AcademySectionDiagram({ lessonTitle, heading, body, index }) {
-  const keyIdea = body.split(/[.!?]/)[0].trim().slice(0, 92);
-  const steps = [
-    { label: 'Concept', value: heading },
-    { label: 'How it works', value: keyIdea || lessonTitle },
-    { label: 'Trading connection', value: 'Observe it on a chart, check the context, then apply your written plan.' }
-  ];
-  return <div className="academy-section-diagram" role="img" aria-label={`Diagram for ${heading}: concept, explanation and trading connection`}>
-    <div className="academy-section-diagram-title"><span>VISUAL EXPLANATION {String(index + 1).padStart(2, '0')}</span><b>{heading}</b></div>
-    <div className="academy-section-diagram-flow">
-      {steps.map(step => <div className="academy-section-diagram-step" key={step.label}><small>{step.label}</small><strong>{step.value}</strong></div>)}
-    </div>
-    <svg className="academy-section-diagram-line" viewBox="0 0 600 34" aria-hidden="true"><path d="M20 8H580M570 1L580 8L570 15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg>
-    <p>Use this visual as a quick map of the explanation above; the example is educational, not a trading signal.</p>
+  const text = `${lessonTitle} ${heading} ${body}`.toLowerCase();
+  let kind = 'workflow';
+  if (/(candlestick|candle|ohlc|wick|doji|engulf|rejection)/.test(text)) kind = 'candles';
+  else if (/(support|resistance|breakout|retest|price zone)/.test(text)) kind = 'levels';
+  else if (/(trend|swing high|swing low|market structure|higher high|lower high|range)/.test(text)) kind = 'structure';
+  else if (/(bid|ask|spread|order book|slippage|execution|market order|limit order|liquidity)/.test(text)) kind = 'execution';
+  else if (/(currency pair|base currency|quote currency|forex|pip|lot|swap|leverage|margin)/.test(text)) kind = 'forex';
+  else if (/(inflation|interest rate|central bank|gdp|employment|economic|macro|cpi|growth)/.test(text)) kind = 'macro';
+  else if (/(risk|stop loss|position size|drawdown|reward|expectancy|loss limit)/.test(text)) kind = 'risk';
+  else if (/(blockchain|crypto|token|wallet|stablecoin|private key|consensus|node)/.test(text)) kind = 'crypto';
+  else if (/(broker|regulat|licen|verification|withdraw|custody|client fund)/.test(text)) kind = 'broker';
+  else if (/(prop firm|challenge|funded|trailing|profit target|evaluation)/.test(text)) kind = 'prop';
+  else if (/(platform|tradingview|metatrader|mt5|mt4|alert|chart)/.test(text)) kind = 'platform';
+  else if (/(journal|review|performance|psychology|discipline|bias|routine)/.test(text)) kind = 'journal';
+  else if (/(test|backtest|forward|sample|statistic)/.test(text)) kind = 'testing';
+
+  const diagrams = {
+    candles: <svg viewBox="0 0 720 210" role="img" aria-label="Candlestick anatomy diagram with open, high, low, close, body and wicks">
+      <g stroke="#334155" opacity=".6"><path d="M25 35H695M25 85H695M25 135H695M25 185H695"/></g>
+      <g stroke="#0f9f85" strokeWidth="4"><path d="M145 32V180M350 48V170M555 25V190"/></g>
+      <rect x="126" y="90" width="38" height="62" rx="3" fill="#10b981"/><rect x="331" y="75" width="38" height="55" rx="3" fill="#10b981"/><rect x="536" y="66" width="38" height="82" rx="3" fill="#10b981"/>
+      <g fill="#e2e8f0" fontSize="13"><text x="118" y="18">HIGH</text><text x="113" y="202">LOW</text><text x="300" y="30">OPEN</text><text x="300" y="151">CLOSE</text><text x="510" y="18">WICK</text><text x="510" y="166">BODY</text></g>
+      <g stroke="#38bdf8" strokeWidth="1.5"><path d="M160 21L145 32M164 190L145 180M350 38V72M370 151L350 130M555 30L555 60M575 166L555 148"/></g>
+      <text x="25" y="207" fill="#94a3b8" fontSize="10">Illustrative bullish candles · candle colours can be customised</text>
+    </svg>,
+    levels: <svg viewBox="0 0 720 210" role="img" aria-label="Price moving between support and resistance zones">
+      <rect x="25" y="35" width="670" height="34" fill="#fb7185" opacity=".16"/><rect x="25" y="155" width="670" height="34" fill="#34d399" opacity=".16"/>
+      <path d="M25 105L85 80L145 48L205 95L265 145L325 175L385 132L445 83L505 52L565 95L625 148L695 166" fill="none" stroke="#e2e8f0" strokeWidth="3" strokeLinejoin="round"/>
+      <g fill="#e2e8f0" fontSize="13"><text x="35" y="25">RESISTANCE AREA</text><text x="35" y="205">SUPPORT AREA</text><text x="300" y="115" fill="#38bdf8">Price reactions happen around zones</text></g>
+    </svg>,
+    structure: <svg viewBox="0 0 720 210" role="img" aria-label="Market structure showing higher highs and higher lows">
+      <path d="M35 175L115 125L175 145L255 85L315 112L395 48L455 78L535 28L600 58L690 18" fill="none" stroke="#34d399" strokeWidth="3.5" strokeLinejoin="round"/>
+      <g fill="#e2e8f0" fontSize="12"><text x="30" y="18">UPTREND: HIGHER HIGHS + HIGHER LOWS</text><text x="100" y="196">HL</text><text x="250" y="75">HH</text><text x="390" y="38">HL</text><text x="530" y="18">HH</text></g>
+      <g fill="#38bdf8"><circle cx="115" cy="125" r="5"/><circle cx="255" cy="85" r="5"/><circle cx="395" cy="48" r="5"/><circle cx="535" cy="28" r="5"/></g>
+    </svg>,
+    execution: <svg viewBox="0 0 720 210" role="img" aria-label="Bid and ask quotes showing the spread between them">
+      <rect x="45" y="48" width="275" height="112" rx="12" fill="#0f766e" opacity=".3" stroke="#34d399"/><rect x="400" y="48" width="275" height="112" rx="12" fill="#1d4ed8" opacity=".25" stroke="#60a5fa"/>
+      <g fill="#e2e8f0" textAnchor="middle"><text x="182" y="82" fontSize="15">BID</text><text x="182" y="121" fontSize="24" fontWeight="bold">BUYER PRICE</text><text x="537" y="82" fontSize="15">ASK</text><text x="537" y="121" fontSize="24" fontWeight="bold">SELLER PRICE</text><text x="360" y="35" fontSize="12">SPREAD = ASK − BID</text></g>
+      <path d="M320 103H400M390 95L400 103L390 111" fill="none" stroke="#38bdf8" strokeWidth="2.5"/>
+      <text x="360" y="187" textAnchor="middle" fill="#94a3b8" fontSize="11">Quotes can change; execution price is not guaranteed.</text>
+    </svg>,
+    forex: <svg viewBox="0 0 720 210" role="img" aria-label="Currency pair diagram showing base currency divided by quote currency">
+      <rect x="90" y="45" width="220" height="100" rx="12" fill="#0f766e" opacity=".35" stroke="#34d399"/><rect x="410" y="45" width="220" height="100" rx="12" fill="#1d4ed8" opacity=".3" stroke="#60a5fa"/>
+      <g fill="#e2e8f0" textAnchor="middle"><text x="200" y="78" fontSize="13">BASE CURRENCY</text><text x="200" y="116" fontSize="28" fontWeight="bold">EUR</text><text x="520" y="78" fontSize="13">QUOTE CURRENCY</text><text x="520" y="116" fontSize="28" fontWeight="bold">USD</text><text x="360" y="101" fontSize="28">/</text></g>
+      <text x="360" y="174" textAnchor="middle" fill="#94a3b8" fontSize="12">EUR/USD = how many USD are quoted for 1 EUR</text>
+    </svg>,
+    macro: <svg viewBox="0 0 720 210" role="img" aria-label="Economic data affects policy expectations, yields, currency demand and prices">
+      {['Inflation / jobs','Policy expectations','Yields & currency demand','Market repricing'].map((label,i)=><g key={label}><rect x={12+i*178} y="65" width="158" height="82" rx="10" fill="#1e293b" stroke="#64748b"/><text x={91+i*178} y="100" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<3&&<path d={`M${170+i*178} 106H${190+i*178}m-7 -7l7 7l-7 7`} stroke="#38bdf8" strokeWidth="2" fill="none"/>}</g>)}
+      <text x="360" y="183" textAnchor="middle" fill="#94a3b8" fontSize="11">Markets react to surprises versus expectations, not data in isolation.</text>
+    </svg>,
+    risk: <svg viewBox="0 0 720 210" role="img" aria-label="Risk plan showing target, entry and stop-loss">
+      <rect x="45" y="28" width="630" height="62" rx="7" fill="#34d399" opacity=".16"/><rect x="45" y="112" width="630" height="62" rx="7" fill="#fb7185" opacity=".16"/>
+      <path d="M45 101H675" stroke="#e2e8f0" strokeWidth="2" strokeDasharray="6 5"/><path d="M45 28H675M45 174H675" stroke="#64748b" strokeDasharray="4 4"/>
+      <g fill="#e2e8f0" fontSize="13"><text x="60" y="20">TARGET · PLANNED REWARD</text><text x="60" y="96">ENTRY</text><text x="60" y="195">STOP · PLANNED RISK</text></g>
+      <text x="490" y="66" fill="#34d399" fontSize="13">Potential reward</text><text x="490" y="151" fill="#fb7185" fontSize="13">Potential loss</text>
+    </svg>,
+    crypto: <svg viewBox="0 0 720 210" role="img" aria-label="Blockchain network diagram with connected blocks and validating nodes">
+      <g stroke="#38bdf8" strokeWidth="2"><path d="M145 105H285M435 105H575M215 70L360 35L505 70M215 140L360 175L505 140"/></g>
+      {[{x:75,t:'BLOCK 01'},{x:285,t:'BLOCK 02'},{x:495,t:'BLOCK 03'}].map(n=><g key={n.t}><rect x={n.x} y="70" width="150" height="70" rx="9" fill="#1e293b" stroke="#38bdf8"/><text x={n.x+75} y="110" textAnchor="middle" fill="#e2e8f0" fontSize="13">{n.t}</text></g>)}
+      {[{x:360,y:35},{x:360,y:175}].map((n,i)=><circle key={i} cx={n.x} cy={n.y} r="10" fill="#34d399"/>)}
+      <text x="360" y="202" textAnchor="middle" fill="#94a3b8" fontSize="10">Simplified network illustration · protocols differ</text>
+    </svg>,
+    broker: <svg viewBox="0 0 720 210" role="img" aria-label="Broker verification checklist showing legal entity, regulator register and contract review">
+      {['Legal entity','Official register','Domain match','Client agreement'].map((label,i)=><g key={label}><rect x={18+i*178} y="55" width="160" height="94" rx="10" fill="#1e293b" stroke="#38bdf8"/><circle cx={98+i*178} cy="82" r="13" fill="#0f766e"/><path d={`M${91+i*178} 82l5 5l10 -11`} fill="none" stroke="#ecfdf5" strokeWidth="2"/><text x={98+i*178} y="119" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<3&&<path d={`M${178+i*178} 102H${196+i*178}`} stroke="#38bdf8" strokeWidth="2"/></g>)}
+      <text x="360" y="183" textAnchor="middle" fill="#94a3b8" fontSize="11">Verify independently before depositing or sharing documents.</text>
+    </svg>,
+    prop: <svg viewBox="0 0 720 210" role="img" aria-label="Illustrative account equity curve and trailing drawdown threshold">
+      <path d="M35 165L105 145L175 155L245 100L315 115L385 65L455 85L525 42L595 58L685 25" fill="none" stroke="#34d399" strokeWidth="3"/>
+      <path d="M35 185H685" stroke="#fb7185" strokeWidth="2" strokeDasharray="7 5"/>
+      <g fill="#e2e8f0" fontSize="12"><text x="40" y="18">ACCOUNT EQUITY (ILLUSTRATIVE)</text><text x="40" y="205" fill="#fb7185">Drawdown threshold · breaching rules may fail an evaluation</text></g>
+    </svg>,
+    platform: <svg viewBox="0 0 720 210" role="img" aria-label="Trading platform workflow from chart analysis to order ticket to trade review">
+      {['Analyse chart','Calculate size','Place & protect','Review history'].map((label,i)=><g key={label}><rect x={12+i*178} y="55" width="158" height="92" rx="10" fill="#1e293b" stroke="#64748b"/><text x={91+i*178} y="105" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<3&&<path d={`M170+i*178 101H190+i*178`} stroke="#38bdf8" strokeWidth="2"/></g>)}
+    </svg>,
+    journal: <svg viewBox="0 0 720 210" role="img" aria-label="Trading journal feedback loop from plan to trade to review and improvement">
+      {['Plan','Execute','Record','Review','Improve'].map((label,i)=><g key={label}><rect x={15+i*142} y="68" width="126" height="70" rx="10" fill="#1e293b" stroke="#38bdf8"/><text x={78+i*142} y="109" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<4&&<path d={`M141+i*142 103H157+i*142`} stroke="#38bdf8" strokeWidth="2"/>}</g>)}
+      <text x="360" y="178" textAnchor="middle" fill="#94a3b8" fontSize="11">The review turns experience into a measurable next improvement.</text>
+    </svg>,
+    testing: <svg viewBox="0 0 720 210" role="img" aria-label="Testing workflow with development data, unseen validation data and forward demo test">
+      {['Write fixed rules','Development sample','Unseen validation','Demo forward test'].map((label,i)=><g key={label}><rect x={12+i*178} y="55" width="158" height="92" rx="10" fill="#1e293b" stroke="#64748b"/><text x={91+i*178} y="96" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<3&&<path d={`M170+i*178 101H190+i*178`} stroke="#38bdf8" strokeWidth="2"/>}</g>)}
+    </svg>,
+    workflow: <svg viewBox="0 0 720 210" role="img" aria-label="Learning workflow from concept to market context to safe practice">
+      {['Understand the concept','Observe market context','Practise on examples','Review the result'].map((label,i)=><g key={label}><rect x={12+i*178} y="55" width="158" height="92" rx="10" fill="#1e293b" stroke="#64748b"/><text x={91+i*178} y="96" textAnchor="middle" fill="#e2e8f0" fontSize="12">{label}</text>{i<3&&<path d={`M170+i*178 101H190+i*178`} stroke="#38bdf8" strokeWidth="2"/>}</g>)}
+    </svg>
+  };
+  return <div className="academy-section-diagram">
+    <div className="academy-section-diagram-title"><span>ILLUSTRATED CONCEPT {String(index + 1).padStart(2, '0')}</span><b>{heading}</b></div>
+    <div className="academy-diagram-canvas">{diagrams[kind]}</div>
+    <p>Concept diagram for this lesson. It is a learning illustration, not live market data or a trading signal.</p>
   </div>
 }
 
@@ -494,6 +570,10 @@ export default function Academy() {
     try { return JSON.parse(localStorage.getItem('yujay-academy-completed-v1') || '[]') } catch { return [] }
   })
 
+  const completionKey = (courseId, lessonId) => `${courseId}::${lessonId}`
+  const isLessonComplete = (courseId, lessonId) =>
+    completed.includes(completionKey(courseId, lessonId)) || completed.includes(lessonId)
+
   const industryCourse = industryCourses.find(item => item.id === industryCourseId)
   const courseLessons = industryCourse?.lessons || []
   const activeLesson = courseLessons.find(item => item.id === industryLessonId) || courseLessons[0] || null
@@ -506,7 +586,8 @@ export default function Academy() {
   }
   const changeLesson = nextId => setIndustryLessonId(nextId)
   const toggleComplete = lesson => {
-    const next = completed.includes(lesson.id) ? completed.filter(id => id !== lesson.id) : [...completed, lesson.id]
+    const key = completionKey(industryCourse.id, lesson.id)
+    const next = completed.includes(key) ? completed.filter(id => id !== key) : [...completed, key]
     setCompleted(next)
     try { localStorage.setItem('yujay-academy-completed-v1', JSON.stringify(next)) } catch { /* Progress remains available for this session. */ }
   }
@@ -530,9 +611,26 @@ export default function Academy() {
         <p>{industryCourse.description}</p>
       </div>
 
-      <div className="academy-level-intro"><div><span className="eyebrow">YOUR LEARNING PATH</span><h3>Study each topic in order</h3><p>Move through the lessons at your own pace. Each explanation includes its own visual guide.</p></div><div className="academy-progress"><strong>{industryCourse.lessons.filter(item=>completed.includes(item.id)).length}/{industryCourse.lessons.length}</strong><span>course lessons completed</span></div></div>
+      <div className="academy-level-intro"><div><span className="eyebrow">YOUR LEARNING PATH</span><h3>Study each topic in order</h3><p>Move through the lessons at your own pace. Each explanation includes its own visual guide.</p></div><div className="academy-progress"><strong>{industryCourse.lessons.filter(item=>isLessonComplete(industryCourse.id,item.id)).length}/{industryCourse.lessons.length}</strong><span>course lessons completed</span></div></div>
 
       {activeLesson ? <>
+        <div className="academy-book-layout">
+          <aside className="academy-book-toc" aria-label="Course table of contents">
+            <div className="academy-book-toc-heading">
+              <span>CONTENTS</span>
+              <strong>{industryCourse.title}</strong>
+              <small>{courseLessons.length} lessons · {industryCourse.lessons.filter(item=>isLessonComplete(industryCourse.id,item.id)).length} completed</small>
+            </div>
+            <nav>
+              {courseLessons.map((item,index)=><button key={item.id} type="button" className={item.id===activeLesson.id?'active':''} onClick={()=>changeLesson(item.id)}>
+                <span>{String(index+1).padStart(2,'0')}</span>
+                <b>{item.title}</b>
+                {isLessonComplete(industryCourse.id,item.id) && <CheckCircle2 size={14}/>}
+              </button>)}
+            </nav>
+            <div className="academy-book-toc-note">Read at your own pace. Your completed chapters are marked here.</div>
+          </aside>
+          <div className="academy-book-main">
         <div className="academy-topic-picker">
           <label htmlFor="academy-topic-select"><BookOpen size={16}/> Choose a lesson</label>
           <select id="academy-topic-select" value={activeLesson.id} onChange={event=>changeLesson(event.target.value)}>
@@ -542,6 +640,7 @@ export default function Academy() {
         </div>
 
         <article className="academy-lesson academy-course-lesson" id="academy-industry-detail" key={activeLesson.id}>
+          <div className="academy-book-running-head"><span>YUJAY NEXUS ACADEMY</span><span>CHAPTER {String(activeLessonIndex+1).padStart(2,'0')}</span></div>
           <div className="academy-lesson-top"><span className="eyebrow">LESSON {String(activeLessonIndex+1).padStart(2,'0')} / {industryCourse.title.toUpperCase()}</span><span className="academy-duration">Written lesson</span></div>
           <h3>{activeLesson.title}</h3>
           <p className="academy-summary">{activeLesson.summary}</p>
@@ -560,6 +659,7 @@ export default function Academy() {
             </div>
           </div>
           {activeLesson.videos?.length>0 && <div className="academy-videos">{activeLesson.videos.map(video=><div className="academy-video-card" key={video.id}><div className="academy-video-heading"><PlayCircle size={18}/><div><b>{video.title}</b><small>{video.channel} · Embedded YouTube player</small></div></div><div className="academy-video-frame"><iframe src={'https://www.youtube-nocookie.com/embed/'+video.id+'?rel=0&playsinline=1&modestbranding=1'} title={video.title} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/></div><p>{video.note}</p></div>)}</div>}
+          <div className="academy-book-page-number">YUJAY NEXUS ACADEMY · {String(activeLessonIndex+1).padStart(2,'0')}</div>
           <div className="academy-takeaways"><b>Key points to remember</b><ul>{activeLesson.takeaways.map(item=><li key={item}>{item}</li>)}</ul></div>
           {activeLesson.resources?.length>0 && <section className="academy-resources">
             <div className="academy-resources-heading"><div><span className="eyebrow">GO FURTHER</span><h4>Learning resources & references</h4><p>Explore trusted external materials to understand this topic in more depth.</p></div><span className="academy-resource-count">{activeLesson.resources.length} resources</span></div>
@@ -570,11 +670,13 @@ export default function Academy() {
               {!resource.videoId && <a className="academy-resource-link" href={resource.url} target="_blank" rel="noreferrer">Open learning resource ↗</a>}
             </div>)}
           </section>}
-          <button type="button" className={'academy-complete-button '+(completed.includes(activeLesson.id)?'completed':'')} onClick={()=>toggleComplete(activeLesson)}>{completed.includes(activeLesson.id)?<><CheckCircle2 size={17}/> Mark lesson as not completed</>:<><CheckCircle2 size={17}/> Mark lesson as completed</>}</button>
+          <button type="button" className={'academy-complete-button '+(isLessonComplete(industryCourse.id,activeLesson.id)?'completed':'')} onClick={()=>toggleComplete(activeLesson)}>{isLessonComplete(industryCourse.id,activeLesson.id)?<><CheckCircle2 size={17}/> Mark lesson as not completed</>:<><CheckCircle2 size={17}/> Mark lesson as completed</>}</button>
         </article>
         <div className="academy-lesson-switcher">
           <button type="button" disabled={activeLessonIndex===0} onClick={()=>setIndustryLessonId(courseLessons[activeLessonIndex-1].id)}>Previous lesson</button>
           <button type="button" disabled={activeLessonIndex===courseLessons.length-1} onClick={()=>setIndustryLessonId(courseLessons[activeLessonIndex+1].id)}>Next lesson <ChevronRight size={14}/></button>
+        </div>
+          </div>
         </div>
       </> : <div className="academy-empty-phase"><BookOpen size={22}/><b>Lessons are being prepared</b><p>Please check back as this course is expanded.</p></div>}
       <div className="academy-footer"><GraduationCap size={18}/><span>Progress is saved in this browser on this device. Account-wide progress sync can be added separately.</span></div>
