@@ -1,0 +1,2 @@
+/* Minimal legacy entry-point compatibility; Pulse owns its isolated styling in pulse.css. */
+.community-section{width:100%;min-width:0}
