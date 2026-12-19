@@ -76,3 +76,18 @@
  .pulse-create-group>div{align-items:stretch;flex-direction:column}
  .pulse-notification-backdrop{padding:65px 9px 10px}
 }
+
+
+.pulse-brand{order:1}
+.pulse-tabs{order:2;margin-left:auto}
+.pulse-header-actions{order:3;margin-left:0}
+.pulse-pinned-tag{padding:2px 6px;border:1px solid #365271;border-radius:20px;color:#9bc8f7;font-size:9px;font-style:normal}
+.pulse-group-room{display:flex;flex-direction:column;min-height:500px}
+.pulse-channel-tabs{display:flex;gap:7px;overflow:auto;padding:12px 0;border-bottom:1px solid var(--pulse-line)}
+.pulse-channel-tabs button{flex:none;padding:7px 11px;border:1px solid var(--pulse-line);border-radius:999px;background:#111820;color:var(--pulse-muted);font-size:11px}
+.pulse-channel-tabs button.active{border-color:#365a7d;background:#17283a;color:var(--pulse-accent)}
+.pulse-channel-message{display:flex;gap:9px;padding:10px 0;border-bottom:1px solid #1b242d}
+.pulse-channel-message>div{display:grid;gap:4px;min-width:0}
+.pulse-channel-message b{font-size:11px}.pulse-channel-message small{color:var(--pulse-muted);font-size:9px}
+.pulse-channel-message p{margin:2px 0 0;color:#d5dde5;font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:700px){.pulse-tabs{display:none}.pulse-header-actions{order:2}.pulse-brand{order:1}}
