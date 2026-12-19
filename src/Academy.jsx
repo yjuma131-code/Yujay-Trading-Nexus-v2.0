@@ -574,6 +574,7 @@ const industryCourses = [
 export default function Academy() {
   const [industryCourseId, setIndustryCourseId] = useState(null)
   const [industryLessonId, setIndustryLessonId] = useState(null)
+  const [courseSearch, setCourseSearch] = useState('')
   const [completed, setCompleted] = useState(() => {
     try { return JSON.parse(localStorage.getItem('yujay-academy-completed-v1') || '[]') } catch { return [] }
   })
@@ -587,6 +588,10 @@ export default function Academy() {
   const activeLesson = courseLessons.find(item => item.id === industryLessonId) || courseLessons[0] || null
   const activeLessonIndex = activeLesson ? courseLessons.findIndex(item => item.id === activeLesson.id) : -1
   const totalLessons = industryCourses.reduce((sum, item) => sum + item.lessons.length, 0)
+  const completedTotal = industryCourses.reduce((sum, course) => sum + course.lessons.filter(lesson => isLessonComplete(course.id, lesson.id)).length, 0)
+  const completionPercent = totalLessons ? Math.round((completedTotal / totalLessons) * 100) : 0
+  const filteredCourses = industryCourses.filter(course => `${course.title} ${course.label} ${course.description}`.toLowerCase().includes(courseSearch.toLowerCase().trim()))
+  const recentCompleted = industryCourses.flatMap(course => course.lessons.filter(lesson => isLessonComplete(course.id, lesson.id)).map(lesson => ({ course, lesson }))).slice(-4).reverse()
   const openCourse = course => {
     setIndustryCourseId(course.id)
     setIndustryLessonId(course.lessons[0]?.id || null)
@@ -604,17 +609,46 @@ export default function Academy() {
   }
 
   return <section className="panel academy-panel">
-    <span className="eyebrow">YUJAY LEARNING / TRADING EDUCATION</span>
-    <h2>YUJAY Nexus Academy</h2>
-    <p className="muted">A structured learning library covering markets, trading tools, economic education, strategy, professional development and financial protection.</p>
-
-    {!industryCourse ? <section className="academy-curriculum">
-      <div className="academy-curriculum-heading"><div><span className="eyebrow">COMPLETE MARKET EDUCATION</span><h3>Explore the trading industry</h3><p>Choose a subject to open its complete learning path, with every topic available in one continuous course.</p></div><span className="academy-course-count">{industryCourses.length} courses · {totalLessons} lessons</span></div>
-      <div className="academy-course-grid" aria-label="Market education courses">
-        {industryCourses.map(course=><button key={course.id} type="button" onClick={()=>openCourse(course)}><span>{course.label}</span><b>{course.title}</b><small>{course.lessons.length} lessons · View course <ChevronRight size={13}/></small></button>)}
+    {!industryCourse ? <div className="academy-dashboard">
+      <header className="academy-dashboard-top"><div><span className="eyebrow">YUJAY NEXUS / LEARNING</span><h2>Nexus Academy</h2><p>Build your market knowledge. One focused lesson at a time.</p></div><div className="academy-dashboard-stat"><strong>{completedTotal}<small> / {totalLessons}</small></strong><span>lessons completed</span></div></header>
+      <section className="academy-study-hero">
+        <div className="academy-study-hero-copy"><span className="eyebrow">YOUR STUDY PARTNER, ALWAYS</span><h3>Learn the markets.<br/>Understand every move.</h3><p>Explore trading, global markets, economic forces and the skills behind responsible decision-making.</p>
+          <label className="academy-course-search"><BookOpen size={17}/><input aria-label="Search learning subjects" placeholder="Search a subject or topic..." value={courseSearch} onChange={event=>setCourseSearch(event.target.value)}/><span>{filteredCourses.length}</span></label>
+        </div><div className="academy-study-hero-art" aria-hidden="true"><div className="academy-hero-book"><span>YUJAY</span><b>MARKET<br/>STUDIES</b><small>LEARN · PRACTISE · GROW</small></div><div className="academy-hero-orbit"></div></div>
+      </section>
+      <div className="academy-dashboard-columns">
+        <main className="academy-dashboard-main">
+          <section className="academy-dashboard-section">
+            <div className="academy-section-heading"><div><span className="eyebrow">START EXPLORING</span><h3>Popular subjects</h3><p>Choose a subject and continue into its full course.</p></div><span>{filteredCourses.length} subjects</span></div>
+            <div className="academy-course-grid academy-subject-grid" aria-label="Market education courses">
+              {filteredCourses.map((course,index)=><button key={course.id} type="button" onClick={()=>openCourse(course)} className={'academy-subject-card academy-subject-tone-'+(index%6)}><span className="academy-subject-symbol">{['◈','⌁','◉','◇','▤','◎'][index%6]}</span><b>{course.title}</b><small>{course.lessons.length} lessons <span>Explore subject <ChevronRight size={13}/></span></small></button>)}
+            </div>
+            {filteredCourses.length===0 && <div className="academy-no-results">No subjects match “{courseSearch}”. Try another search.</div>}
+          </section>
+          <section className="academy-dashboard-section academy-tools-section">
+            <div className="academy-section-heading"><div><span className="eyebrow">YOUR LEARNING SPACE</span><h3>Study tools</h3><p>Everything in one place to help you learn consistently.</p></div></div>
+            <div className="academy-study-tools">
+              <button type="button" onClick={()=>industryCourses[0] && openCourse(industryCourses[0])}><span>01</span><b>Study notes</b><small>Read structured explanations and key points.</small><em>Open lessons <ChevronRight size={13}/></em></button>
+              <button type="button" onClick={()=>industryCourses.find(course=>course.lessons.some(lesson=>lesson.videos?.length)) && openCourse(industryCourses.find(course=>course.lessons.some(lesson=>lesson.videos?.length)))}><span>02</span><b>Video learning</b><small>Watch topic-based lessons and practical walkthroughs.</small><em>Explore videos <ChevronRight size={13}/></em></button>
+              <button type="button" onClick={()=>industryCourses.find(course=>course.lessons.some(lesson=>lesson.sections?.length)) && openCourse(industryCourses.find(course=>course.lessons.some(lesson=>lesson.sections?.length)))}><span>03</span><b>Visual guides</b><small>Understand market ideas through diagrams.</small><em>View diagrams <ChevronRight size={13}/></em></button>
+            </div>
+          </section>
+          <section className="academy-dashboard-section">
+            <div className="academy-section-heading"><div><span className="eyebrow">PICK UP WHERE YOU LEFT OFF</span><h3>Your subjects</h3><p>Progress across your learning library.</p></div></div>
+            <div className="academy-your-subjects">{industryCourses.slice(0,4).map(course=>{const done=course.lessons.filter(lesson=>isLessonComplete(course.id,lesson.id)).length;const pct=course.lessons.length?Math.round(done/course.lessons.length*100):0;return <button type="button" key={course.id} onClick={()=>openCourse(course)}><span>{course.label}</span><b>{course.title}</b><small>{done} of {course.lessons.length} lessons</small><i><em style={{width:pct+'%'}}/></i></button>})}</div>
+          </section>
+          <section className="academy-dashboard-section academy-activity-section"><div className="academy-section-heading"><div><span className="eyebrow">KEEP BUILDING MOMENTUM</span><h3>Recent activity</h3></div></div>
+            {recentCompleted.length ? recentCompleted.map(({course,lesson})=><button type="button" key={course.id+'-'+lesson.id} onClick={()=>{openCourse(course);setIndustryLessonId(lesson.id)}}><CheckCircle2 size={16}/><span><b>{lesson.title}</b><small>{course.title} · Completed</small></span><ChevronRight size={15}/></button>) : <p className="academy-activity-empty">Your completed lessons will appear here as you study.</p>}
+          </section>
+        </main>
+        <aside className="academy-dashboard-aside">
+          <section className="academy-focus-card"><span className="eyebrow">YOUR PROGRESS</span><h3>Learning journey</h3><div className="academy-progress-ring" style={{'--progress':completionPercent+'%'}}><div><strong>{completionPercent}%</strong><small>complete</small></div></div><p>{completedTotal} of {totalLessons} lessons completed across {industryCourses.length} courses.</p><div className="academy-focus-bar"><i style={{width:completionPercent+'%'}}/></div></section>
+          <section className="academy-focus-card academy-quote-card"><span className="eyebrow">A NOTE TO REMEMBER</span><blockquote>Consistency today creates opportunities tomorrow.</blockquote><small>YUJAY NEXUS ACADEMY</small></section>
+          <section className="academy-focus-card academy-continue-card"><span className="eyebrow">READY WHEN YOU ARE</span><h3>Make your next move</h3><p>Choose a subject, study a lesson and mark it complete when you're ready.</p><button type="button" onClick={()=>openCourse(industryCourses[0])}>Start learning <ChevronRight size={14}/></button></section>
+        </aside>
       </div>
-      <div className="academy-footer"><GraduationCap size={18}/><span>Choose a subject to enter its dedicated learning area. Your completed lessons remain saved on this device.</span></div>
-    </section> : <>
+      <div className="academy-footer"><GraduationCap size={18}/><span>Your lesson progress is saved on this device. Learning content is educational and does not promise trading results.</span></div>
+    </div> : <>
       <div className="academy-course-page-heading">
         <button type="button" className="academy-back-button" onClick={()=>{setIndustryCourseId(null);setIndustryLessonId(null)}}><ArrowLeft size={16}/> All courses</button>
         <span className="eyebrow">YUJAY / {industryCourse.label.toUpperCase()} COURSE</span>
