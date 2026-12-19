@@ -1,303 +1,558 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Activity, ArrowUpRight, BarChart3, Bell, Bookmark, Check, ChevronDown, Eye,
-  Flame, ImagePlus, MessageCircle, MoreHorizontal, Plus, Search, Send, Share2,
-  ShieldAlert, Sparkles, ThumbsUp, TrendingUp, Users, X
+  Activity, ArrowUpRight, BarChart3, Bell, Bookmark, Check, ChevronDown, ChevronLeft,
+  ChevronRight, CircleHelp, Compass, ImagePlus, LineChart, MessageCircle, MoreHorizontal,
+  Repeat2, Search, Send, Share2, ShieldAlert, SlidersHorizontal, Sparkles, TrendingUp,
+  UserRound, Users, X, Trash2, Flag, Heart, ChartNoAxesCombined
 } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
-const REACTIONS = ['👍', '❤️', '🔥', '😂', '🚀', '👏']
-const CATEGORIES = ['For you', 'All posts', 'Trade idea', 'Discussion', 'Learning', 'Question']
-const TRENDING = ['Gold price analysis', 'BTC market outlook', 'Trading psychology', 'Risk management', 'Forex setups']
+const PAGE_SIZE = 25
+const MAX_IMAGES = 4
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif']
+const TICKER_RE = /\$([A-Z0-9][A-Z0-9._/-]{0,19})/gi
+const TABS = ['For You', 'Following', 'Watchlist']
+const TIMEFRAMES = ['1m', '5m', '15m', '30m', '1H', '4H', '1D', '1W']
+const TRENDING_FALLBACK = ['XAUUSD', 'EURUSD', 'BTCUSD', 'GBPUSD', 'NVDA']
 
 function initials(name = 'Trader') {
-  return String(name).trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase()
+  return String(name).trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase() || 'T'
 }
-function timeAgo(value) {
+function ago(value) {
   const seconds = Math.max(0, Math.floor((Date.now() - new Date(value).getTime()) / 1000))
-  if (seconds < 60) return 'Just now'
-  if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago'
-  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago'
-  if (seconds < 604800) return Math.floor(seconds / 86400) + 'd ago'
+  if (seconds < 60) return 'now'
+  if (seconds < 3600) return Math.floor(seconds / 60) + 'm'
+  if (seconds < 86400) return Math.floor(seconds / 3600) + 'h'
+  if (seconds < 604800) return Math.floor(seconds / 86400) + 'd'
   return new Date(value).toLocaleDateString()
+}
+function getTickers(body) {
+  return [...new Set([...String(body).matchAll(TICKER_RE)].map(match => match[1].toUpperCase()))]
+}
+function formatNumber(value) {
+  if (value == null || value === '') return '—'
+  const n = Number(value)
+  return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 6 }) : '—'
+}
+function roleLabel(profile) {
+  if (profile?.role === 'admin') return 'Admin'
+  if (profile?.role === 'moderator') return 'Moderator'
+  if (profile?.role === 'verified_trader') return 'Verified trader'
+  if (profile?.is_verified) return 'Verified'
+  return ''
+}
+
+function CashtagText({ text, onTicker }) {
+  const pieces = []
+  let last = 0
+  for (const match of String(text || '').matchAll(TICKER_RE)) {
+    const start = match.index
+    if (start > last) pieces.push(text.slice(last, start))
+    const symbol = match[1].toUpperCase()
+    pieces.push(<button className="nxf-cashtag" type="button" key={start} onClick={() => onTicker(symbol)}>${symbol}</button>)
+    last = start + match[0].length
+  }
+  if (last < text.length) pieces.push(text.slice(last))
+  return <>{pieces}</>
+}
+
+function Avatar({ profile, size = 'normal' }) {
+  return profile?.avatar_url
+    ? <img className={'nxf-avatar nxf-avatar-' + size} src={profile.avatar_url} alt="" />
+    : <span className={'nxf-avatar nxf-avatar-' + size}>{initials(profile?.display_name || profile?.handle || 'Trader')}</span>
+}
+
+function SetupCard({ post }) {
+  if (!post.bias && !post.entry_price && !post.stop_loss && !post.take_profit) return null
+  return <div className="nxf-setup-card">
+    <div className={'nxf-bias nxf-bias-' + (post.bias || 'neutral')}>{post.bias || 'Setup'}</div>
+    {post.ticker_primary && <b className="nxf-setup-symbol">${post.ticker_primary}</b>}
+    <div className="nxf-setup-levels">
+      <span><small>Entry</small><b>{formatNumber(post.entry_price)}</b></span>
+      <span><small>Stop loss</small><b>{formatNumber(post.stop_loss)}</b></span>
+      <span><small>Take profit</small><b>{formatNumber(post.take_profit)}</b></span>
+      <span><small>Timeframe</small><b>{post.timeframe || '—'}</b></span>
+      {post.entry_price != null && post.stop_loss != null && post.take_profit != null && <span><small>Risk / Reward</small><b>{(() => {
+        const risk = Math.abs(Number(post.entry_price) - Number(post.stop_loss))
+        const reward = Math.abs(Number(post.take_profit) - Number(post.entry_price))
+        return risk > 0 ? (reward / risk).toFixed(2) + 'R' : '—'
+      })()}</b></span>}
+    </div>
+  </div>
 }
 
 export default function CommunityFeed({ user }) {
   const [profile, setProfile] = useState(null)
   const [posts, setPosts] = useState([])
-  const [comments, setComments] = useState({})
-  const [draftComments, setDraftComments] = useState({})
-  const [openComments, setOpenComments] = useState({})
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
-  const [category, setCategory] = useState('Discussion')
-  const [composerEmoji, setComposerEmoji] = useState(false)
-  const [activeFilter, setActiveFilter] = useState('For you')
+  const [suggested, setSuggested] = useState([])
+  const [trending, setTrending] = useState([])
+  const [tab, setTab] = useState('For You')
+  const [tickerFilter, setTickerFilter] = useState('')
   const [search, setSearch] = useState('')
+  const [body, setBody] = useState('')
+  const [bias, setBias] = useState('')
+  const [entry, setEntry] = useState('')
+  const [stopLoss, setStopLoss] = useState('')
+  const [takeProfit, setTakeProfit] = useState('')
+  const [timeframe, setTimeframe] = useState('4H')
+  const [showSetup, setShowSetup] = useState(false)
+  const [files, setFiles] = useState([])
+  const [previews, setPreviews] = useState([])
+  const [attachments, setAttachments] = useState([])
+  const [showSuggestions, setShowSuggestions] = useState(false)
   const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [hasMore, setHasMore] = useState(true)
+  const [cursor, setCursor] = useState(null)
+  const [posting, setPosting] = useState(false)
   const [notice, setNotice] = useState('')
-  const [reportTarget, setReportTarget] = useState(null)
+  const [error, setError] = useState('')
+  const [replyFor, setReplyFor] = useState(null)
+  const [replyText, setReplyText] = useState('')
+  const [replies, setReplies] = useState({})
+  const [reportFor, setReportFor] = useState(null)
   const [reportReason, setReportReason] = useState('Spam or scam')
-  const [reportDetails, setReportDetails] = useState('')
+  const [lightbox, setLightbox] = useState(null)
+  const [newPosts, setNewPosts] = useState(false)
   const [reports, setReports] = useState([])
+  const [moderationOpen, setModerationOpen] = useState(false)
+  const fileInput = useRef(null)
+  const composerRef = useRef(null)
+  const isModerator = ['moderator', 'admin'].includes(profile?.role)
+  const canPost = Boolean(profile && !profile.suspended_at)
 
-  const moderator = ['moderator', 'admin'].includes(profile?.role)
-
-  async function ensureProfile() {
-    const found = await supabase.from('community_profiles').select('id,display_name,bio,role,is_verified').eq('id', user.id).maybeSingle()
+  const ensureProfile = useCallback(async () => {
+    const found = await supabase.from('community_profiles')
+      .select('id,display_name,handle,bio,role,is_verified,avatar_url,suspended_at')
+      .eq('id', user.id).maybeSingle()
     if (found.error) throw found.error
     if (found.data) return found.data
-    const metaName = user.user_metadata?.full_name || user.user_metadata?.name || user.email?.split('@')[0] || 'Trader'
+    const meta = user.user_metadata || {}
+    const displayName = String(meta.full_name || meta.name || user.email?.split('@')[0] || 'Trader').trim().slice(0, 32) || 'Trader'
+    const base = String(meta.preferred_username || displayName).toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 18) || 'trader'
+    const handle = base + '_' + user.id.replace(/-/g, '').slice(0, 6)
     const created = await supabase.from('community_profiles').insert({
-      id: user.id, display_name: String(metaName).trim().slice(0, 32) || 'Trader', bio: ''
-    }).select('id,display_name,bio,role,is_verified').single()
+      id: user.id, display_name: displayName, handle, bio: ''
+    }).select('id,display_name,handle,bio,role,is_verified,avatar_url,suspended_at').single()
     if (created.error) throw created.error
     return created.data
-  }
+  }, [user?.id])
 
-  async function loadFeed() {
+  const enrichPosts = useCallback(async rows => {
+    if (!rows.length) return []
+    const ids = rows.map(row => row.id)
+    const authors = [...new Set(rows.map(row => row.author_id))]
+    const [people, tickerRows, mediaRows, reactions, replyCounts] = await Promise.all([
+      supabase.from('community_profiles').select('id,display_name,handle,avatar_url,role,is_verified').in('id', authors),
+      supabase.from('post_tickers').select('post_id,symbol').in('post_id', ids),
+      supabase.from('post_media').select('id,post_id,url,mime_type,sort_order').in('post_id', ids).order('sort_order'),
+      supabase.from('community_reactions').select('post_id,user_id,type').in('post_id', ids),
+      supabase.from('community_comments').select('post_id').in('post_id', ids)
+    ])
+    for (const result of [people, tickerRows, mediaRows, reactions, replyCounts]) if (result.error) throw result.error
+    const authorMap = Object.fromEntries((people.data || []).map(person => [person.id, person]))
+    const tickers = tickerRows.data || []
+    const media = mediaRows.data || []
+    const reactionRows = reactions.data || []
+    const commentRows = replyCounts.data || []
+    return rows.map(row => ({
+      ...row,
+      author: authorMap[row.author_id] || { display_name: 'Trader', handle: 'trader' },
+      tickers: tickers.filter(item => item.post_id === row.id).map(item => item.symbol),
+      media: media.filter(item => item.post_id === row.id),
+      likeCount: reactionRows.filter(item => item.post_id === row.id && item.type === 'like').length,
+      liked: reactionRows.some(item => item.post_id === row.id && item.user_id === user.id && item.type === 'like'),
+      bookmarked: reactionRows.some(item => item.post_id === row.id && item.user_id === user.id && item.type === 'bookmark'),
+      replyCount: commentRows.filter(item => item.post_id === row.id).length
+    }))
+  }, [user?.id])
+
+  const loadFeed = useCallback(async ({ reset = false, silent = false } = {}) => {
     if (!user?.id) return
+    if (reset) {
+      if (!silent) setLoading(true)
+      setCursor(null)
+      setHasMore(true)
+    } else if (!silent) setLoadingMore(true)
+    setError('')
     try {
-      const result = await supabase.from('community_posts')
-        .select('id,author_id,title,body,category,created_at')
-        .order('created_at', { ascending: false }).limit(60)
+      let query = supabase.from('community_posts')
+        .select('id,author_id,title,body,category,created_at,parent_post_id,repost_of_id,bias,ticker_primary,entry_price,stop_loss,take_profit,timeframe')
+        .is('parent_post_id', null)
+        .is('deleted_at', null)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
+        .limit(PAGE_SIZE)
+      const activeCursor = reset ? null : cursor
+      if (activeCursor) {
+        const [stamp, id] = activeCursor.split('|')
+        query = query.or('created_at.lt.' + stamp + ',and(created_at.eq.' + stamp + ',id.lt.' + id + ')')
+      }
+      if (tab === 'Following') {
+        const followed = await supabase.from('user_follows').select('following_id').eq('follower_id', user.id)
+        if (followed.error) throw followed.error
+        const ids = (followed.data || []).map(row => row.following_id)
+        if (!ids.length) {
+          if (reset) setPosts([])
+          setHasMore(false)
+          return
+        }
+        query = query.in('author_id', ids)
+      }
+      if (tab === 'Watchlist') {
+        const watch = Array.isArray(user.user_metadata?.homepage_watchlist) ? user.user_metadata.homepage_watchlist : ['XAU/USD', 'EUR/USD', 'BTC/USDT']
+        const symbols = watch.map(item => String(item).replace(/[^A-Z0-9]/gi, '').toUpperCase()).filter(Boolean)
+        const tags = symbols.length ? await supabase.from('post_tickers').select('post_id').in('symbol', symbols) : { data: [], error: null }
+        if (tags.error) throw tags.error
+        const ids = [...new Set((tags.data || []).map(row => row.post_id))]
+        if (!ids.length) {
+          if (reset) setPosts([])
+          setHasMore(false)
+          return
+        }
+        query = query.in('id', ids)
+      }
+      if (tickerFilter) {
+        const tags = await supabase.from('post_tickers').select('post_id').eq('symbol', tickerFilter)
+        if (tags.error) throw tags.error
+        const ids = (tags.data || []).map(row => row.post_id)
+        if (!ids.length) {
+          if (reset) setPosts([])
+          setHasMore(false)
+          return
+        }
+        query = query.in('id', ids)
+      }
+      if (search.trim()) query = query.ilike('body', '%' + search.trim().replace(/[%_,]/g, '') + '%')
+      const result = await query
       if (result.error) throw result.error
       const rows = result.data || []
-      const postIds = rows.map(row => row.id)
-      const authorIds = [...new Set(rows.map(row => row.author_id))]
-      const [people, reactions, replies, views] = await Promise.all([
-        authorIds.length ? supabase.from('community_profiles').select('id,display_name,role,is_verified').in('id', authorIds) : Promise.resolve({ data: [], error: null }),
-        postIds.length ? supabase.from('community_reactions').select('post_id,user_id,reaction').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
-        postIds.length ? supabase.from('community_comments').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null }),
-        postIds.length ? supabase.from('community_post_views').select('post_id').in('post_id', postIds) : Promise.resolve({ data: [], error: null })
-      ])
-      for (const response of [people, reactions, replies, views]) if (response.error) throw response.error
-      const profiles = Object.fromEntries((people.data || []).map(item => [item.id, item]))
-      const reactionRows = reactions.data || []
-      const commentRows = replies.data || []
-      const viewRows = views.data || []
-      setPosts(rows.map(row => {
-        const postReactions = reactionRows.filter(item => item.post_id === row.id)
-        const counts = Object.fromEntries(REACTIONS.map(emoji => [emoji, postReactions.filter(item => item.reaction === emoji).length]))
-        const author = profiles[row.author_id]
-        return {
-          ...row, author: author?.display_name || 'Community member',
-          authorRole: author?.role || 'member', reactions: counts,
-          myReaction: postReactions.find(item => item.user_id === user.id)?.reaction || null,
-          likes: postReactions.length,
-          commentCount: commentRows.filter(item => item.post_id === row.id).length,
-          views: viewRows.filter(item => item.post_id === row.id).length
-        }
-      }))
+      const enriched = await enrichPosts(rows)
+      if (reset) setPosts(enriched)
+      else setPosts(current => [...current, ...enriched])
+      setHasMore(rows.length === PAGE_SIZE)
+      if (rows.length) {
+        const last = rows[rows.length - 1]
+        setCursor(last.created_at + '|' + last.id)
+      } else if (reset) setCursor(null)
     } catch (err) {
-      setError(err.message || 'Could not load the community feed.')
-    } finally { setLoading(false) }
-  }
+      setError(err.message || 'The feed could not be loaded.')
+    } finally {
+      if (!silent) { setLoading(false); setLoadingMore(false) }
+    }
+  }, [user?.id, user?.user_metadata?.homepage_watchlist, tab, tickerFilter, search, cursor, enrichPosts])
 
-  async function loadReports() {
-    if (!moderator) return
+  const loadSideData = useCallback(async () => {
+    if (!user?.id) return
+    const [profiles, tickerCounts] = await Promise.all([
+      supabase.from('community_profiles').select('id,display_name,handle,avatar_url,role,is_verified').neq('id', user.id).limit(8),
+      supabase.from('post_tickers').select('symbol').limit(500)
+    ])
+    if (!profiles.error) setSuggested(profiles.data || [])
+    if (!tickerCounts.error) {
+      const counts = {}
+      for (const row of tickerCounts.data || []) counts[row.symbol] = (counts[row.symbol] || 0) + 1
+      setTrending(Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0,5).map(([symbol,count]) => ({symbol,count})))
+    }
+  }, [user?.id])
+
+  const loadReports = useCallback(async () => {
+    if (!isModerator) return
     const result = await supabase.from('community_reports')
-      .select('id,target_type,target_id,reason,details,created_at')
-      .eq('status', 'open').order('created_at', { ascending: true }).limit(50)
-    if (result.error) setError(result.error.message)
-    else setReports(result.data || [])
-  }
+      .select('id,target_type,target_id,reason,details,created_at,reporter_id')
+      .eq('status','open').order('created_at',{ascending:true}).limit(50)
+    if (!result.error) setReports(result.data || [])
+  }, [isModerator])
 
   useEffect(() => {
     let active = true
-    async function start() {
+    ;(async () => {
       try {
         const current = await ensureProfile()
         if (active) setProfile(current)
       } catch (err) {
-        if (active) { setError(err.message || 'Could not prepare your community profile.'); setLoading(false) }
+        if (active) { setError(err.message || 'Could not load your community profile.'); setLoading(false) }
       }
-    }
-    start()
+    })()
     return () => { active = false }
-  }, [user?.id])
+  }, [ensureProfile])
 
-  useEffect(() => { loadFeed() }, [user?.id])
-  useEffect(() => { loadReports() }, [profile?.role])
+  useEffect(() => { loadFeed({ reset: true }); loadSideData() }, [user?.id, tab, tickerFilter, search])
+  useEffect(() => { loadReports() }, [loadReports])
 
   useEffect(() => {
     if (!user?.id) return
-    const channel = supabase.channel('nexus-community-feed')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_posts' }, loadFeed)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_comments' }, loadFeed)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_reactions' }, loadFeed)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_post_views' }, loadFeed)
-      .subscribe()
-    return () => { supabase.removeChannel(channel) }
-  }, [user?.id])
+    const timer = window.setInterval(async () => {
+      const latest = await supabase.from('community_posts').select('id,created_at')
+        .is('parent_post_id',null).is('deleted_at',null)
+        .order('created_at',{ascending:false}).order('id',{ascending:false}).limit(1).maybeSingle()
+      if (latest.data && posts[0] && (latest.data.created_at > posts[0].created_at || (latest.data.created_at === posts[0].created_at && latest.data.id !== posts[0].id))) setNewPosts(true)
+    }, 45000)
+    return () => window.clearInterval(timer)
+  }, [user?.id, posts])
 
   useEffect(() => {
-    if (!user?.id || !posts.length) return
-    const recordViews = async () => {
-      const unseen = posts.filter(post => !post._viewRecorded).map(post => ({ post_id: post.id, user_id: user.id }))
-      if (!unseen.length) return
-      setPosts(current => current.map(post => ({ ...post, _viewRecorded: true })))
-      const { error: viewError } = await supabase.from('community_post_views').upsert(unseen, { onConflict: 'post_id,user_id', ignoreDuplicates: true })
-      if (viewError) setError(viewError.message)
-      else await loadFeed()
+    if (!files.length) { setPreviews([]); return }
+    const urls = files.map(file => URL.createObjectURL(file))
+    setPreviews(urls)
+    return () => urls.forEach(url => URL.revokeObjectURL(url))
+  }, [files])
+
+  const visiblePosts = useMemo(() => posts.filter(post => {
+    const term = search.trim().toLowerCase()
+    return !term || [post.body, post.title, post.author?.display_name, post.author?.handle, ...(post.tickers || [])].join(' ').toLowerCase().includes(term)
+  }), [posts, search])
+
+  const clearComposer = () => {
+    setBody(''); setBias(''); setEntry(''); setStopLoss(''); setTakeProfit(''); setTimeframe('4H')
+    setShowSetup(false); setFiles([]); setAttachments([])
+  }
+
+  const chooseFiles = event => {
+    const chosen = [...(event.target.files || [])]
+    if (chosen.length + files.length > MAX_IMAGES) { setError('You can attach up to four images.'); return }
+    for (const file of chosen) {
+      if (!ALLOWED_TYPES.includes(file.type)) { setError('Only JPG, PNG, WebP and GIF images are allowed.'); return }
+      if (file.size > MAX_IMAGE_BYTES) { setError('Each image must be 5 MB or smaller.'); return }
     }
-    recordViews()
-  }, [posts.map(post => post.id).join('|'), user?.id])
-
-  const filteredPosts = useMemo(() => posts.filter(post => {
-    const matchesCategory = activeFilter === 'For you' || activeFilter === 'All posts' || post.category === activeFilter
-    const needle = search.trim().toLowerCase()
-    const matchesSearch = !needle || [post.title, post.body, post.author, post.category].join(' ').toLowerCase().includes(needle)
-    return matchesCategory && matchesSearch
-  }), [posts, activeFilter, search])
-
-  const contributors = useMemo(() => {
-    const totals = {}
-    posts.forEach(post => { totals[post.author] = (totals[post.author] || 0) + post.likes })
-    return Object.entries(totals).sort((a, b) => b[1] - a[1]).slice(0, 5)
-  }, [posts])
+    setError('')
+    setFiles(current => [...current, ...chosen])
+    event.target.value = ''
+  }
 
   async function publishPost(event) {
     event.preventDefault()
-    if (busy || !profile) return
-    setBusy(true); setError(''); setNotice('')
+    if (!canPost || posting || !body.trim()) return
+    setPosting(true); setError(''); setNotice('')
     try {
-      const result = await supabase.from('community_posts').insert({
-        author_id: user.id, title: (title.trim() || body.trim().split('\n')[0].slice(0, 120)), body: body.trim(), category
-      })
-      if (result.error) throw result.error
-      setTitle(''); setBody(''); setCategory('Discussion'); setNotice('Your post is live in the community.')
-      await loadFeed()
-    } catch (err) { setError(err.message || 'Could not publish your post.') }
-    finally { setBusy(false) }
+      const text = body.trim().slice(0, 500)
+      const tickers = getTickers(text)
+      const primary = tickers[0] || null
+      const postResult = await supabase.from('community_posts').insert({
+        author_id: user.id,
+        title: (text.split('\n')[0] || text).slice(0, 120),
+        body: text,
+        category: bias ? 'Trade idea' : 'Discussion',
+        bias: bias || null,
+        ticker_primary: primary,
+        entry_price: entry === '' ? null : Number(entry),
+        stop_loss: stopLoss === '' ? null : Number(stopLoss),
+        take_profit: takeProfit === '' ? null : Number(takeProfit),
+        timeframe: showSetup ? timeframe.toLowerCase() : null
+      }).select('id').single()
+      if (postResult.error) throw postResult.error
+      const postId = postResult.data.id
+      if (tickers.length) {
+        const tagged = await supabase.from('post_tickers').insert(tickers.map(symbol => ({ post_id: postId, symbol })))
+        if (tagged.error) throw tagged.error
+      }
+      if (files.length) {
+        const mediaRows = []
+        for (let i = 0; i < files.length; i++) {
+          const file = files[i]
+          const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg'
+          const path = user.id + '/' + postId + '/' + crypto.randomUUID() + '.' + ext
+          const uploaded = await supabase.storage.from('community-media').upload(path, file, { contentType: file.type, upsert: false })
+          if (uploaded.error) throw uploaded.error
+          const { data: publicData } = supabase.storage.from('community-media').getPublicUrl(path)
+          mediaRows.push({ post_id: postId, url: publicData.publicUrl, mime_type: file.type, sort_order: i })
+        }
+        const savedMedia = await supabase.from('post_media').insert(mediaRows)
+        if (savedMedia.error) throw savedMedia.error
+      }
+      clearComposer()
+      setNotice('Your trading post is published.')
+      await loadFeed({ reset: true })
+    } catch (err) {
+      setError(err.message || 'Could not publish your post.')
+    } finally { setPosting(false) }
   }
 
-  async function reactToPost(post, emoji) {
-    setError('')
-    const result = post.myReaction === emoji
-      ? await supabase.from('community_reactions').delete().eq('post_id', post.id).eq('user_id', user.id)
-      : await supabase.from('community_reactions').upsert({ post_id: post.id, user_id: user.id, reaction: emoji }, { onConflict: 'post_id,user_id' })
+  async function toggleReaction(post, type) {
+    const active = type === 'like' ? post.liked : post.bookmarked
+    const result = active
+      ? await supabase.from('community_reactions').delete().eq('post_id',post.id).eq('user_id',user.id).eq('type',type)
+      : await supabase.from('community_reactions').insert({post_id:post.id,user_id:user.id,type,reaction:null})
     if (result.error) setError(result.error.message)
-    else await loadFeed()
+    else await loadFeed({reset:true,silent:true})
   }
 
-  async function loadComments(postId) {
-    const result = await supabase.from('community_comments')
-      .select('id,author_id,body,created_at').eq('post_id', postId)
-      .order('created_at', { ascending: true }).limit(100)
+  async function loadReplies(postId) {
+    const result = await supabase.from('community_posts')
+      .select('id,author_id,body,created_at,parent_post_id')
+      .eq('parent_post_id',postId).is('deleted_at',null)
+      .order('created_at',{ascending:true}).limit(30)
     if (result.error) { setError(result.error.message); return }
-    const rows = result.data || []
-    const ids = [...new Set(rows.map(row => row.author_id))]
-    const people = ids.length ? await supabase.from('community_profiles').select('id,display_name').in('id', ids) : { data: [], error: null }
+    const ids = [...new Set((result.data || []).map(row => row.author_id))]
+    const people = ids.length ? await supabase.from('community_profiles').select('id,display_name,handle,avatar_url').in('id',ids) : {data:[],error:null}
     if (people.error) { setError(people.error.message); return }
-    const names = Object.fromEntries((people.data || []).map(person => [person.id, person.display_name]))
-    setComments(current => ({ ...current, [postId]: rows.map(row => ({ ...row, author: names[row.author_id] || 'Community member' })) }))
+    const map = Object.fromEntries((people.data || []).map(person => [person.id,person]))
+    setReplies(current => ({...current,[postId]:(result.data || []).map(row => ({...row,author:map[row.author_id] || {display_name:'Trader',handle:'trader'}}))}))
   }
 
-  async function addComment(postId) {
-    const text = (draftComments[postId] || '').trim()
-    if (!text) return
-    const result = await supabase.from('community_comments').insert({ post_id: postId, author_id: user.id, body: text })
+  async function sendReply(postId) {
+    const text = replyText.trim()
+    if (!text || text.length > 500) return
+    const result = await supabase.from('community_posts').insert({
+      author_id:user.id,parent_post_id:postId,title:text.slice(0,120),body:text,category:'Discussion'
+    })
     if (result.error) setError(result.error.message)
-    else {
-      setDraftComments(current => ({ ...current, [postId]: '' }))
-      await loadComments(postId); await loadFeed()
-    }
+    else { setReplyText(''); await loadReplies(postId); await loadFeed({reset:true,silent:true}) }
+  }
+
+  async function repost(post) {
+    const result = await supabase.from('community_posts').insert({
+      author_id:user.id,title:'Repost',body:'Reposted from @' + (post.author?.handle || 'trader'),
+      category:'Discussion',repost_of_id:post.id
+    })
+    if (result.error) setError(result.error.message)
+    else { setNotice('Post reposted to your feed.'); await loadFeed({reset:true}) }
   }
 
   async function sharePost(post) {
-    const url = window.location.origin + '/?communityPost=' + encodeURIComponent(post.id)
-    const shareData = { title: post.title, text: post.body.slice(0, 180), url }
+    const url = window.location.origin + '/feed?post=' + encodeURIComponent(post.id)
     try {
-      if (navigator.share) await navigator.share(shareData)
-      else { await navigator.clipboard.writeText(url); setNotice('Post link copied. Share it with your trading friends.') }
-    } catch (err) {
-      if (err?.name !== 'AbortError') setError('Could not share this post on this device.')
-    }
+      if (navigator.share) await navigator.share({title:'YUJAY Trading Nexus',text:post.body.slice(0,160),url})
+      else { await navigator.clipboard.writeText(url); setNotice('Post link copied.') }
+    } catch (err) { if (err?.name !== 'AbortError') setError('Could not share this post.') }
   }
 
-  async function submitReport() {
-    if (!reportTarget) return
+  async function reportPost(post) {
     const result = await supabase.from('community_reports').insert({
-      reporter_id: user.id, target_type: reportTarget.type, target_id: reportTarget.id,
-      reason: reportReason, details: reportDetails.trim()
+      reporter_id:user.id,target_type:'post',target_id:post.id,reason:reportReason,details:''
     })
-    if (result.error) setError(result.error.code === '23505' ? 'You have already reported this item.' : result.error.message)
-    else { setNotice('Report sent to the moderation queue.'); setReportTarget(null); setReportDetails('') }
+    if (result.error) setError(result.error.code === '23505' ? 'You have already reported this post.' : result.error.message)
+    else { setNotice('Report sent to moderators.'); setReportFor(null) }
   }
 
-  async function removeContent(type, id) {
-    const result = type === 'post'
-      ? await supabase.from('community_posts').delete().eq('id', id)
-      : await supabase.from('community_comments').delete().eq('id', id)
+  async function softDelete(postId) {
+    const result = await supabase.from('community_posts').update({deleted_at:new Date().toISOString()}).eq('id',postId)
     if (result.error) setError(result.error.message)
-    else { setNotice('Content removed.'); await loadFeed(); await loadReports() }
+    else { setNotice('Post hidden from the community.'); await loadFeed({reset:true}); await loadReports() }
   }
 
-  async function closeReport(id, status) {
-    const result = await supabase.from('community_reports').update({ status }).eq('id', id)
+  async function moderateReport(report, action) {
+    if (action === 'remove' && report.target_type === 'post') await softDelete(report.target_id)
+    if (action === 'suspend') {
+      const target = await supabase.from('community_posts').select('author_id').eq('id',report.target_id).maybeSingle()
+      if (target.data?.author_id) {
+        const suspended = await supabase.from('community_profiles').update({suspended_at:new Date().toISOString(),suspension_reason:report.reason}).eq('id',target.data.author_id)
+        if (suspended.error) setError(suspended.error.message)
+      }
+    }
+    const status = action === 'dismiss' ? 'dismissed' : 'reviewed'
+    const result = await supabase.from('community_reports').update({status}).eq('id',report.id)
     if (result.error) setError(result.error.message)
-    else await loadReports()
+    await loadReports()
   }
 
-  if (!user?.id) return <section className="nexus-community"><div className="nc-signin"><Users size={28} /><h2>Join the Nexus community</h2><p>Sign in to share trading ideas, ask questions and learn alongside other traders.</p></div></section>
+  async function toggleFollow(target) {
+    const existing = await supabase.from('user_follows').select('follower_id').eq('follower_id',user.id).eq('following_id',target.id).maybeSingle()
+    if (existing.error) { setError(existing.error.message); return }
+    const result = existing.data
+      ? await supabase.from('user_follows').delete().eq('follower_id',user.id).eq('following_id',target.id)
+      : await supabase.from('user_follows').insert({follower_id:user.id,following_id:target.id})
+    if (result.error) setError(result.error.message)
+    else setSuggested(current => current.map(item => item.id === target.id ? {...item,following:!existing.data} : item))
+  }
 
-  return <section className="nexus-community">
-    <header className="nc-topbar">
-      <div className="nc-brand-mini"><span className="nc-brand-mark">↗</span><span>YUJAY <b>NEXUS</b></span></div>
-      <div className="nc-search"><Search size={17} /><input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search posts, traders or topics…" /></div>
-      <div className="nc-top-actions"><span className="nc-live"><i /> Community live</span><span className="nc-user-chip">{initials(profile?.display_name || 'Trader')}</span></div>
+  async function muteUser(targetId) {
+    const result = await supabase.from('user_mutes').insert({muter_id:user.id,muted_id:targetId})
+    if (result.error && result.error.code !== '23505') setError(result.error.message)
+    else { setNotice('Account muted. Their posts will no longer appear in your feed.'); await loadFeed({reset:true}) }
+  }
+
+  const filterTicker = symbol => { setTickerFilter(symbol); setSearch(''); setTab('For You'); setNotice('Showing posts mentioning $' + symbol) }
+  const activePostCount = visiblePosts.length
+
+  if (!user?.id) return <section className="nxf-shell"><div className="nxf-empty"><Users size={30}/><h2>Join the trading conversation</h2><p>Sign in with your existing YUJAY account to post and follow traders.</p></div></section>
+
+  return <section className="nxf-shell" aria-label="YUJAY trading feed">
+    <header className="nxf-mobile-header">
+      <div className="nxf-brand"><span className="nxf-brand-mark">YN</span><b>YUJAY <em>NEXUS</em></b></div>
+      <button type="button" className="nxf-icon-button" aria-label="Search" onClick={() => document.getElementById('nxf-search')?.focus()}><Search size={19}/></button>
     </header>
 
-    <div className="nc-layout">
-      <aside className="nc-left">
-        <div className="nc-profile-card"><span className="nc-avatar nc-avatar-you">{initials(profile?.display_name || 'Trader')}</span><b>{profile?.display_name || 'Your profile'} {profile?.is_verified && <span className="nc-verified-tick" title="Verified profile"><Check size={11}/></span>}</b><small>{profile?.role === 'admin' ? 'Platform Super Admin' : moderator ? 'Community moderator' : 'Nexus member'}</small>{profile?.is_verified && <span className="nc-profile-badge"><Check size={12}/> VERIFIED</span>}</div>
-        <nav className="nc-nav">
-          <span className="nc-nav-label">YOUR SPACE</span>
-          {['For you', 'All posts', 'Trade idea', 'Discussion', 'Learning', 'Question'].map((item, index) => <button key={item} className={activeFilter === item ? 'active' : ''} onClick={() => setActiveFilter(item)}>{[<Activity size={16}/>,<Users size={16}/>,<TrendingUp size={16}/>,<MessageCircle size={16}/>,<BarChart3 size={16}/>,<ShieldAlert size={16}/>][index]} {item}</button>)}
+    <div className="nxf-layout">
+      <aside className="nxf-left-rail">
+        <div className="nxf-brand"><span className="nxf-brand-mark">YN</span><b>YUJAY <em>NEXUS</em></b></div>
+        <nav className="nxf-primary-nav" aria-label="Feed navigation">
+          <button className="active"><Activity/><span>Feed</span></button>
+          <button onClick={() => {setTickerFilter('');setTab('For You');document.getElementById('nxf-search')?.focus()}}><Compass/><span>Explore</span></button>
+          <button onClick={() => setNotice('Notifications will appear here as community activity grows.')}><Bell/><span>Notifications</span></button>
+          <button onClick={async () => {setTab('For You');setTickerFilter('');setSearch('');const r=await supabase.from('community_reactions').select('post_id').eq('user_id',user.id).eq('type','bookmark');if(!r.error){const ids=(r.data||[]).map(x=>x.post_id);setPosts(current=>current.filter(p=>ids.includes(p.id)))}}}><Bookmark/><span>Bookmarks</span></button>
+          <button onClick={() => setNotice('Your profile: @' + (profile?.handle || 'trader'))}><UserRound/><span>Profile</span></button>
         </nav>
-        <div className="nc-left-note"><span><TrendingUp size={23}/></span><b>Trade. Share. Grow.</b><small>Better decisions start with better conversations.</small></div>
+        <button className="nxf-post-cta" onClick={() => composerRef.current?.scrollIntoView({behavior:'smooth',block:'center'})}>Post Setup <ArrowUpRight size={17}/></button>
+        <div className="nxf-current-user"><Avatar profile={profile}/><span><b>{profile?.display_name || 'Your profile'}</b><small>@{profile?.handle || 'trader'}</small></span></div>
+        {isModerator && <button className="nxf-mod-link" onClick={() => setModerationOpen(v => !v)}><ShieldAlert size={16}/> Moderation {reports.length ? '('+reports.length+')' : ''}</button>}
       </aside>
 
-      <main className="nc-main">
-
-        <form className="nc-composer" onSubmit={publishPost}>
-          <div className="nc-composer-head"><span className="nc-avatar">{initials(profile?.display_name || 'Trader')}</span><div><b>What's on your mind, {profile?.display_name?.split(' ')[0] || 'trader'}?</b><small>Share a setup, lesson, question or market thought.</small></div></div>
-          <textarea value={body} onChange={event => setBody(event.target.value)} minLength={10} maxLength={5000} rows={3} placeholder="Write something valuable for the community…" required />
-          <div className="nc-compose-footer"><div className="nc-compose-tools"><select value={category} onChange={event => setCategory(event.target.value)} aria-label="Post category"><option>Discussion</option><option>Trade idea</option><option>Learning</option><option>Question</option></select></div><button className="nc-post-button" type="submit" disabled={busy || !profile}>{busy ? 'Posting…' : 'Post to community'} <Send size={15}/></button></div>
+      <main className="nxf-main">
+        <div className="nxf-main-title"><div><span>YUJAY TRADING NETWORK</span><h1>Community Feed</h1></div><button className="nxf-icon-button" onClick={() => loadFeed({reset:true})} aria-label="Refresh feed"><Activity size={17}/></button></div>
+        <div className="nxf-tabs">{TABS.map(item => <button key={item} className={tab===item?'active':''} onClick={() => {setTab(item);setTickerFilter('')}}>{item}</button>)}</div>
+        <form className="nxf-composer" ref={composerRef} onSubmit={publishPost}>
+          <div className="nxf-composer-row"><Avatar profile={profile}/><div className="nxf-composer-main">
+            <textarea value={body} onChange={e=>setBody(e.target.value.slice(0,500))} maxLength={500} rows={3} placeholder="Share a market view, trading lesson or setup…" required/>
+            {showSuggestions && <div className="nxf-suggestions">{['EURUSD','XAUUSD','BTC','NVDA','GBPUSD'].map(symbol=><button type="button" key={symbol} onClick={()=>{setBody(v=>v+(v.endsWith(' ')?'':' ')+'$'+symbol+' ');setShowSuggestions(false)}}>${symbol}</button>)}</div>}
+            <div className="nxf-composer-meta"><span>{body.length}/500 · Use $TICKER to tag a market</span><button type="button" onClick={()=>setShowSuggestions(v=>!v)}>Cashtags <ChevronDown size={14}/></button></div>
+            {previews.length>0 && <div className="nxf-upload-previews">{previews.map((src,i)=><div key={src}><img src={src} alt={'Attachment '+(i+1)}/><button type="button" onClick={()=>setFiles(current=>current.filter((_,n)=>n!==i))}><X size={13}/></button></div>)}</div>}
+            <div className="nxf-composer-actions"><div><button type="button" onClick={()=>fileInput.current?.click()}><ImagePlus size={17}/> Image</button><input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={chooseFiles}/><button type="button" onClick={()=>setShowSetup(v=>!v)}><ChartNoAxesCombined size={17}/> Trade setup</button></div><button type="submit" disabled={!body.trim()||posting||!canPost}>{posting?'Posting…':'Post'}</button></div>
+            {showSetup && <div className="nxf-setup-editor">
+              <div className="nxf-setup-fields"><label>Bias<select value={bias} onChange={e=>setBias(e.target.value)}><option value="">No bias</option><option value="long">Long</option><option value="short">Short</option><option value="neutral">Neutral</option><option value="closed">Closed</option></select></label><label>Entry<input type="number" step="any" value={entry} onChange={e=>setEntry(e.target.value)} placeholder="0.0000"/></label><label>Stop loss<input type="number" step="any" value={stopLoss} onChange={e=>setStopLoss(e.target.value)} placeholder="0.0000"/></label><label>Take profit<input type="number" step="any" value={takeProfit} onChange={e=>setTakeProfit(e.target.value)} placeholder="0.0000"/></label><label>Timeframe<select value={timeframe} onChange={e=>setTimeframe(e.target.value)}>{TIMEFRAMES.map(tf=><option key={tf}>{tf}</option>)}</select></label></div>
+              <small>Setup levels are optional and represent the author's stated plan, not a verified signal.</small>
+            </div>}
+          </div></div>
+          <p className="nxf-disclaimer">Posts are user opinions and educational discussion, not financial advice.</p>
         </form>
 
-        {notice && <div className="nc-notice"><Check size={15}/>{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
-        {error && <div className="nc-error">{error}</div>}
-        {profile?.role === 'admin' && <section className="nc-admin-panel">
-          <div className="nc-admin-heading"><div><span className="nc-eyebrow">OWNER CONTROLS</span><h2><ShieldAlert size={19}/> Admin Management</h2><p>Manage community content and review activity. Deletions are permanent.</p></div><span className="nc-admin-badge">SUPER ADMIN</span></div>
-          <div className="nc-admin-stats"><div><b>{posts.length}</b><small>Recent posts loaded</small></div><div><b>{posts.reduce((sum, post) => sum + post.commentCount, 0)}</b><small>Comments</small></div><div><b>{reports.length}</b><small>Open reports</small></div></div>
-          <div className="nc-admin-list-head"><b>Recent post management</b><span>Newest first · latest 60</span></div>
-          {posts.length ? posts.map(post => <article className="nc-admin-post" key={post.id}><div><b>{post.title}</b><small>{post.author} · {post.category} · {timeAgo(post.created_at)}</small><p>{post.body.slice(0, 150)}{post.body.length > 150 ? '…' : ''}</p></div><button onClick={() => { if (window.confirm('Permanently delete this post and its associated content?')) removeContent('post', post.id) }}>Delete post</button></article>) : <p className="nc-side-muted">No posts to manage.</p>}
-        </section>}
-        {moderator && <section className="nc-moderation"><div className="nc-section-title"><h3>Moderation queue</h3><span>{reports.length} open reports</span></div>{reports.map(report => <article key={report.id}><div><b>{report.reason}</b><small>{report.target_type} · {timeAgo(report.created_at)}</small><p>{report.details}</p></div><div><button onClick={() => removeContent(report.target_type, report.target_id)}>Remove</button><button onClick={() => closeReport(report.id, 'reviewed')}>Review</button><button onClick={() => closeReport(report.id, 'dismissed')}>Dismiss</button></div></article>)}</section>}
+        {notice && <div className="nxf-notice"><Check size={15}/>{notice}<button onClick={()=>setNotice('')}><X size={14}/></button></div>}
+        {error && <div className="nxf-error" role="alert">{error}</div>}
+        {tickerFilter && <div className="nxf-filter-chip">Posts mentioning <b>${tickerFilter}</b><button onClick={()=>setTickerFilter('')}><X size={14}/></button></div>}
+        {newPosts && <button className="nxf-new-posts" onClick={()=>{setNewPosts(false);loadFeed({reset:true})}}>New posts available · Show latest</button>}
 
-        <div className="nc-feed-heading"><div><span className="nc-eyebrow">FROM THE NETWORK</span><h2>Latest conversations</h2></div><button onClick={loadFeed}><Activity size={15}/> Refresh</button></div>
-        <div className="nc-feed-tabs">{['For you','All posts','Trade idea','Discussion','Learning','Question'].map(item => <button key={item} className={activeFilter === item ? 'active' : ''} onClick={() => setActiveFilter(item)}>{item}</button>)}</div>
-        {loading ? <div className="nc-empty">Loading conversations…</div> : filteredPosts.length ? <div className="nc-feed">{filteredPosts.map(post => <article className="nc-post" key={post.id}>
-          <div className="nc-post-head"><span className="nc-avatar">{initials(post.author)}</span><div className="nc-post-author"><b>{post.author} {post.authorRole === 'admin' && <span className="nc-verified-tick" title="Verified platform administrator"><Check size={10}/></span>} {post.authorRole !== 'member' && <span className="nc-role">{post.authorRole === 'admin' ? 'Super Admin' : post.authorRole}</span>}</b><small>{timeAgo(post.created_at)} · {post.category}</small></div><button className="nc-more" title="Post options" onClick={() => post.author_id !== user.id ? setReportTarget({type:'post',id:post.id}) : removeContent('post',post.id)}><MoreHorizontal size={20}/></button></div>
-          <h3>{post.title}</h3><p className="nc-post-body">{post.body}</p>
-          <div className="nc-reaction-row">{REACTIONS.map(emoji => <button key={emoji} className={post.myReaction === emoji ? 'selected' : ''} onClick={() => reactToPost(post, emoji)}>{emoji}<small>{post.reactions[emoji] || ''}</small></button>)}<span className="nc-reaction-total">{post.likes} reactions</span></div>
-          <div className="nc-post-stats"><span><Eye size={15}/> {post.views} views</span><span><MessageCircle size={15}/> {post.commentCount} comments</span><button onClick={() => sharePost(post)}><Share2 size={15}/> Share</button></div>
-          <div className="nc-post-actions"><button className={post.myReaction ? 'active' : ''} onClick={() => reactToPost(post, post.myReaction || '👍')}><ThumbsUp size={16}/> {post.myReaction ? 'Reacted' : 'Like'}</button><button onClick={async () => { const next = !openComments[post.id]; setOpenComments(current => ({...current,[post.id]:next})); if (next) await loadComments(post.id) }}><MessageCircle size={16}/> Comment</button><button onClick={() => sharePost(post)}><Share2 size={16}/> Share</button></div>
-          {openComments[post.id] && <div className="nc-comments">{(comments[post.id] || []).map(comment => <div className="nc-comment" key={comment.id}><span className="nc-avatar tiny">{initials(comment.author)}</span><div><b>{comment.author}</b><small>{timeAgo(comment.created_at)}</small><p>{comment.body}</p></div></div>)}<form onSubmit={event => {event.preventDefault(); addComment(post.id)}}><input value={draftComments[post.id] || ''} onChange={event => setDraftComments(current => ({...current,[post.id]:event.target.value}))} maxLength={2000} placeholder="Write a comment… 😊" /><button type="submit" disabled={!(draftComments[post.id] || '').trim()}><Send size={15}/></button></form></div>}
-        </article>)}</div> : <div className="nc-empty"><span>💬</span><b>No conversations found yet</b><small>Be the first to share an idea with the Nexus community.</small></div>}
-        {reportTarget && <div className="nc-report"><div><b>Report this post</b><button onClick={() => setReportTarget(null)}><X size={16}/></button></div><select value={reportReason} onChange={event => setReportReason(event.target.value)}><option>Spam or scam</option><option>Abusive or harassing</option><option>Misleading financial claim</option><option>Impersonation</option><option>Other</option></select><textarea value={reportDetails} onChange={event => setReportDetails(event.target.value)} maxLength={1000} placeholder="Add details (optional)…"/><button className="nc-post-button" onClick={submitReport}>Send report</button></div>}
+        {moderationOpen && isModerator && <section className="nxf-moderation"><div className="nxf-section-heading"><b>Moderation queue</b><span>{reports.length} open reports</span></div>{reports.length?reports.map(report=><article key={report.id}><div><b>{report.reason}</b><small>{report.target_type} · {ago(report.created_at)}</small><p>{report.details || 'No additional details.'}</p></div><div><button onClick={()=>moderateReport(report,'remove')}>Remove post</button><button onClick={()=>moderateReport(report,'suspend')}>Suspend author</button><button onClick={()=>moderateReport(report,'dismiss')}>Dismiss</button></div></article>):<p>No open reports.</p>}</section>}
+
+        {loading ? <div className="nxf-empty"><span className="nxf-spinner"/>Loading trading posts…</div> :
+          visiblePosts.length ? <div className="nxf-feed">{visiblePosts.map(post=><article className="nxf-post" key={post.id}>
+            {post.repost_of_id && <div className="nxf-repost-label"><Repeat2 size={14}/> Reposted by @{post.author?.handle}</div>}
+            <div className="nxf-post-head"><Avatar profile={post.author}/><div className="nxf-author"><b>{post.author?.display_name || 'Trader'} {post.author?.is_verified && <Check className="nxf-verified"/>}</b><span>@{post.author?.handle || 'trader'} · {ago(post.created_at)}</span>{roleLabel(post.author) && <i>{roleLabel(post.author)}</i>}</div><button className="nxf-icon-button" aria-label="Post options" onClick={()=>post.author_id===user.id||isModerator?softDelete(post.id):setReportFor(post)}><MoreHorizontal size={18}/></button></div>
+            {post.repost_of_id && <p className="nxf-repost-copy">{post.body}</p>}
+            <p className="nxf-post-body"><CashtagText text={post.body} onTicker={filterTicker}/></p>
+            {post.tickers?.length>0 && <div className="nxf-post-tickers">{post.tickers.map(symbol=><button key={symbol} onClick={()=>filterTicker(symbol)}>${symbol}</button>)}</div>}
+            <SetupCard post={post}/>
+            {post.media?.length>0 && <div className={'nxf-post-media nxf-media-count-'+post.media.length}>{post.media.map((item,index)=><button key={item.id} onClick={()=>setLightbox(item.url)}><img src={item.url} alt={'Chart attachment '+(index+1)} loading="lazy"/></button>)}</div>}
+            <div className="nxf-post-actions">
+              <button onClick={()=>{setReplyFor(replyFor===post.id?null:post.id);if(replyFor!==post.id)loadReplies(post.id)}}><MessageCircle size={17}/><span>{post.replyCount||0}</span></button>
+              <button onClick={()=>repost(post)}><Repeat2 size={17}/><span>Repost</span></button>
+              <button className={post.liked?'liked':''} onClick={()=>toggleReaction(post,'like')}><Heart size={17}/><span>{post.likeCount||0}</span></button>
+              <button className={post.bookmarked?'saved':''} onClick={()=>toggleReaction(post,'bookmark')}><Bookmark size={17}/><span>Save</span></button>
+              <button onClick={()=>sharePost(post)}><Share2 size={17}/></button>
+            </div>
+            {replyFor===post.id && <div className="nxf-reply-thread">{(replies[post.id]||[]).map(reply=><div className="nxf-reply" key={reply.id}><Avatar profile={reply.author} size="small"/><div><b>@{reply.author?.handle}</b><small>{ago(reply.created_at)}</small><p>{reply.body}</p></div></div>)}<form onSubmit={e=>{e.preventDefault();sendReply(post.id)}}><input value={replyText} onChange={e=>setReplyText(e.target.value)} maxLength={500} placeholder="Write a reply…"/><button disabled={!replyText.trim()}><Send size={15}/></button></form></div>}
+            {reportFor?.id===post.id && <div className="nxf-report-box"><select value={reportReason} onChange={e=>setReportReason(e.target.value)}><option>Spam or scam</option><option>Abusive or harassing</option><option>Misleading financial claim</option><option>Impersonation</option><option>Other</option></select><button onClick={()=>reportPost(post)}>Submit report</button><button onClick={()=>setReportFor(null)}>Cancel</button></div>}
+          </article>)}</div> : <div className="nxf-empty"><Compass size={26}/><b>{tickerFilter?'No posts tagged $'+tickerFilter:'Nothing here yet'}</b><p>{tab==='Following'?'Follow traders to build your personal feed.':'Be the first to share a useful trading idea.'}</p></div>}
+        {!loading && hasMore && visiblePosts.length>0 && <button className="nxf-load-more" disabled={loadingMore} onClick={()=>loadFeed()}>{loadingMore?'Loading…':'Load more posts'}</button>}
+        <footer className="nxf-feed-footer">YUJAY Trading Nexus · User-generated opinions, not financial advice. Always manage your risk.</footer>
       </main>
 
-      <aside className="nc-right">
-        <section className="nc-side-card"><div className="nc-section-title"><h3>🔥 Trending topics</h3><span>LIVE</span></div>{TRENDING.map((topic, index) => <button className="nc-trend" key={topic} onClick={() => {setSearch(topic);setActiveFilter('All posts')}}><i>{index + 1}</i><span>{topic}</span><ArrowUpRight size={14}/></button>)}</section>
-        <section className="nc-side-card"><div className="nc-section-title"><h3>🏆 Top contributors</h3></div>{contributors.length ? contributors.map(([name, score], index) => <div className="nc-contributor" key={name}><i>{index + 1}</i><span className="nc-avatar tiny">{initials(name)}</span><b>{name}</b><small>{score} ❤️</small></div>) : <p className="nc-side-muted">Contributors will appear as members join the conversation.</p>}</section>
-        <section className="nc-market-card"><span className="nc-market-icon">📊</span><b>Learn. Share. Improve.</b><p>Every trader has something worth sharing. Keep it respectful, useful and risk-aware.</p><span className="nc-market-sticker">🚀 TO THE MOON</span></section>
-        <section className="nc-side-card nc-guideline-card"><div className="nc-section-title"><h3>🛡️ Trade smart</h3></div><p>Share analysis, not promises. Never post passwords, account numbers or guaranteed-return claims.</p><small>Community posts are educational, not financial advice.</small></section>
+      <aside className="nxf-right-rail">
+        <label className="nxf-search"><Search size={17}/><input id="nxf-search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search traders, $TICKER, ideas…"/></label>
+        <section className="nxf-side-card"><div className="nxf-section-heading"><b>Trending tickers</b><span>Community</span></div>{(trending.length?trending:TRENDING_FALLBACK.map(symbol=>({symbol,count:0}))).map((item,index)=><button className="nxf-trend" key={item.symbol} onClick={()=>filterTicker(item.symbol)}><span><small>{index+1} · Trending</small><b>${item.symbol}</b><small>{item.count?item.count+' tagged posts':'Watch this market'}</small></span><TrendingUp size={16}/></button>)}</section>
+        <section className="nxf-side-card"><div className="nxf-section-heading"><b>Market pulse</b><span className="nxf-delayed">Delayed / indicative</span></div><div className="nxf-market-pulse"><span><b>XAUUSD</b><small>Gold</small></span><b>—</b><span><b>EURUSD</b><small>Euro / USD</small></span><b>—</b><span><b>BTCUSD</b><small>Bitcoin</small></span><b>—</b></div><small className="nxf-muted-note">No live quote feed is connected to this widget. Prices are intentionally not displayed.</small></section>
+        <section className="nxf-side-card"><div className="nxf-section-heading"><b>Suggested accounts</b><span>Traders</span></div>{suggested.slice(0,5).map(person=><div className="nxf-suggested" key={person.id}><Avatar profile={person} size="small"/><span><b>{person.display_name}</b><small>@{person.handle} · {roleLabel(person)||'Trader'}</small></span><button onClick={()=>toggleFollow(person)}>{person.following?'Following':'Follow'}</button></div>)}</section>
+        <section className="nxf-side-note"><b>Trade with context.</b><p>Share analysis, not promises. Protect your account details and question guaranteed-return claims.</p></section>
       </aside>
     </div>
+
+    <nav className="nxf-mobile-nav" aria-label="Mobile feed navigation">
+      <button className="active"><Activity size={19}/><small>Feed</small></button>
+      <button onClick={()=>{setTickerFilter('');document.getElementById('nxf-search')?.focus()}}><Compass size={19}/><small>Explore</small></button>
+      <button onClick={()=>setNotice('Notifications will appear here as community activity grows.')}><Bell size={19}/><small>Alerts</small></button>
+      <button onClick={()=>{setTab('For You');setTickerFilter('')}}><UserRound size={19}/><small>Profile</small></button>
+    </nav>
+
+    {lightbox && <div className="nxf-lightbox" role="dialog" aria-modal="true" onClick={()=>setLightbox(null)}><button aria-label="Close image"><X size={22}/></button><img src={lightbox} alt="Expanded chart attachment" onClick={e=>e.stopPropagation()}/></div>}
   </section>
 }
