@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowUpRight, CalendarDays, CheckCircle2, ExternalLink, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
@@ -59,13 +59,38 @@ const calendarProviders = [
 ]
 
 export function EconomicCalendar() {
-  const [calendarReady, setCalendarReady] = useState(false)
+  const widgetRef = useRef(null)
+  useEffect(() => {
+    const container = widgetRef.current
+    if (!container) return undefined
+    container.innerHTML = ''
+    const widget = document.createElement('div')
+    widget.className = 'tradingview-widget-container__widget'
+    widget.style.width = '100%'
+    widget.style.height = '100%'
+    const script = document.createElement('script')
+    script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-events.js'
+    script.async = true
+    script.type = 'text/javascript'
+    script.textContent = JSON.stringify({
+      colorTheme: 'dark',
+      isTransparent: true,
+      width: '100%',
+      height: '100%',
+      locale: 'en',
+      importanceFilter: '0,1',
+      countryFilter: 'US,GB,EU,JP,AU,CA,CH,NZ'
+    })
+    container.appendChild(widget)
+    container.appendChild(script)
+    return () => { container.innerHTML = '' }
+  }, [])
   return <section className="panel economic-calendar-panel">
     <span className="eyebrow">NEXUS TERMINAL / EVENT RISK</span><h2>Economic calendar</h2>
-    <p className="muted">View scheduled global economic releases inside YUJAY without leaving your workspace. Event times and impact ratings are supplied by TradingView.</p>
+    <p className="muted">View scheduled global economic releases inside YUJAY without leaving your workspace. Event data and impact ratings are supplied by TradingView.</p>
     <div className="embedded-calendar-shell">
-      <div className="embedded-calendar-toolbar"><span><CalendarDays size={16}/> Live economic events</span><small>{calendarReady ? 'Embedded calendar loaded' : 'Loading calendar…'}</small></div>
-      <iframe title="TradingView economic calendar" src="https://www.tradingview.com/widgetembed/?frameElementId=tradingview-economic-calendar&symbol=FX%3AEURUSD&interval=1D&hidesidetoolbar=1&symboledit=1&saveimage=0&toolbarbg=0d1117&studies=%5B%5D&theme=dark&style=1&timezone=Africa%2FBlantyre&withdateranges=1&hideideas=1&locale=en" loading="lazy" onLoad={()=>setCalendarReady(true)} referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
+      <div className="embedded-calendar-toolbar"><span><CalendarDays size={16}/> Live economic events</span><small>Embedded TradingView calendar</small></div>
+      <div className="embedded-calendar-widget" ref={widgetRef} aria-label="Embedded economic calendar" />
     </div>
     <div className="module-note"><b>Before high-impact news</b><p>Check the release time in Malawi time (CAT, UTC+2), review spreads and volatility with your broker, and decide in advance whether your strategy allows trading around the event. The embedded provider may use its own event coverage and time display.</p></div>
   </section>
