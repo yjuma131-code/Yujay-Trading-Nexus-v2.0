@@ -19,12 +19,9 @@ import {
 function WelcomeSplash() {
   return <div className="nexus-welcome" role="status" aria-label="Welcome to Nexus">
     <div className="nexus-welcome-grid" />
-    <div className="nexus-scene-stars"><i /><i /><i /><i /><i /></div>
+    <div className="nexus-scene-stars">{Array.from({ length: 14 }, (_, i) => <i key={i} />)}</div>
+    <div className="nexus-galaxy-haze" aria-hidden="true" />
     <div className="nexus-shooting-star nexus-shooting-star-one" />
-    <div className="nexus-shooting-star nexus-shooting-star-two" />
-    <div className="nexus-scene-orbit nexus-scene-orbit-one"><span><Users size={16} /></span></div>
-    <div className="nexus-scene-orbit nexus-scene-orbit-two"><span><CandlestickChart size={16} /></span></div>
-    <div className="nexus-scene-orbit nexus-scene-orbit-three"><span><TrendingUp size={16} /></span></div>
 
     <div className="nexus-laptop-art" aria-hidden="true">
       <div className="nexus-laptop-screen">
