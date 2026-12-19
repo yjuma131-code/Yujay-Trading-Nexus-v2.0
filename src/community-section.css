@@ -11,3 +11,109 @@
 .community-section-page[hidden]{display:none!important}
 .community-section-page{min-width:0}
 @media(max-width:720px){.community-section-header{align-items:stretch;flex-direction:column;padding:15px}.community-section-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.community-section-nav button{padding:9px 7px;font-size:11px}}
+
+
+/* X-inspired trading community: clean timeline, compact navigation, minimal chrome */
+.community-x-shell{display:block!important;gap:0!important;min-width:0;margin:-12px}
+.community-x-shell .nexus-community{
+  --nc-bg:#000;
+  --nc-card:#000;
+  --nc-card2:#080808;
+  --nc-line:#2f3336;
+  --nc-muted:#71767b;
+  --nc-text:#e7e9ea;
+  --nc-blue:#1d9bf0;
+  display:block;margin:0;padding:0;background:#000;border:1px solid #2f3336;border-radius:0;color:#e7e9ea;overflow:hidden
+}
+.community-x-shell .nc-topbar{height:58px;padding:0 18px;gap:18px;background:#000;border-bottom:1px solid #2f3336}
+.community-x-shell .nc-brand-mini{min-width:155px;font-size:14px;letter-spacing:.02em}
+.community-x-shell .nc-brand-mini b{color:#1d9bf0}
+.community-x-shell .nc-brand-mark{width:30px;height:30px;border-radius:50%;background:#e7e9ea;color:#000;font-weight:900}
+.community-x-shell .nc-search{height:40px;max-width:560px;border:1px solid transparent;border-radius:999px;background:#202327;color:#71767b}
+.community-x-shell .nc-search:focus-within{border-color:#1d9bf0;background:#000}
+.community-x-shell .nc-search input{color:#e7e9ea;font-size:13px}
+.community-x-shell .nc-top-actions{gap:8px}
+.community-x-shell .nc-live{display:none}
+.community-x-shell .nc-user-chip,.community-x-shell .nc-avatar{border:0;background:#263341;color:#e7e9ea}
+.community-x-shell .nc-layout{grid-template-columns:190px minmax(0,600px) minmax(220px,290px);justify-content:center;gap:22px;max-width:1280px;padding:0 18px}
+.community-x-shell .nc-left{gap:14px;padding:16px 0}
+.community-x-shell .nc-profile-card{align-items:flex-start;text-align:left;gap:6px;padding:12px 10px;border:0;border-radius:14px;background:transparent}
+.community-x-shell .nc-profile-card .nc-avatar{width:42px;height:42px}
+.community-x-shell .nc-profile-card b{font-size:13px}
+.community-x-shell .nc-profile-card small{font-size:11px}
+.community-x-shell .nc-profile-badge{border:0;border-radius:0;background:transparent;color:#1d9bf0;padding:0;font-size:9px}
+.community-x-shell .nc-nav{gap:2px}
+.community-x-shell .nc-nav-label{display:none}
+.community-x-shell .nc-nav button{gap:14px;padding:12px 13px;border-radius:999px;color:#e7e9ea;font-size:14px;font-weight:600}
+.community-x-shell .nc-nav button svg{width:21px;height:21px}
+.community-x-shell .nc-nav button.active,.community-x-shell .nc-nav button:hover{background:#181818;color:#fff}
+.community-x-shell .nc-left-note,.community-x-shell .nc-welcome{display:none!important}
+.community-x-shell .nc-main{border-left:1px solid #2f3336;border-right:1px solid #2f3336}
+.community-x-shell .nc-composer{gap:10px;margin:0;padding:16px;border:0;border-bottom:1px solid #2f3336;border-radius:0;background:#000;box-shadow:none}
+.community-x-shell .nc-composer-head{align-items:flex-start}
+.community-x-shell .nc-composer-head>div{gap:3px}
+.community-x-shell .nc-composer-head b{font-size:14px}
+.community-x-shell .nc-composer-head small{font-size:11px}
+.community-x-shell .nc-composer textarea{min-height:78px;padding:10px 0;border:0;border-radius:0;background:transparent;color:#e7e9ea;font-size:18px;line-height:1.45}
+.community-x-shell .nc-composer textarea:focus{border:0;box-shadow:none}
+.community-x-shell .nc-compose-footer{padding-top:9px;border-top:1px solid #2f3336}
+.community-x-shell .nc-compose-tools select{padding:7px 10px;border:1px solid #2f3336;border-radius:999px;background:#000;color:#1d9bf0;font-size:11px}
+.community-x-shell .nc-post-button{padding:9px 17px;border-radius:999px;background:#1d9bf0;color:#fff;box-shadow:none;font-size:12px}
+.community-x-shell .nc-notice,.community-x-shell .nc-error{margin:10px 14px;border-radius:8px}
+.community-x-shell .nc-feed-heading{margin:0;padding:14px 16px;border-bottom:1px solid #2f3336}
+.community-x-shell .nc-feed-heading h2{font-size:18px;font-weight:800}
+.community-x-shell .nc-feed-heading .nc-eyebrow{display:none}
+.community-x-shell .nc-feed-heading>button{border:0;border-radius:999px;background:transparent;color:#1d9bf0;font-size:11px}
+.community-x-shell .nc-feed-tabs{gap:0;margin:0;padding:0;border-bottom:1px solid #2f3336}
+.community-x-shell .nc-feed-tabs button{position:relative;flex:1;padding:14px 5px;border:0;border-radius:0;background:#000;color:#71767b;font-size:12px}
+.community-x-shell .nc-feed-tabs button.active{background:#000;color:#e7e9ea;font-weight:800}
+.community-x-shell .nc-feed-tabs button.active:after{position:absolute;right:25%;bottom:0;left:25%;height:4px;border-radius:999px;background:#1d9bf0;content:""}
+.community-x-shell .nc-feed{display:block}
+.community-x-shell .nc-post{padding:15px 16px;border:0;border-bottom:1px solid #2f3336;border-radius:0;background:#000;box-shadow:none}
+.community-x-shell .nc-post:hover{background:#080808}
+.community-x-shell .nc-post-head{align-items:flex-start;gap:10px}
+.community-x-shell .nc-post-author{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.community-x-shell .nc-post-author b{font-size:13px;color:#e7e9ea}
+.community-x-shell .nc-post-author small{font-size:12px;color:#71767b}
+.community-x-shell .nc-post h3{margin:8px 0 5px;font-size:14px}
+.community-x-shell .nc-post-body{margin:5px 0 12px;color:#e7e9ea;font-size:14px;line-height:1.5}
+.community-x-shell .nc-role{background:#172b3a;color:#1d9bf0}
+.community-x-shell .nc-more{color:#71767b}
+.community-x-shell .nc-post-stats{gap:18px;padding:3px 0 9px;color:#71767b;font-size:11px}
+.community-x-shell .nc-post-actions{border-top:0;padding-top:2px}
+.community-x-shell .nc-post-actions button{justify-content:flex-start;gap:7px;padding:8px 5px;color:#71767b;font-size:11px}
+.community-x-shell .nc-post-actions button:hover,.community-x-shell .nc-post-actions button.active{background:transparent;color:#1d9bf0}
+.community-x-shell .nc-comments{border-top:1px solid #2f3336}
+.community-x-shell .nc-comment>div{border-radius:12px;background:#16181c}
+.community-x-shell .nc-comments input{border:1px solid #2f3336;border-radius:999px;background:#000}
+.community-x-shell .nc-comments form button{border-radius:999px;background:#1d9bf0}
+.community-x-shell .nc-right{gap:14px;padding:16px 0}
+.community-x-shell .nc-side-card,.community-x-shell .nc-market-card,.community-x-shell .nc-guideline-card{padding:15px;border:1px solid #2f3336;border-radius:16px;background:#16181c}
+.community-x-shell .nc-section-title h3{font-size:17px;font-weight:800}
+.community-x-shell .nc-section-title>span{font-size:9px;color:#71767b}
+.community-x-shell .nc-trend{padding:11px 0;border-color:#2f3336;color:#e7e9ea;font-size:12px}
+.community-x-shell .nc-trend i{color:#71767b}
+.community-x-shell .nc-contributor{border-color:#2f3336}
+.community-x-shell .nc-contributor b{font-size:11px}
+.community-x-shell .nc-contributor small{font-size:10px;color:#71767b}
+.community-x-shell .nc-market-card{background:#16181c}
+.community-x-shell .nc-market-sticker{border-color:#1d9bf0;border-radius:999px;background:#172b3a;color:#1d9bf0;transform:none}
+.community-x-shell .nc-guideline-card p{color:#aab0b6}
+.community-x-shell .nc-admin-panel,.community-x-shell .nc-moderation,.community-x-shell .nc-report{border-radius:0;box-shadow:none}
+@media(max-width:1050px){
+ .community-x-shell .nc-layout{grid-template-columns:150px minmax(0,1fr);gap:14px}
+ .community-x-shell .nc-right{grid-column:2;grid-template-columns:repeat(2,minmax(0,1fr));padding-top:0}
+}
+@media(max-width:680px){
+ .community-x-shell{margin:-9px}
+ .community-x-shell .nc-topbar{padding:9px 12px}
+ .community-x-shell .nc-brand-mini{min-width:0}
+ .community-x-shell .nc-layout{display:flex;flex-direction:column;gap:0;padding:0}
+ .community-x-shell .nc-left{display:none}
+ .community-x-shell .nc-main{border-left:0;border-right:0}
+ .community-x-shell .nc-right{display:grid;grid-template-columns:1fr 1fr;padding:12px}
+ .community-x-shell .nc-post{padding:13px 12px}
+ .community-x-shell .nc-composer{padding:13px 12px}
+ .community-x-shell .nc-feed-tabs button{font-size:10px}
+ .community-x-shell .nc-post-actions button{font-size:10px}
+}
