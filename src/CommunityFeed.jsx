@@ -165,7 +165,7 @@ export default function CommunityFeed({ user }) {
     setBusy(true); setError(''); setNotice('')
     try {
       const result = await supabase.from('community_posts').insert({
-        author_id: user.id, title: title.trim(), body: body.trim(), category
+        author_id: user.id, title: (title.trim() || body.trim().split('\n')[0].slice(0, 120)), body: body.trim(), category
       })
       if (result.error) throw result.error
       setTitle(''); setBody(''); setCategory('Discussion'); setNotice('Your post is live in the community.')
@@ -262,14 +262,11 @@ export default function CommunityFeed({ user }) {
       </aside>
 
       <main className="nc-main">
-        <div className="nc-welcome"><div><span className="nc-eyebrow">THE TRADER NETWORK</span><h1>Community <span>Hub</span></h1><p>Ideas move markets. Great conversations build better traders.</p></div><div className="nc-welcome-art"><TrendingUp size={42}/><MessageCircle size={22}/></div></div>
 
         <form className="nc-composer" onSubmit={publishPost}>
           <div className="nc-composer-head"><span className="nc-avatar">{initials(profile?.display_name || 'Trader')}</span><div><b>What's on your mind, {profile?.display_name?.split(' ')[0] || 'trader'}?</b><small>Share a setup, lesson, question or market thought.</small></div></div>
-          <input className="nc-title-input" value={title} onChange={event => setTitle(event.target.value)} minLength={4} maxLength={120} placeholder="Give your post a headline…" required />
           <textarea value={body} onChange={event => setBody(event.target.value)} minLength={10} maxLength={5000} rows={3} placeholder="Write something valuable for the community…" required />
-          {composerEmoji && <div className="nc-emoji-picker">{['🚀','📈','📉','🔥','💎','💰','🧠','🎯','🏆','💡','🐂','🐻','🙌','😂','❤️','⚡'].map(emoji => <button type="button" key={emoji} onClick={() => setBody(value => value + emoji)}>{emoji}</button>)}</div>}
-          <div className="nc-compose-footer"><div className="nc-compose-tools"><select value={category} onChange={event => setCategory(event.target.value)} aria-label="Post category"><option>Discussion</option><option>Trade idea</option><option>Learning</option><option>Question</option></select><button type="button" onClick={() => setComposerEmoji(value => !value)}>😊 Emoji & stickers</button><span className="nc-coming-soon"><ImagePlus size={14}/> Media tools</span></div><button className="nc-post-button" type="submit" disabled={busy || !profile}>{busy ? 'Posting…' : 'Post to community'} <Send size={15}/></button></div>
+          <div className="nc-compose-footer"><div className="nc-compose-tools"><select value={category} onChange={event => setCategory(event.target.value)} aria-label="Post category"><option>Discussion</option><option>Trade idea</option><option>Learning</option><option>Question</option></select></div><button className="nc-post-button" type="submit" disabled={busy || !profile}>{busy ? 'Posting…' : 'Post to community'} <Send size={15}/></button></div>
         </form>
 
         {notice && <div className="nc-notice"><Check size={15}/>{notice}<button onClick={() => setNotice('')}><X size={14}/></button></div>}
