@@ -275,31 +275,36 @@ export default function Pulse({ user }) {
   }, [tab, chatSearch, user?.id])
 
   const loadChats = useCallback(async () => {
-    const result = await supabase.from('community_direct_messages')
-      .select('id,sender_id,receiver_id,body,created_at')
-      .or('sender_id.eq.' + user.id + ',receiver_id.eq.' + user.id)
+    const conversations = await supabase.from('direct_conversations')
+      .select('id,user_one,user_two,created_at')
+      .or('user_one.eq.' + user.id + ',user_two.eq.' + user.id)
       .order('created_at', { ascending: false }).limit(PAGE_SIZE)
-    if (result.error) { setError(result.error.message); return }
-    const latest = new Map()
-    for (const message of result.data || []) {
-      const other = message.sender_id === user.id ? message.receiver_id : message.sender_id
-      if (!latest.has(other)) latest.set(other, message)
-    }
-    const ids = [...latest.keys()]
-    if (!ids.length) { setChats([]); return }
-    const peopleResult = await supabase.from('community_profiles')
-      .select('id,handle,display_name,avatar_url').in('id', ids)
-    if (peopleResult.error) { setError(peopleResult.error.message); return }
+    if (conversations.error) { setError(conversations.error.message); return }
+    const rows = conversations.data || []
+    if (!rows.length) { setChats([]); return }
+    const conversationIds = rows.map(row => row.id)
+    const otherIds = [...new Set(rows.map(row => row.user_one === user.id ? row.user_two : row.user_one))]
+    const [peopleResult, messagesResult] = await Promise.all([
+      supabase.from('community_profiles').select('id,handle,display_name,avatar_url').in('id', otherIds),
+      supabase.from('direct_messages').select('id,conversation_id,sender_id,body,created_at')
+        .in('conversation_id', conversationIds).order('created_at', { ascending: false }).limit(100)
+    ])
+    if (peopleResult.error || messagesResult.error) { setError(peopleResult.error?.message || messagesResult.error?.message); return }
     const map = Object.fromEntries((peopleResult.data || []).map(person => [person.id, person]))
-    setChats(ids.map(id => ({ person: map[id], last: latest.get(id) })).filter(item => item.person))
+    const latest = new Map()
+    for (const message of messagesResult.data || []) if (!latest.has(message.conversation_id)) latest.set(message.conversation_id, message)
+    setChats(rows.map(row => {
+      const otherId = row.user_one === user.id ? row.user_two : row.user_one
+      return { person: map[otherId], conversationId: row.id, last: latest.get(row.id) }
+    }).filter(item => item.person))
   }, [user?.id])
 
   const loadMessages = useCallback(async (person, reset = true) => {
-    if (!person) return
+    if (!person?.conversationId) return
     const activeCursor = reset ? null : chatCursor
-    let request = supabase.from('community_direct_messages')
-      .select('id,sender_id,receiver_id,body,created_at')
-      .or('and(sender_id.eq.' + user.id + ',receiver_id.eq.' + person.id + '),and(sender_id.eq.' + person.id + ',receiver_id.eq.' + user.id + ')')
+    let request = supabase.from('direct_messages')
+      .select('id,conversation_id,sender_id,body,created_at')
+      .eq('conversation_id', person.conversationId)
       .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE_SIZE)
     if (activeCursor) request = request.or('created_at.lt.' + activeCursor.created_at + ',and(created_at.eq.' + activeCursor.created_at + ',id.lt.' + activeCursor.id + ')')
     const result = await request
@@ -309,16 +314,16 @@ export default function Pulse({ user }) {
     setChatMore((result.data || []).length === PAGE_SIZE)
     const last = (result.data || []).at(-1)
     setChatCursor(last ? { created_at: last.created_at, id: last.id } : null)
-  }, [user?.id, chatCursor])
+  }, [chatCursor])
 
   useEffect(() => { if (tab === 'Chats') loadChats() }, [tab, loadChats])
   useEffect(() => {
     const channel = supabase.channel('pulse-messages-' + user.id)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'community_direct_messages' }, payload => {
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'direct_messages' }, payload => {
         const row = payload.new || payload.old
-        if (!row || (row.sender_id !== user.id && row.receiver_id !== user.id)) return
+        if (!row) return
         loadChats()
-        if (selectedChatRef.current && [row.sender_id, row.receiver_id].includes(selectedChatRef.current.id)) {
+        if (selectedChatRef.current?.conversationId === row.conversation_id) {
           loadMessages(selectedChatRef.current, true)
         }
       }).subscribe()
@@ -329,18 +334,35 @@ export default function Pulse({ user }) {
     event.preventDefault()
     const text = messageDraft.trim()
     if (!text || text.length > 1000 || !activeChat) return
-    const result = await supabase.from('community_direct_messages').insert({
-      sender_id: user.id, receiver_id: activeChat.id, body: text
-    }).select('id,sender_id,receiver_id,body,created_at').single()
+    const result = await supabase.from('direct_messages').insert({
+      conversation_id: activeChat.conversationId, sender_id: user.id, body: text
+    }).select('id,conversation_id,sender_id,body,created_at').single()
     if (result.error) { setError(result.error.message); return }
     setMessages(current => [...current, result.data]); setMessageDraft('')
     loadChats()
   }
 
-  const openChat = person => {
-    setActiveChat(person); selectedChatRef.current = person
+  const openChat = async person => {
+    setError('')
+    let conversationId = person.conversationId
+    if (!conversationId) {
+      const found = await supabase.from('direct_conversations').select('id,user_one,user_two')
+        .or('and(user_one.eq.' + user.id + ',user_two.eq.' + person.id + '),and(user_one.eq.' + person.id + ',user_two.eq.' + user.id + ')')
+        .limit(1).maybeSingle()
+      if (found.error) { setError(found.error.message); return }
+      if (found.data) conversationId = found.data.id
+      else {
+        const [one, two] = user.id < person.id ? [user.id, person.id] : [person.id, user.id]
+        const created = await supabase.from('direct_conversations').insert({ user_one: one, user_two: two })
+          .select('id').single()
+        if (created.error) { setError(created.error.message); return }
+        conversationId = created.data.id
+      }
+    }
+    const chat = { ...person, conversationId }
+    setActiveChat(chat); selectedChatRef.current = chat
     setChatCursor(null); setChatMore(false); setMessages([])
-    loadMessages(person, true)
+    loadMessages(chat, true)
   }
 
   const loadProfilePosts = useCallback(async () => {
@@ -459,7 +481,7 @@ export default function Pulse({ user }) {
           <form className="pulse-message-compose" onSubmit={sendMessage}><input value={messageDraft} onChange={event => setMessageDraft(event.target.value)} maxLength={1000} placeholder="Write a message…" aria-label="Message"/><button disabled={!messageDraft.trim()} aria-label="Send"><Send size={18}/></button></form>
         </section> : <>
           <div className="pulse-search"><Search size={18}/><input value={chatSearch} onChange={event => setChatSearch(event.target.value)} placeholder="Find a trader to message…" aria-label="Find a trader"/></div>
-          {chatSearch.trim() ? <div className="pulse-people">{people.filter(person => person.handle.includes(cleanHandle(chatSearch)) || person.display_name.toLowerCase().includes(chatSearch.toLowerCase())).map(person => <button key={person.id} onClick={() => openChat(person)}><Avatar profile={person}/><span><b>{person.display_name}</b><small>@{person.handle}</small></span><MessageCircle size={17}/></button>)}</div> : <><h2 className="pulse-section-title">Messages</h2>{chats.map(item => <button className="pulse-chat-row" key={item.person.id} onClick={() => openChat(item.person)}><Avatar profile={item.person}/><span><b>{item.person.display_name}</b><small>{item.last.body}</small></span><time>{ago(item.last.created_at)}</time></button>)}{!chats.length && <div className="pulse-empty">Your private conversations will appear here. Search for a trader to start a chat.</div>}</>}
+          {chatSearch.trim() ? <div className="pulse-people">{people.filter(person => person.handle.includes(cleanHandle(chatSearch)) || person.display_name.toLowerCase().includes(chatSearch.toLowerCase())).map(person => <button key={person.id} onClick={() => openChat(person)}><Avatar profile={person}/><span><b>{person.display_name}</b><small>@{person.handle}</small></span><MessageCircle size={17}/></button>)}</div> : <><h2 className="pulse-section-title">Messages</h2>{chats.map(item => <button className="pulse-chat-row" key={item.person.id} onClick={() => openChat(item.person)}><Avatar profile={item.person}/><span><b>{item.person.display_name}</b><small>{item.last?.body || 'Start a conversation'}</small></span>{item.last && <time>{ago(item.last.created_at)}</time>}</button>)}{!chats.length && <div className="pulse-empty">Your private conversations will appear here. Search for a trader to start a chat.</div>}</>}
         </>}
       </>}
 
