@@ -288,16 +288,16 @@ export default function CommunityFeed({ user }) {
 
   const loadSideData = useCallback(async () => {
     if (!user?.id) return
-    if (trendingCache.expiresAt > Date.now()) setTrending(trendingCache.data)
+    const needsTrending = trendingCache.expiresAt <= Date.now()
+    if (!needsTrending) setTrending(trendingCache.data)
     const [profiles, tickerCounts, followed] = await Promise.all([
       supabase.from('community_profiles').select('id,display_name,handle,avatar_url,role,is_verified').neq('id', user.id).limit(8),
-      supabase.from('post_tickers').select('symbol').limit(500),
+      needsTrending ? supabase.from('post_tickers').select('symbol').limit(500) : Promise.resolve({data:[],error:null}),
       supabase.from('user_follows').select('following_id').eq('follower_id', user.id)
     ])
-    if (!profiles.error) setSuggested(profiles.data || [])
+    if (!profiles.error && !followed.error) setSuggested((profiles.data || []).map(person => ({...person,following:(followed.data || []).some(row => row.following_id === person.id)})))
     if (!followed.error) setFollowingIds((followed.data || []).map(row => row.following_id))
-    if (!profiles.error && !followed.error) setSuggested((profiles.data || []).map(person => ({...person, following:(followed.data || []).some(row => row.following_id === person.id)})))
-    if (!tickerCounts.error) {
+    if (needsTrending && !tickerCounts.error) {
       const counts = {}
       for (const row of tickerCounts.data || []) counts[row.symbol] = (counts[row.symbol] || 0) + 1
       const cachedTrends = Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0,5).map(([symbol,count]) => ({symbol,count}))
