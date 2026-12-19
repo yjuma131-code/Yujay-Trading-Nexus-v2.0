@@ -255,32 +255,50 @@ function MarketTable({ onSelectMarket }) {
 function Overview({ onNavigate, onSelectMarket, trades }) {
   const [activeSlide, setActiveSlide] = useState(0)
   const slides = [
-    { kicker: '01 / MARKET ACCESS', title: 'See the bigger market picture.', description: 'Explore multi-asset markets, interactive charts and a focused workspace built to keep your favourite instruments close.', visual: 'MARKET TERMINAL', route: 'markets', action: 'Explore Nexus Terminal' },
-    { kicker: '02 / AI-ASSISTED TRADING', title: 'Meet your strategy-focused AI traders.', description: 'Discover Nexus Scalper, Nexus Swinger and Nexus Day, each designed around a different trading horizon and disciplined signal workflow.', visual: 'NEXUS AI TRADERS', route: 'agents', action: 'Meet the AI traders' },
-    { kicker: '03 / LEARN & IMPROVE', title: 'Build knowledge that compounds.', description: 'Explore structured lessons covering forex, crypto, stocks, commodities, market drivers and practical trading skills.', visual: 'NEXUS ACADEMY', route: 'academy', action: 'Explore the Academy' },
-    { kicker: '04 / COMMUNITY', title: 'Grow alongside other market thinkers.', description: 'Share ideas, discuss market moves and learn from a community built around thoughtful trading and continuous improvement.', visual: 'NEXUS COMMUNITY', route: 'community', action: 'Discover the community' },
+    { kicker: '01 / MARKET ACCESS', title: 'See the bigger market picture.', description: 'Explore multi-asset markets, interactive charts and a focused workspace built to keep your favourite instruments close.', visual: 'MARKET TERMINAL', route: 'markets', action: 'Explore Nexus Terminal', icon: CandlestickChart, tone: 'market' },
+    { kicker: '02 / AI-ASSISTED TRADING', title: 'Meet your strategy-focused AI traders.', description: 'Discover Nexus Scalper, Nexus Swinger and Nexus Day, each designed around a different trading horizon and disciplined signal workflow.', visual: 'NEXUS AI TRADERS', route: 'agents', action: 'Meet the AI traders', icon: Bot, tone: 'agents' },
+    { kicker: '03 / LEARN & IMPROVE', title: 'Build knowledge that compounds.', description: 'Explore structured lessons covering forex, crypto, stocks, commodities, market drivers and practical trading skills.', visual: 'NEXUS ACADEMY', route: 'academy', action: 'Explore the Academy', icon: GraduationCap, tone: 'academy' },
+    { kicker: '04 / COMMUNITY', title: 'Grow alongside other market thinkers.', description: 'Share ideas, discuss market moves and learn from a community built around thoughtful trading and continuous improvement.', visual: 'NEXUS COMMUNITY', route: 'community', action: 'Discover the community', icon: Users, tone: 'community' },
   ]
+  const nextSlide = () => setActiveSlide(index => (index + 1) % slides.length)
+  const previousSlide = () => setActiveSlide(index => (index + slides.length - 1) % slides.length)
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      setActiveSlide(index => (index + 1) % slides.length)
+    }, 5000)
+    return () => window.clearInterval(timer)
+  }, [slides.length])
+
+  const CurrentSlideIcon = slides[activeSlide].icon
   return <div className="nexus-home">
-    <section className="nexus-hero">
-      <div className="nexus-hero-grid" aria-hidden="true" />
-      <div className="nexus-hero-copy">
-        <div className="nexus-kicker"><span className="nexus-kicker-dot" /> THE NEXT PERSPECTIVE ON TRADING</div>
-        <h1>See the markets.<br /><span>Think beyond them.</span></h1>
-        <p>One connected environment for market intelligence, AI-assisted analysis, disciplined trading and a community built to grow.</p>
+    <section className={`nexus-home-slider slide-tone-${slides[activeSlide].tone}`} aria-label="Explore YUJAY Trading Nexus" aria-roledescription="carousel">
+      <div className="nexus-home-slider-glow" aria-hidden="true" />
+      <div className="nexus-home-slide-copy" key={activeSlide}>
+        <div className="nexus-kicker"><span className="nexus-kicker-dot" /> {slides[activeSlide].kicker}</div>
+        <h1>{slides[activeSlide].title}</h1>
+        <p>{slides[activeSlide].description}</p>
         <div className="nexus-hero-actions">
-          <button className="nexus-primary-cta" onClick={() => onNavigate('markets')}>Explore Nexus Terminal <ArrowUpRight size={17} /></button>
-          <button className="nexus-secondary-cta" onClick={() => onNavigate('agents')}>Meet the AI traders <ChevronRight size={16} /></button>
+          <button className="nexus-primary-cta" onClick={() => onNavigate(slides[activeSlide].route)}>{slides[activeSlide].action} <ArrowUpRight size={17} /></button>
         </div>
-        <div className="nexus-hero-proof"><span><ShieldCheck size={14} /> Risk-aware tools</span><i /><span><Activity size={14} /> Multi-market workspace</span><i /><span><Bot size={14} /> AI-assisted insight</span></div>
+        <div className="nexus-home-slider-controls" aria-label="Choose a homepage slide">
+          <button type="button" className="nexus-slide-arrow" aria-label="Previous slide" onClick={previousSlide}><ChevronRight className="nexus-slide-prev" size={18} /></button>
+          {slides.map((slide, index) => <button type="button" key={slide.route} className={activeSlide === index ? 'nexus-slide-dot active' : 'nexus-slide-dot'} aria-label={`Show slide ${index + 1}: ${slide.title}`} aria-pressed={activeSlide === index} onClick={() => setActiveSlide(index)}><span>0{index + 1}</span></button>)}
+          <button type="button" className="nexus-slide-arrow" aria-label="Next slide" onClick={nextSlide}><ChevronRight size={18} /></button>
+        </div>
       </div>
-      <div className="nexus-hero-visual" aria-hidden="true">
-        <div className="nexus-orbit orbit-one" /><div className="nexus-orbit orbit-two" />
-        <div className="nexus-core"><div className="nexus-core-mark">YN</div><span>YUJAY<br />NEXUS</span></div>
-        <div className="nexus-visual-label visual-label-top"><span>01 / INTELLIGENCE</span><b>Market context</b></div>
-        <div className="nexus-visual-label visual-label-bottom"><span>02 / EXECUTION</span><b>Disciplined decisions</b></div>
-        <div className="nexus-visual-spark spark-a" /><div className="nexus-visual-spark spark-b" />
+      <div className={`nexus-home-slide-art art-${slides[activeSlide].tone}`} key={`art-${activeSlide}`} aria-hidden="true">
+        <div className="nexus-slide-art-orbit orbit-a" />
+        <div className="nexus-slide-art-orbit orbit-b" />
+        {activeSlide === 0 && <div className="nexus-candles"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
+        {activeSlide === 1 && <div className="nexus-robot-rings"><i /><i /><i /></div>}
+        {activeSlide === 2 && <div className="nexus-academy-pages"><i /><i /><i /></div>}
+        {activeSlide === 3 && <div className="nexus-community-nodes"><i /><i /><i /><i /><i /></div>}
+        <div className="nexus-slide-icon-wrap"><CurrentSlideIcon size={activeSlide === 0 ? 76 : 88} strokeWidth={1.35} /></div>
+        <span className="nexus-slide-art-label">{slides[activeSlide].visual}</span>
+        <span className="nexus-slide-art-index">0{activeSlide + 1}<i />04</span>
       </div>
-      <div className="nexus-hero-index">YUJAY <span>TRADING NEXUS</span><b>02.0</b></div>
+      <div className="nexus-home-slider-progress" key={`progress-${activeSlide}`} aria-hidden="true"><i /></div>
     </section>
 
     <div className="nexus-capability-rail">
@@ -291,33 +309,9 @@ function Overview({ onNavigate, onSelectMarket, trades }) {
       <div><Users size={16} /><b>GLOBAL COMMUNITY</b></div>
     </div>
 
-    <section className="nexus-discover">
-      <div className="nexus-section-intro"><span className="eyebrow">THE NEXUS ECOSYSTEM</span><h2>One platform.<br /><em>More ways to move forward.</em></h2><p>Explore the tools that bring your trading process together.</p></div>
-      <div className="nexus-slide-showcase">
-        <div className={`nexus-slide-visual nexus-slide-visual-${activeSlide}`} aria-hidden="true">
-          <div className="nexus-slide-orbit nexus-slide-orbit-one" /><div className="nexus-slide-orbit nexus-slide-orbit-two" />
-          <div className="nexus-slide-visual-core"><span>YN</span><small>YUJAY NEXUS</small></div>
-          <div className="nexus-slide-visual-tag">{slides[activeSlide].visual}</div>
-          <div className="nexus-slide-visual-index">0{activeSlide + 1}<i />04</div>
-        </div>
-        <div className="nexus-slide-copy" key={activeSlide}>
-          <span className="eyebrow">{slides[activeSlide].kicker}</span>
-          <h3>{slides[activeSlide].title}</h3>
-          <p>{slides[activeSlide].description}</p>
-          <button className="nexus-primary-cta" onClick={() => onNavigate(slides[activeSlide].route)}>{slides[activeSlide].action} <ArrowUpRight size={17} /></button>
-          <div className="nexus-slide-controls" aria-label="Explore platform features">
-            <button type="button" className="nexus-slide-arrow" aria-label="Previous slide" onClick={() => setActiveSlide(index => (index + slides.length - 1) % slides.length)}><ChevronRight className="nexus-slide-prev" size={18} /></button>
-            {slides.map((slide, index) => <button type="button" key={slide.route} className={activeSlide === index ? 'nexus-slide-dot active' : 'nexus-slide-dot'} aria-label={`Show slide ${index + 1}: ${slide.title}`} aria-pressed={activeSlide === index} onClick={() => setActiveSlide(index)}><span>0{index + 1}</span></button>)}
-            <button type="button" className="nexus-slide-arrow" aria-label="Next slide" onClick={() => setActiveSlide(index => (index + 1) % slides.length)}><ChevronRight size={18} /></button>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <div className="nexus-bottom-note"><span>YN</span><p>One connected space to <b>analyse</b>, <b>learn</b> and <b>trade with intention.</b></p><button onClick={() => onNavigate('markets')}>Enter the platform <ArrowUpRight size={15} /></button></div>
   </div>
 }
-
 function RiskCalculator() {
   const [balance, setBalance] = useState('25')
   const [risk, setRisk] = useState('1')
