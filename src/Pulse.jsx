@@ -66,7 +66,11 @@ export default function Pulse({ user }) {
   const [creatingCommunity, setCreatingCommunity] = useState(false)
   const [notifications, setNotifications] = useState([])
   const [notificationsOpen, setNotificationsOpen] = useState(false)
-  const [selectedPerson, setSelectedPerson] = useState(null)
+  const [activeGroup, setActiveGroup] = useState(null)
+  const [groupChannels, setGroupChannels] = useState([])
+  const [activeGroupChannel, setActiveGroupChannel] = useState(null)
+  const [groupMessages, setGroupMessages] = useState([])
+  const [groupDraft, setGroupDraft] = useState('')
   const [profile, setProfile] = useState(null)
   const [posts, setPosts] = useState([])
   const [loading, setLoading] = useState(true)
@@ -147,9 +151,9 @@ export default function Pulse({ user }) {
     if (reset) { setLoading(true); setCursor(null); setMore(true) }
     try {
       let request = supabase.from('community_posts')
-        .select('id,author_id,title,body,created_at')
+        .select('id,author_id,title,body,created_at,pinned_at')
         .is('parent_post_id', null).is('deleted_at', null)
-        .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE_SIZE)
+        .order('pinned_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).order('id', { ascending: false }).limit(PAGE_SIZE)
       if (!reset && cursor) {
         request = request.or('created_at.lt.' + cursor.created_at + ',and(created_at.eq.' + cursor.created_at + ',id.lt.' + cursor.id + ')')
       }
@@ -574,6 +578,48 @@ export default function Pulse({ user }) {
     loadCommunities()
   }
 
+
+  const loadGroupMessages = async channel => {
+    if (!channel?.id) return
+    const result = await supabase.from('channel_messages')
+      .select('id,channel_id,author_id,body,created_at,edited_at')
+      .eq('channel_id', channel.id).order('created_at', { ascending: true }).limit(100)
+    if (result.error) { setError(result.error.message); return }
+    const ids = [...new Set((result.data || []).map(row => row.author_id))]
+    const peopleResult = ids.length
+      ? await supabase.from('community_profiles').select('id,handle,display_name,avatar_url,is_verified').in('id', ids)
+      : { data: [], error: null }
+    if (peopleResult.error) { setError(peopleResult.error.message); return }
+    const map = Object.fromEntries((peopleResult.data || []).map(person => [person.id, person]))
+    setGroupMessages((result.data || []).map(row => ({ ...row, author: map[row.author_id] })))
+  }
+
+  const openGroup = async group => {
+    setError('')
+    const result = await supabase.from('community_channels')
+      .select('id,community_id,name,description,channel_type,is_private')
+      .eq('community_id', group.id).order('created_at', { ascending: true })
+    if (result.error) { setError(result.error.message); return }
+    const channels = result.data || []
+    setActiveGroup(group); setGroupChannels(channels); setGroupMessages([])
+    if (channels.length) {
+      setActiveGroupChannel(channels[0])
+      await loadGroupMessages(channels[0])
+    } else setActiveGroupChannel(null)
+  }
+
+  const sendGroupMessage = async event => {
+    event.preventDefault()
+    const body = groupDraft.trim()
+    if (!body || body.length > 4000 || !activeGroupChannel) return
+    const result = await supabase.from('channel_messages').insert({
+      channel_id: activeGroupChannel.id, author_id: user.id, body
+    }).select('id,channel_id,author_id,body,created_at,edited_at').single()
+    if (result.error) { setError(result.error.message); return }
+    setGroupMessages(rows => [...rows, { ...result.data, author: profile }])
+    setGroupDraft('')
+  }
+
   const loadNotifications = useCallback(async () => {
     const result = await supabase.from('community_notifications')
       .select('id,actor_id,notification_type,entity_id,body,read_at,created_at')
@@ -610,7 +656,7 @@ export default function Pulse({ user }) {
   const renderPost = post => <article className="pulse-post" key={post.id}>
     <Avatar profile={post.author} />
     <div className="pulse-post-main">
-      <div className="pulse-post-meta"><b>{post.author.display_name}</b>{post.author.is_verified && <span className="pulse-verified">✓</span>}<span>@{post.author.handle}</span><i>·</i><time>{ago(post.created_at)}</time></div>
+      <div className="pulse-post-meta"><b>{post.author.display_name}</b>{post.author.is_verified && <span className="pulse-verified">✓</span>}{post.pinned_at && <span className="pulse-pinned-tag">Pinned</span>}<span>@{post.author.handle}</span><i>·</i><time>{ago(post.created_at)}</time></div>
       <p className="pulse-post-body"><RichText value={post.body} /></p>
       <div className="pulse-post-actions">
         <button type="button" onClick={() => openComments(post)} aria-label="Comments"><MessageCircle size={17}/><span>{post.commentCount}</span></button>
@@ -682,6 +728,11 @@ export default function Pulse({ user }) {
       </>}
 
       {tab === 'Groups' && <>
+        {activeGroup ? <section className="pulse-group-room">
+          <div className="pulse-chat-head"><button type="button" onClick={() => { setActiveGroup(null); setActiveGroupChannel(null); setGroupMessages([]); loadCommunities() }} aria-label="Back to communities"><ArrowLeft size={18}/></button><div><b>{activeGroup.name}</b><small>{activeGroup.visibility === 'private' ? 'Private community' : 'Public community'}</small></div></div>
+          <div className="pulse-channel-tabs">{groupChannels.map(channel => <button type="button" key={channel.id} className={activeGroupChannel?.id === channel.id ? 'active' : ''} onClick={() => { setActiveGroupChannel(channel); loadGroupMessages(channel) }}># {channel.name}</button>)}</div>
+          {activeGroupChannel ? <><div className="pulse-message-list">{groupMessages.map(message => <article className="pulse-channel-message" key={message.id}><Avatar profile={message.author}/><div><b>{message.author?.display_name || 'Trader'}</b><small>{ago(message.created_at)}</small><p>{message.body}</p></div></article>)}</div><form className="pulse-message-compose" onSubmit={sendGroupMessage}><input value={groupDraft} onChange={event => setGroupDraft(event.target.value)} maxLength={4000} placeholder={'Message #' + activeGroupChannel.name}/><button type="submit" disabled={!groupDraft.trim()} aria-label="Send"><Send size={18}/></button></form></> : <div className="pulse-empty">No discussion channels are available yet.</div>}
+        </section> : <>
         <div className="pulse-page-heading"><div><h2>Communities</h2><p>Create or join focused trading communities.</p></div><button type="button" onClick={loadCommunities}>Refresh</button></div>
         <form className="pulse-create-group" onSubmit={createCommunity}>
           <h3>Create a community</h3>
@@ -692,9 +743,10 @@ export default function Pulse({ user }) {
         <h3 className="pulse-section-title">Discover communities</h3>
         {communities.map(group => <article className="pulse-group-card" key={group.id}>
           <div className="pulse-group-icon"><Users size={20}/></div><div className="pulse-group-info"><b>{group.name}</b><small>{group.visibility === 'private' ? <><Lock size={12}/> Private</> : 'Public'} · {group.category}</small><p>{group.description || 'A place for traders to connect and share ideas.'}</p></div>
-          {group.membership?.status === 'active' ? <span className="pulse-joined-label">Joined</span> : group.membership?.status === 'pending' ? <span className="pulse-pending-label">Requested</span> : <button type="button" onClick={() => joinCommunity(group)}>{group.visibility === 'private' ? 'Request to join' : 'Join'}</button>}
+          {group.membership?.status === 'active' ? <button type="button" onClick={() => openGroup(group)}>Open</button> : group.membership?.status === 'pending' ? <span className="pulse-pending-label">Requested</span> : <button type="button" onClick={() => joinCommunity(group)}>{group.visibility === 'private' ? 'Request to join' : 'Join'}</button>}
         </article>)}
         {!communities.length && <p className="pulse-muted-note">No communities are visible yet. Create the first one.</p>}
+        </>}
       </>}
 
       {tab === 'Chats' && <>
