@@ -268,7 +268,7 @@ function Overview({ onNavigate, onSelectMarket, trades }) {
       setActiveSlide(index => (index + 1) % slides.length)
     }, 5000)
     return () => window.clearInterval(timer)
-  }, [slides.length])
+  }, [activeSlide, slides.length])
 
   const CurrentSlideIcon = slides[activeSlide].icon
   return <div className="nexus-home">
