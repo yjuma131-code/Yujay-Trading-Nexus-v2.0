@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, Search, Home, Compass, MessageCircle, UserRound, Heart, Bookmark, Share2, Send, X, ArrowLeft, Camera, Plus, Hash, AtSign } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Activity, Search, Home, Compass, MessageCircle, UserRound, Heart, Bookmark, Share2, Send, X, ArrowLeft, Camera, Plus, Hash } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 import './pulse.css'
 
@@ -238,7 +238,7 @@ export default function Pulse({ user }) {
 
   const runSearch = useCallback(async value => {
     const sequence = ++searchSequence.current
-    const term = value.trim().replace(/[%,()]/g, '')
+    const term = value.trim().replace(/[%,()\\]/g, '')
     if (!term) { setSearchPosts([]); setPeople([]); return }
     const [postResult, peopleResult] = await Promise.all([
       supabase.from('community_posts').select('id,author_id,title,body,created_at')
@@ -355,8 +355,13 @@ export default function Pulse({ user }) {
         const [one, two] = user.id < person.id ? [user.id, person.id] : [person.id, user.id]
         const created = await supabase.from('direct_conversations').insert({ user_one: one, user_two: two })
           .select('id').single()
-        if (created.error) { setError(created.error.message); return }
-        conversationId = created.data.id
+        if (created.error) {
+          const retry = await supabase.from('direct_conversations').select('id')
+            .or('and(user_one.eq.' + user.id + ',user_two.eq.' + person.id + '),and(user_one.eq.' + person.id + ',user_two.eq.' + user.id + ')')
+            .limit(1).maybeSingle()
+          if (retry.error || !retry.data) { setError(created.error.message); return }
+          conversationId = retry.data.id
+        } else conversationId = created.data.id
       }
     }
     const chat = { ...person, conversationId }
