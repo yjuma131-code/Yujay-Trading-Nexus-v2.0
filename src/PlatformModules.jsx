@@ -174,7 +174,7 @@ const brokerResources = [
 ]
 const regulators = [
   { name: 'Financial Conduct Authority', url: 'https://register.fca.org.uk/' },
-  { name: 'Australian Securities & Investments Commission', url: 'https://asic.gov.au/online-services/search-asics-registers/' },
+  { name: 'ASIC', url: 'https://asic.gov.au/online-services/search-asics-registers/' },
   { name: 'FSCA', url: 'https://www.fsca.co.za/' },
   { name: 'CySEC', url: 'https://www.cysec.gov.cy/' }
 ]
@@ -419,11 +419,11 @@ export function HelpLegal() {
   return <section className="panel">
     <span className="eyebrow">SUPPORT / POLICIES</span><h2>Help &amp; legal</h2>
     <div className="lesson-list">
-      <article><b>How to use YUJAY</b><p>Start in the Nexus Terminal to inspect a chart, prepare your plan in Nexus Labs, calculate position risk, then record the result in Nexus Journal. Review your process in Nexus Insights.</p></article>
-      <article><b>Data and accuracy</b><p>Market quotes and candles are third-party indicative data. They may be delayed, stale, incomplete or unavailable and can differ from your broker. Always verify executable prices with your broker.</p></article>
-      <article><b>Privacy and account data</b><p>Your journal is associated with your signed-in account and protected by database row-level security. Do not record passwords, payment details or other secrets in journal notes.</p></article>
-      <article><b>Risk disclosure</b><p>Trading leveraged products can result in losses, including losses that may exceed expectations. Educational material and AI-generated explanations are not personalised financial advice, trade instructions or guarantees of profit.</p></article>
-      <article><b>Community conduct</b><p>When community features launch, share educational material respectfully. No scams, harassment, impersonation, account-selling, guaranteed-profit claims or requests for passwords.</p></article>
+      <details className="legal-topic" open><summary>How to use YUJAY<ChevronRight size={15}/></summary><p>Start in the Nexus Terminal to inspect a chart, prepare your plan in Nexus Labs, calculate position risk, then record the result in Nexus Journal. Review your process in Nexus Insights.</p></details>
+      <details className="legal-topic" open><summary>Data and accuracy<ChevronRight size={15}/></summary><p>Market quotes and candles are third-party indicative data. They may be delayed, stale, incomplete or unavailable and can differ from your broker. Always verify executable prices with your broker.</p></details>
+      <details className="legal-topic" open><summary>Privacy and account data<ChevronRight size={15}/></summary><p>Your journal is associated with your signed-in account and protected by database row-level security. Do not record passwords, payment details or other secrets in journal notes.</p></details>
+      <details className="legal-topic" open><summary>Risk disclosure<ChevronRight size={15}/></summary><p>Trading leveraged products can result in losses, including losses that may exceed expectations. Educational material and AI-generated explanations are not personalised financial advice, trade instructions or guarantees of profit.</p></details>
+      <details className="legal-topic" open><summary>Community conduct<ChevronRight size={15}/></summary><p>When community features launch, share educational material respectfully. No scams, harassment, impersonation, account-selling, guaranteed-profit claims or requests for passwords.</p></details>
     </div>
   </section>
 }
