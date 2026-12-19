@@ -133,8 +133,8 @@ export function analyseMarket({ candles, agent = 'day', symbol = 'UNKNOWN', time
 
   const buyScore = buyChecks.filter(([passed]) => passed).length;
   const sellScore = sellChecks.filter(([passed]) => passed).length;
-  const side = buyScore >= rules.minScore && buyScore > sellScore ? 'BUY'
-    : sellScore >= rules.minScore && sellScore > buyScore ? 'SELL' : null;
+  const side = !priceAction.compressed && buyScore >= rules.minScore && buyScore > sellScore ? 'BUY'
+    : !priceAction.compressed && sellScore >= rules.minScore && sellScore > buyScore ? 'SELL' : null;
 
   const base = {
     engine: 'YUJAY-NATIVE-1',
@@ -158,7 +158,7 @@ export function analyseMarket({ candles, agent = 'day', symbol = 'UNKNOWN', time
     confidenceMeaning: 'Confluence score only; not a win probability.',
     reasons: side
       ? (side === 'BUY' ? buyChecks : sellChecks).filter(([passed]) => passed).map(([, reason]) => reason)
-      : ['No direction met the minimum confluence rules. Wait for a clearer setup.'],
+      : [priceAction.compressed ? 'Market is compressed; wait for expansion and a confirmed break before considering a trade.' : 'No direction met the minimum confluence rules. Wait for a clearer setup.'],
     limitations: [
       'Market structure, liquidity sweeps and imbalance zones are OHLC-derived approximations, not verified institutional orders or full order flow.',
       'Uses indicative supplied candles; verify prices against the connected broker.',
