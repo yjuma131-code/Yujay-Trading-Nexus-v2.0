@@ -17,13 +17,17 @@ export function evaluateNexusSignalEligibility({
     row?.market_context?.paperTrade === true &&
     ['BUY', 'SELL'].includes(String(row.direction || row.market_context?.direction || '').toUpperCase())
   );
-  const active = signals.filter(row => row.status === 'pending');
-  if (active.length) {
+  const blocking = signals.filter(row => agent === 'swing'
+    ? !['win', 'loss'].includes(String(row.status || '').toLowerCase())
+    : row.status === 'pending');
+  if (blocking.length) {
     return {
       allowed: false,
-      reason: 'This agent already has an open signal for this instrument. It must reach take profit or stop loss before another signal is issued.',
-      blockedBy: 'open_trade',
-      activeTradeId: active[0].id || null
+      reason: agent === 'swing'
+        ? 'The previous swing signal has not reached take profit or stop loss. No new swing signal will be issued until one of those levels is hit.'
+        : 'This agent already has an open signal for this instrument. It must close before another signal is issued.',
+      blockedBy: agent === 'swing' ? 'awaiting_tp_or_sl' : 'open_trade',
+      activeTradeId: blocking[0].id || null
     };
   }
 
