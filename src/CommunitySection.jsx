@@ -1,10 +1,5 @@
-import CommunityHub from './CommunityFeed.jsx'
-import './community-section.css'
+import Pulse from './Pulse.jsx'
 
 export default function CommunitySection({ user }) {
-  return (
-    <section className="community-section community-x-shell" aria-label="YUJAY trading community">
-      <CommunityHub user={user} />
-    </section>
-  )
+  return <section className="community-section" aria-label="Pulse trading community"><Pulse user={user} /></section>
 }
