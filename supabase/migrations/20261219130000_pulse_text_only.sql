@@ -60,6 +60,8 @@ alter table public.direct_messages add constraint direct_messages_body_check
   check (char_length(trim(body)) between 1 and 1000);
 revoke all on public.direct_conversations from anon;
 revoke all on public.direct_messages from anon;
+revoke update, delete on public.direct_conversations from authenticated;
+revoke update on public.direct_messages from authenticated;
 grant select, insert on public.direct_conversations to authenticated;
 grant select, insert on public.direct_messages to authenticated;
 grant update (read_at) on public.direct_messages to authenticated;
@@ -104,3 +106,5 @@ drop policy if exists "Authors attach post media" on public.post_media;
 drop policy if exists "Authors remove post media" on public.post_media;
 drop policy if exists "Community image upload by owner" on storage.objects;
 drop policy if exists "Community image delete by owner" on storage.objects;
+drop policy if exists "Members upload community media" on storage.objects;
+drop policy if exists "Owners delete community media" on storage.objects;
