@@ -251,10 +251,20 @@ export default function CommunityFeed({ user }) {
         query = query.in('id', ids)
       }
       if (search.trim()) {
-        const term = search.trim().replace(/[%_,]/g, '').replace(/\*/g, '')
-        const [people, tagged] = await Promise.all([
-          supabase.from('community_profiles').select('id').or('handle.ilike.%' + term + '%,display_name.ilike.%' + term + '%').limit(25),
-          term.startsWith('
+        const term = search.trim().replace(/[%_,()\\*]/g, '')
+        const people = await supabase.from('community_profiles').select('id').or('handle.ilike.%' + term + '%,display_name.ilike.%' + term + '%').limit(25)
+        if (people.error) throw people.error
+        const authorIds = (people.data || []).map(person => person.id)
+        const clauses = ['body.ilike.%' + term + '%', 'title.ilike.%' + term + '%']
+        if (authorIds.length) clauses.push('author_id.in.(' + authorIds.join(',') + ')')
+        if (term.startsWith(String.fromCharCode(36))) {
+          const tagged = await supabase.from('post_tickers').select('post_id').eq('symbol', term.slice(1).toUpperCase())
+          if (tagged.error) throw tagged.error
+          const tickerIds = (tagged.data || []).map(row => row.post_id)
+          if (tickerIds.length) clauses.push('id.in.(' + tickerIds.join(',') + ')')
+        }
+        query = query.or(clauses.join(','))
+      }
       const result = await query
       if (result.error) throw result.error
       const rows = result.data || []
