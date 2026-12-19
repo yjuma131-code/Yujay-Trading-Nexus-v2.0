@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { analyseMarket } from './src/lib/nexusIntelligence.js';
+import { evaluateNexusSignalEligibility } from './src/lib/nexusSignalPolicy.js';
 import { getNexusKnowledge, NEXUS_KNOWLEDGE_VERSION } from './src/lib/nexusKnowledge.js';
 import { buildLearningSummary } from './src/lib/nexusLearning.js';
 import { evaluateMt5SnapshotRisk } from './src/lib/mt5ServerRiskGate.js';
@@ -840,6 +841,36 @@ async function monitorAllOpenPaperTrades() {
   return { checked, closed, groups: groups.size, failures };
 }
 
+
+async function getNexusSignalEligibility({ userId, agent, symbol }) {
+  const { data: records, error } = await mt5Admin.from('nexus_learning_records')
+    .select('id,status,direction,created_at,market_context')
+    .eq('user_id', userId)
+    .eq('agent', agent)
+    .eq('symbol', symbol)
+    .order('created_at', { ascending: false })
+    .limit(500);
+  if (error) throw new Error('Signal frequency history could not be checked.');
+  return evaluateNexusSignalEligibility({
+    agent,
+    records: records || [],
+    now: new Date(),
+    timeZone: process.env.NEXUS_SIGNAL_TIME_ZONE || 'UTC'
+  });
+}
+
+function enforceNexusSignalEligibility(analysis, eligibility) {
+  analysis.signalEligibility = eligibility;
+  if (!eligibility.allowed && ['BUY', 'SELL'].includes(String(analysis.decision || '').toUpperCase())) {
+    analysis.decision = 'WAIT';
+    analysis.side = null;
+    analysis.status = 'no_setup';
+    delete analysis.setup;
+    analysis.reasons = [eligibility.reason];
+  }
+  return analysis;
+}
+
 // Called by Supabase Cron. This endpoint is not exposed to browser sessions.
 app.post('/api/nexus/internal/agent-cycle', async (req, res) => {
   const expected = process.env.NEXUS_WORKER_SECRET || '';
@@ -891,6 +922,10 @@ app.post('/api/nexus/internal/agent-cycle', async (req, res) => {
         symbol: config.symbol,
         timeframe: config.timeframe
       });
+      const signalEligibility = await getNexusSignalEligibility({
+        userId: config.user_id, agent: config.agent, symbol: market.symbol
+      });
+      enforceNexusSignalEligibility(analysis, signalEligibility);
 
       // Signal creation remains part of the agent cycle; outcome monitoring is separate.
       let paperTradeUpdate = null;
@@ -1002,6 +1037,10 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
       symbol: market.symbol,
       timeframe
     });
+    const signalEligibility = await getNexusSignalEligibility({
+      userId: req.authUser.id, agent, symbol: market.symbol
+    });
+    enforceNexusSignalEligibility(analysis, signalEligibility);
     let paperTradeUpdate = null;
     // Paper-trade tracking runs during each agent's automatic monitoring requests.
     // It uses completed BiQuote candles and never sends orders to MT5.
@@ -1105,17 +1144,27 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
           symbol: market.symbol,
           timeframe,
           direction: analysis.decision || 'WAIT',
-          signal_price: analysis.indicators?.lastClosedPrice ?? null,
+          signal_price: analysis.setup?.entryReference ?? analysis.indicators?.lastClosedPrice ?? null,
+          entry_price: analysis.setup?.entryReference ?? null,
           stop_loss: analysis.setup?.stopLoss ?? null,
           take_profit: analysis.setup?.takeProfit ?? null,
-          confidence: Number.isInteger(analysis.confluenceScore) ? analysis.confluenceScore * 20 : 0,
+          confidence: Number.isInteger(analysis.confluenceScore) ? analysis.confluenceScore * 100 / (analysis.maxConfluenceScore || 1) : 0,
+          status: ['BUY', 'SELL'].includes(String(analysis.decision || '').toUpperCase()) && analysis.setup ? 'pending' : 'pending',
           market_context: {
             engine: analysis.engine,
+            paperTrade: ['BUY', 'SELL'].includes(String(analysis.decision || '').toUpperCase()) && !!analysis.setup,
+            direction: analysis.decision || 'WAIT',
+            source: 'BiQuote OHLC',
+            priceType: 'indicative',
+            signalBarTime: market.candles.filter(c => !c.isOpen).at(-1)?.time || null,
             confluenceScore: analysis.confluenceScore,
             maxConfluenceScore: analysis.maxConfluenceScore,
             indicators: analysis.indicators || {},
             reasons: (analysis.reasons || []).slice(0, 8)
-          }
+          },
+          outcome_notes: ['BUY', 'SELL'].includes(String(analysis.decision || '').toUpperCase()) && analysis.setup
+            ? 'SIMULATED PAPER TRADE · Manual signal tracked with the same TP/SL lockout rules as automatic agents. No broker order was placed.'
+            : 'Analysis record · No trade signal was issued.'
         })
         .select('id')
         .single();
