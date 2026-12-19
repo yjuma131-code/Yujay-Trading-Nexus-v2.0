@@ -1,0 +1,1 @@
+grant insert(avatar_url) on public.community_profiles to authenticated;

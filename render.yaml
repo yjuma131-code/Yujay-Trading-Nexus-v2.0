@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: yujay-trading-nexus
+    runtime: node
+    plan: free
+    branch: assistant-foundation
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_VERSION
+        value: 22.16.0
+      - key: NODE_ENV
+        value: production
+      - key: SUPABASE_URL
+        value: https://xcnidscyznnajbzuasye.supabase.co
+      - key: SUPABASE_PUBLISHABLE_KEY
+        value: sb_publishable_-q5l1v-w-Hs83yKO4tBIrg_5D0mFZdH
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite

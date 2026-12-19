@@ -1,0 +1,56 @@
+/* Brand asset sizing and fixed sidebar layout */
+.brand{flex:0 0 auto;min-height:108px;display:flex;align-items:center;justify-content:center;gap:8px;padding:0 4px 18px;margin:0 0 20px;border-bottom:1px solid #30363d;}
+.brand-full-logo{display:block;width:100%;max-width:196px;height:92px;object-fit:contain;object-position:center;background:#010409;border-radius:10px;}
+.sidebar .nav-label{flex:0 0 auto;padding-top:0;}
+.sidebar nav{flex:1 1 auto;min-height:0;max-height:none!important;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 3px 12px 0;}
+.sidebar-bottom{flex:0 0 auto;margin-top:0;padding-top:12px;background:#010409;}
+.sidebar{padding:18px 17px 16px;overflow:hidden;}
+.sidebar nav::-webkit-scrollbar{width:4px;}
+.sidebar nav::-webkit-scrollbar-thumb{background:#30363d;border-radius:8px;}
+.menu-button{flex:0 0 auto;min-width:38px;min-height:38px;cursor:pointer;touch-action:manipulation;}
+.close-menu{min-width:36px;min-height:36px;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation;}
+.auth-brand{width:100%;display:flex;justify-content:center;align-items:center;margin:0 auto 14px;}
+.auth-brand img{display:block;width:min(100%,360px);height:auto;max-height:250px;object-fit:contain;object-position:center;border-radius:14px;}
+@media(max-width:850px){.sidebar{padding:16px 14px 14px;}.brand-full-logo{max-width:184px;height:88px;}}
+@media(max-width:640px){
+ .sidebar{height:100vh;height:100dvh;inset:0 auto 0 0;padding:14px 14px 12px;overflow:hidden;}
+ .brand{min-height:94px;margin-bottom:14px;padding:0 2px 13px;}
+ .brand-full-logo{max-width:184px;height:78px;}
+ .sidebar nav{flex:1 1 0;min-height:0;}
+ .sidebar-bottom{padding-top:10px;}
+ .close-menu{display:flex;}
+ .menu-button{display:grid;place-items:center;}
+ .auth-card{width:min(100% - 24px,520px);}
+ .auth-brand img{width:min(100%,320px);max-height:220px;}
+}
+
+
+/* Home page feature carousel and compact watchlist controls */
+.nexus-slide-showcase{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(22px,4vw,58px);align-items:center;margin-top:26px;padding:clamp(18px,3vw,34px);border:1px solid rgba(151,177,205,.18);border-radius:22px;background:linear-gradient(135deg,rgba(18,28,40,.96),rgba(9,15,23,.96));overflow:hidden;position:relative}
+.nexus-slide-visual{min-height:300px;position:relative;display:grid;place-items:center;overflow:hidden;border-radius:16px;background:radial-gradient(circle at 50% 48%,rgba(69,143,206,.2),transparent 45%),linear-gradient(145deg,#111e2b,#0a111a);border:1px solid rgba(133,173,207,.16)}
+.nexus-slide-visual:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(132,167,198,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(132,167,198,.06) 1px,transparent 1px);background-size:32px 32px;mask-image:linear-gradient(transparent,#000 20%,#000 80%,transparent)}
+.nexus-slide-orbit{position:absolute;width:220px;height:220px;border:1px solid rgba(124,174,218,.3);border-radius:50%;animation:nexusOrbit 18s linear infinite}
+.nexus-slide-orbit-one{transform:rotateX(65deg) rotateZ(-25deg)}
+.nexus-slide-orbit-two{width:285px;height:285px;transform:rotateX(68deg) rotateZ(45deg);animation-direction:reverse;opacity:.55}
+.nexus-slide-visual-core{z-index:1;width:126px;height:126px;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:linear-gradient(145deg,#233c52,#101923);border:1px solid rgba(168,205,236,.38);box-shadow:0 0 65px rgba(48,126,190,.2);transform:rotate(-8deg);animation:nexusCoreFloat 5s ease-in-out infinite}
+.nexus-slide-visual-core span{font-size:34px;font-weight:800;letter-spacing:-3px;color:#dceaf5}.nexus-slide-visual-core small{font-size:8px;letter-spacing:2px;color:#91b4d1}
+.nexus-slide-visual-tag,.nexus-slide-visual-index{position:absolute;z-index:2;color:#a9c5dc;font-size:10px;letter-spacing:2px}
+.nexus-slide-visual-tag{top:22px;left:22px}.nexus-slide-visual-index{right:22px;bottom:20px;display:flex;align-items:center;gap:8px}.nexus-slide-visual-index i{width:30px;height:1px;background:#5d91ba}
+.nexus-slide-visual-1{background:radial-gradient(circle at 50% 48%,rgba(80,155,202,.2),transparent 48%),linear-gradient(145deg,#10202b,#0a111a)}
+.nexus-slide-visual-2{background:radial-gradient(circle at 50% 48%,rgba(93,126,186,.2),transparent 48%),linear-gradient(145deg,#151c30,#0a111a)}
+.nexus-slide-visual-3{background:radial-gradient(circle at 50% 48%,rgba(75,154,145,.17),transparent 48%),linear-gradient(145deg,#102421,#0a111a)}
+.nexus-slide-copy{animation:nexusSlideIn .38s ease both}
+.nexus-slide-copy h3{font-size:clamp(27px,3vw,40px);line-height:1.12;letter-spacing:-1.4px;margin:12px 0;color:#e8f0f7}
+.nexus-slide-copy p{max-width:490px;line-height:1.75;color:#aab8c6;margin:0 0 24px}
+.nexus-slide-controls{display:flex;align-items:center;gap:9px;margin-top:28px}
+.nexus-slide-arrow{width:36px;height:36px;border:1px solid rgba(155,185,210,.22);border-radius:50%;background:rgba(255,255,255,.035);color:#c8d8e5;display:grid;place-items:center;cursor:pointer}
+.nexus-slide-prev{transform:rotate(180deg)}
+.nexus-slide-dot{height:34px;min-width:34px;padding:0 9px;border:1px solid transparent;border-radius:18px;background:transparent;color:#7f91a2;cursor:pointer;font-size:10px;letter-spacing:1px}
+.nexus-slide-dot.active{background:rgba(92,151,197,.15);border-color:rgba(118,174,215,.35);color:#d8e8f4}
+.watchlist-expand-button{display:inline-flex;align-items:center;gap:6px;margin:8px 0 12px;padding:7px 10px;border:1px solid rgba(135,169,198,.2);border-radius:9px;background:rgba(255,255,255,.035);color:#b7cce0;font-size:12px;cursor:pointer}
+.watchlist-chevron-open{transform:rotate(90deg)}
+@keyframes nexusOrbit{to{transform:rotateX(65deg) rotateZ(335deg)}}
+@keyframes nexusCoreFloat{0%,100%{translate:0 0}50%{translate:0 -8px}}
+@keyframes nexusSlideIn{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){.nexus-slide-showcase{grid-template-columns:1fr;gap:20px}.nexus-slide-visual{min-height:215px}.nexus-slide-copy h3{font-size:29px}.nexus-slide-controls{margin-top:20px}}
+@media(prefers-reduced-motion:reduce){.nexus-slide-orbit,.nexus-slide-visual-core,.nexus-slide-copy{animation:none!important}}

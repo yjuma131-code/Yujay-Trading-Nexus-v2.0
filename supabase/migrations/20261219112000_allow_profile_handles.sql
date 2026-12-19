@@ -1,0 +1,1 @@
+grant insert(handle) on public.community_profiles to authenticated;
