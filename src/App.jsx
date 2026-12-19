@@ -17,18 +17,52 @@ import {
 } from 'lucide-react'
 
 function WelcomeSplash() {
-  return <div className="nexus-welcome" role="status" aria-label="Welcome to YUJAY Trading Nexus">
+  return <div className="nexus-welcome" role="status" aria-label="Welcome to Nexus">
     <div className="nexus-welcome-grid" />
-    <div className="nexus-welcome-orbit nexus-welcome-orbit-one"><span><CandlestickChart size={19} /></span></div>
-    <div className="nexus-welcome-orbit nexus-welcome-orbit-two"><span><Users size={18} /></span></div>
-    <div className="nexus-welcome-orbit nexus-welcome-orbit-three"><span><TrendingUp size={18} /></span></div>
-    <div className="nexus-welcome-logo-frame">
-      <div className="nexus-welcome-logo-halo" />
-      <img className="nexus-welcome-logo" src="/yujay-nexus-logo.svg" alt="YUJAY Nexus" />
+    <div className="nexus-scene-stars"><i /><i /><i /><i /><i /></div>
+    <div className="nexus-shooting-star nexus-shooting-star-one" />
+    <div className="nexus-shooting-star nexus-shooting-star-two" />
+    <div className="nexus-scene-orbit nexus-scene-orbit-one"><span><Users size={16} /></span></div>
+    <div className="nexus-scene-orbit nexus-scene-orbit-two"><span><CandlestickChart size={16} /></span></div>
+    <div className="nexus-scene-orbit nexus-scene-orbit-three"><span><TrendingUp size={16} /></span></div>
+
+    <div className="nexus-laptop-art" aria-hidden="true">
+      <div className="nexus-laptop-screen">
+        <div className="nexus-laptop-topbar"><i /><i /><i /><b>MARKET OVERVIEW</b></div>
+        <div className="nexus-laptop-chart">
+          <span className="nexus-chart-label">BTC / USD</span>
+          <svg viewBox="0 0 280 112" role="presentation">
+            <path className="nexus-chart-gridline" d="M0 25H280 M0 55H280 M0 85H280" />
+            <path className="nexus-chart-area" d="M5 88 L32 76 L55 81 L79 52 L101 63 L127 35 L151 48 L177 25 L201 40 L225 13 L250 25 L275 5 L275 112 L5 112Z" />
+            <path className="nexus-chart-line" d="M5 88 L32 76 L55 81 L79 52 L101 63 L127 35 L151 48 L177 25 L201 40 L225 13 L250 25 L275 5" />
+            <circle className="nexus-chart-point" cx="275" cy="5" r="4" />
+          </svg>
+          <div className="nexus-laptop-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
+        </div>
+      </div>
+      <div className="nexus-laptop-base" />
+      <div className="nexus-laptop-shadow" />
     </div>
-    <span className="nexus-welcome-kicker">WELCOME TO</span>
-    <strong>YUJAY <em>TRADING NEXUS</em></strong>
-    <small>Markets move. People connect. Ideas grow.</small>
+
+    <div className="nexus-float-card nexus-float-card-market">
+      <span className="nexus-float-card-kicker">MARKET PULSE</span>
+      <strong>+2.84%</strong><small>Trend momentum</small>
+      <div className="nexus-mini-bars"><i /><i /><i /><i /><i /><i /><i /></div>
+    </div>
+    <div className="nexus-float-card nexus-float-card-community">
+      <div className="nexus-people-icons"><i><Users size={14}/></i><i><Users size={14}/></i><i><Users size={14}/></i></div>
+      <strong>One connected space</strong><small>Learn · Share · Grow</small>
+    </div>
+    <div className="nexus-float-card nexus-float-card-signal">
+      <span>LIVE SIGNAL</span><strong>BUY <i>↗</i></strong><small>EUR / USD</small>
+    </div>
+
+    <div className="nexus-brand-lockup">
+      <div className="nexus-brand-mark">N</div>
+      <strong>NEXUS</strong>
+      <span>TRADING • INTELLIGENCE • COMMUNITY</span>
+    </div>
+    <small className="nexus-welcome-tagline">Where markets and people connect.</small>
     <div className="nexus-welcome-progress"><i /></div>
   </div>
 }
