@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
+import TradeTelemetryJournal from './TradeTelemetryJournal.jsx'
 import TradePlanner from './TradePlanner.jsx'
 import Academy from './Academy.jsx'
 import Auth from './Auth.jsx'
@@ -376,85 +377,6 @@ function RiskCalculator() {
   </section>
 }
 
-function Journal({ trades, setTrades, userId }) {
-  const [symbol, setSymbol] = useState('XAU/USD')
-  const [direction, setDirection] = useState('Buy')
-  const [result, setResult] = useState('Open')
-  const [entry, setEntry] = useState('')
-  const [exit, setExit] = useState('')
-  const [notes, setNotes] = useState('')
-  const [profitLoss, setProfitLoss] = useState('')
-  const [accountBalance, setAccountBalance] = useState('')
-  const [selectedDate, setSelectedDate] = useState('')
-  const [monthCursor, setMonthCursor] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
-  const monthKey = monthCursor.getFullYear() + '-' + String(monthCursor.getMonth() + 1).padStart(2, '0')
-  const dayCount = new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 0).getDate()
-  const firstWeekday = new Date(monthCursor.getFullYear(), monthCursor.getMonth(), 1).getDay()
-  const tradesByDay = trades.reduce((groups, trade) => {
-    const key = trade.dateISO || (() => { const parsed = new Date(trade.date); return Number.isNaN(parsed.getTime()) ? '' : [parsed.getFullYear(), String(parsed.getMonth() + 1).padStart(2, '0'), String(parsed.getDate()).padStart(2, '0')].join('-') })()
-    if (key) (groups[key] ||= []).push(trade)
-    return groups
-  }, {})
-  const dailySummary = Object.fromEntries(Object.entries(tradesByDay).map(([key, items]) => {
-    const known = items.filter(item => item.profitLoss !== null && item.profitLoss !== undefined && item.profitLoss !== '')
-    const net = known.reduce((sum, item) => sum + Number(item.profitLoss), 0)
-    const oldest = [...items].sort((x, y) => Number(x.id) - Number(y.id)).find(item => item.accountBalance !== null && item.accountBalance !== undefined && item.accountBalance !== '')
-    const grossLoss = known.reduce((sum, item) => sum + (Number(item.profitLoss) < 0 ? Math.abs(Number(item.profitLoss)) : 0), 0)
-    return [key, { items, net, grossLoss, known: known.length, starting: oldest ? Number(oldest.accountBalance) : null, ending: oldest && known.length ? Number(oldest.accountBalance) + net : null }]
-  }))
-  const selectedSummary = dailySummary[selectedDate]
-  const money = value => '$' + Number(value).toFixed(2)
-  function addTrade(e) {
-    e.preventDefault()
-    const now = new Date()
-    const item = { id: Date.now(), symbol, direction, result, entry, exit, notes: notes.trim(), date: now.toLocaleDateString(), dateISO: [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join('-'), profitLoss: profitLoss === '' ? null : result === 'Loss' ? -Math.abs(Number(profitLoss)) : result === 'Win' ? Math.abs(Number(profitLoss)) : Number(profitLoss), accountBalance: accountBalance === '' ? null : Number(accountBalance) }
-    setTrades(current => [item, ...current])
-    setNotes(''); setEntry(''); setExit(''); setProfitLoss(''); setAccountBalance('')
-  }
-  async function removeTrade(id) {
-    if (!window.confirm('Delete this journal entry?')) return
-    const { error } = await supabase.from('journal_entries').delete()
-      .eq('user_id', userId).eq('client_entry_id', Number(id))
-    if (error) {
-      window.alert('Could not delete this entry from your online journal: ' + error.message)
-      return
-    }
-    setTrades(current => current.filter(t => t.id !== id))
-  }
-  return <section className="panel">
-    <span className="eyebrow">PROCESS & REVIEW</span><h2>Trading journal</h2>
-    <p className="muted">Your journal entries are synced securely to your account and available when you sign in on another device.</p>
-    <form className="journal-form" onSubmit={addTrade}>
-      <label>Instrument<select value={symbol} onChange={e => setSymbol(e.target.value)}>{instruments.map(x => <option key={x}>{x}</option>)}</select></label>
-      <label>Direction<select value={direction} onChange={e => setDirection(e.target.value)}><option>Buy</option><option>Sell</option></select></label>
-      <label>Outcome<select value={result} onChange={e => setResult(e.target.value)}><option>Open</option><option>Win</option><option>Loss</option><option>Break-even</option></select></label>
-      <label>Entry price (optional)<input value={entry} onChange={e => setEntry(e.target.value)} placeholder="e.g. 2650.50" /></label>
-      <label>Exit price (optional)<input value={exit} onChange={e => setExit(e.target.value)} placeholder="e.g. 2660.00" /></label>
-      <label>Profit / loss (USD)<input type="number" step="0.01" value={profitLoss} onChange={e => setProfitLoss(e.target.value)} placeholder="Win: 5.00 · Loss: -2.00" /></label>
-      <label>Account balance before trade (USD)<input type="number" min="0" step="0.01" value={accountBalance} onChange={e => setAccountBalance(e.target.value)} placeholder="e.g. 25.00" /></label>
-      <label className="full-field">Notes<textarea rows="3" value={notes} onChange={e => setNotes(e.target.value)} placeholder="Setup, entry reason, stop-loss, emotions and lesson learned..." /></label>
-      <button className="primary-button" type="submit"><Plus size={17} /> Save journal entry</button>
-    </form>
-    <SectionTitle eyebrow="MONTHLY PERFORMANCE" title="Trading calendar"><span className="count-pill">{trades.length} trades</span></SectionTitle>
-    <div className="journal-calendar">
-      <div className="calendar-toolbar"><button type="button" className="assistant-tool-button" onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() - 1, 1))}>‹</button><b>{monthCursor.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</b><button type="button" className="assistant-tool-button" onClick={() => setMonthCursor(new Date(monthCursor.getFullYear(), monthCursor.getMonth() + 1, 1))}>›</button></div>
-      <div className="calendar-grid calendar-weekdays">{['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(day => <span key={day}>{day}</span>)}</div>
-      <div className="calendar-grid">{Array.from({ length: firstWeekday }, (_, i) => <span className="calendar-blank" key={'blank-' + i} />)}{Array.from({ length: dayCount }, (_, i) => {
-        const day = i + 1; const key = monthKey + '-' + String(day).padStart(2, '0'); const summary = dailySummary[key]; const value = summary?.known ? summary.net : null;
-        const tone = value === null ? 'neutral' : value > 0 ? 'win' : value < 0 ? 'loss' : 'neutral';
-        return <button type="button" key={key} onClick={() => setSelectedDate(key)} className={'calendar-day ' + tone + (selectedDate === key ? ' selected' : '') + (summary ? ' has-trades' : '')}><span>{day}</span><strong>{value === null ? (summary ? '—' : '') : (value > 0 ? '+' : '') + money(value)}</strong>{summary && <small>{summary.items.length} trade{summary.items.length === 1 ? '' : 's'}</small>}</button>
-      })}</div>
-      <div className="calendar-legend"><span className="legend-win">+ Profit</span><span className="legend-loss">− Loss</span><span className="legend-neutral">0 / No P&amp;L</span></div>
-    </div>
-    {selectedDate && <div className="day-detail-panel"><div className="day-detail-heading"><div><span className="eyebrow">DAILY BREAKDOWN</span><h3>{new Date(selectedDate + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h3></div><button type="button" className="assistant-tool-button" onClick={() => setSelectedDate('')}>Close</button></div>{selectedSummary ? <><div className="day-balance-grid"><div><small>Starting balance</small><b>{selectedSummary.starting === null ? 'Not recorded' : money(selectedSummary.starting)}</b></div><div><small>Daily profit / loss</small><b className={selectedSummary.known && selectedSummary.net > 0 ? 'positive' : selectedSummary.known && selectedSummary.net < 0 ? 'negative' : 'neutral-value'}>{selectedSummary.known ? (selectedSummary.net > 0 ? '+' : '') + money(selectedSummary.net) : 'Not recorded'}</b></div><div><small>Amount lost</small><b className="negative">{selectedSummary.known ? money(selectedSummary.grossLoss) : 'Not recorded'}</b></div><div><small>Closing balance</small><b>{selectedSummary.ending === null ? 'Not available' : money(selectedSummary.ending)}</b></div></div><div className="day-trade-list">{selectedSummary.items.map(trade => <article key={trade.id}><div><b>{trade.symbol} · {trade.direction}</b><small>{trade.result} · {trade.entry ? 'Entry ' + trade.entry : 'Entry not recorded'}{trade.exit ? ' · Exit ' + trade.exit : ''}</small></div><strong className={Number(trade.profitLoss) > 0 ? 'positive' : Number(trade.profitLoss) < 0 ? 'negative' : 'neutral-value'}>{trade.profitLoss == null ? 'P/L not recorded' : (Number(trade.profitLoss) > 0 ? '+' : '') + money(trade.profitLoss)}</strong>{trade.notes && <p>{trade.notes}</p>}</article>)}</div></> : <p className="muted">No trades were recorded on this date.</p>}</div>}
-    {trades.length === 0 ? <div className="empty-state">No journal entries yet. Save your first trade above.</div> : <div className="journal-list">{trades.map(t => <article className="journal-entry" key={t.id}>
-      <div className="entry-main"><b>{t.symbol} · {t.direction}</b><small>{t.date}{t.entry ? ' · Entry ' + t.entry : ''}{t.exit ? ' · Exit ' + t.exit : ''}{t.profitLoss != null ? ' · P/L ' + (Number(t.profitLoss) > 0 ? '+' : '') + money(t.profitLoss) : ''}</small></div>
-      <div className="entry-actions"><span className={'status status-' + t.result.toLowerCase().replace('-', '')}>{t.result}</span><button className="icon-button" onClick={() => removeTrade(t.id)} aria-label="Delete entry"><Trash2 size={15} /></button></div>
-      {t.notes && <p>{t.notes}</p>}
-    </article>)}</div>}
-  </section>
-}
-
 function Analysis() {
   const [instrument, setInstrument] = useState('XAU/USD')
   const [trend, setTrend] = useState('Not assessed')
@@ -731,7 +653,10 @@ function App() {
         dateISO: row.trade_date,
         date: new Date(row.trade_date + 'T12:00:00').toLocaleDateString(),
         profitLoss: row.profit_loss == null ? null : Number(row.profit_loss),
-        accountBalance: row.account_balance == null ? null : Number(row.account_balance)
+        accountBalance: row.account_balance == null ? null : Number(row.account_balance),
+        riskAmount: row.risk_amount == null ? 100 : Number(row.risk_amount),
+        setupName: row.setup_name || 'Unclassified', sessionName: row.session_name || 'London',
+        ruleCompliant: row.rule_compliant !== false, checklist: row.checklist || {}
       }))
       setTrades(mapped)
       setJournalOwnerId(user.id)
@@ -760,6 +685,9 @@ function App() {
       notes: item.notes || '',
       profit_loss: item.profitLoss === '' ? null : item.profitLoss,
       account_balance: item.accountBalance === '' ? null : item.accountBalance,
+      risk_amount: item.riskAmount == null ? null : Number(item.riskAmount),
+      setup_name: item.setupName || 'Unclassified', session_name: item.sessionName || 'London',
+      rule_compliant: item.ruleCompliant !== false, checklist: item.checklist || {},
       updated_at: new Date().toISOString()
     }))
     if (records.length) {
@@ -851,7 +779,7 @@ function App() {
         {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} userId={user?.id} initialWatchlist={user?.user_metadata?.homepage_watchlist} />}
         {active === 'risk' && <RiskCalculator />}
         {active === 'planner' && <TradePlanner userId={user.id} />}
-        {active === 'journal' && <Journal trades={trades} setTrades={setTrades} userId={user.id} />}
+        {active === 'journal' && <TradeTelemetryJournal trades={trades} setTrades={setTrades} userId={user.id} />}
         {active === 'analysis' && <Analysis />}
         {active === 'markets' && <MarketWorkspace selectedSymbol={selectedMarket} />}
         {active === 'agents' && <NexusAgents />}
