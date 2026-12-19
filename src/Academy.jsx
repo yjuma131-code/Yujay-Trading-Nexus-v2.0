@@ -698,7 +698,7 @@ export default function Academy() {
             <div className="academy-concept-flow"><div><b>Learn</b><small>Understand the idea</small></div><span>→</span><div><b>Connect</b><small>Relate it to the market</small></div><span>→</span><div><b>Apply</b><small>Practise and review risk</small></div></div>
             <small>Use this sequence as you work through the explanations below.</small>
           </div>
-          <div className="academy-reading">{activeLesson.sections.map(([heading,body],index)=><section className="academy-explanation" key={heading}><h4>{index+1}. {heading}</h4><p>{body}</p><AcademySectionDiagram lessonTitle={activeLesson.title} heading={heading} body={body} index={index}/></section>)}</div>
+          <div className="academy-reading">{activeLesson.sections.map(([heading,body],index)=><details className="academy-explanation academy-topic-accordion" key={heading} open={index===0}><summary><span className="academy-topic-number">{String(index+1).padStart(2,'0')}</span><h4>{heading}</h4><ChevronRight size={17}/></summary><div className="academy-explanation-body"><p>{body}</p><AcademySectionDiagram lessonTitle={activeLesson.title} heading={heading} body={body} index={index}/></div></details>)}</div>
           <AcademyVisualGuide guide={visualGuides[activeLesson.id]}/>
           <div className="academy-video-searches">
             <div className="academy-resources-heading"><div><span className="eyebrow">WATCH & LEARN</span><h4>Two video lessons for this topic</h4><p>Open topic-matched YouTube results. Existing embedded videos and trusted resources are kept below.</p></div><span className="academy-resource-count">2 video searches</span></div>
