@@ -29,3 +29,10 @@ test('Scalper cannot repeat a signal for the same instrument while a paper posit
   const records=[signal('open','pending','2026-12-19T04:00:00.000Z','scalper')];
   assert.equal(evaluateNexusSignalEligibility({agent:'scalper',records}).allowed,false);
 });
+
+test('Swing remains blocked after a non-TP/SL closure status',()=>{
+  const records=[signal('closed-early','breakeven','2026-12-18T12:00:00Z','swing')];
+  const result=evaluateNexusSignalEligibility({agent:'swing',records});
+  assert.equal(result.allowed,false);
+  assert.equal(result.blockedBy,'awaiting_tp_or_sl');
+});
