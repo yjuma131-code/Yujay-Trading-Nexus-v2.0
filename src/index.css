@@ -1716,3 +1716,18 @@ html,body{background:#07090d;color:#e5e9ef}
 .econ-calendar-state button{margin-top:5px;border:1px solid #2b83b2;border-radius:7px;background:#13293a;color:#d8f1ff;padding:8px 12px}
 .econ-calendar-footnote{margin-top:14px;color:#8091a4;font-size:10px;line-height:1.6}
 @media(max-width:640px){.econ-event-row{gap:9px;padding:10px}.econ-event-time{flex-basis:56px}.econ-event-title{flex-direction:column;gap:5px}.econ-event-values{gap:6px 10px}.econ-calendar-toolbar{padding:10px}.planner-disclosure>summary,.tt-section-disclosure>summary{flex-wrap:wrap}.planner-disclosure>summary>small,.tt-section-disclosure>summary>small{order:3;width:100%;padding-left:0}}
+
+
+.legal-topic{border:1px solid rgba(148,163,184,.14);border-radius:9px;background:#101a26;overflow:hidden}
+.legal-topic+ .legal-topic{margin-top:8px}
+.legal-topic>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;list-style:none;cursor:pointer;padding:12px 14px;color:#e1eaf4;font-size:12px;font-weight:650}
+.legal-topic>summary::-webkit-details-marker{display:none}
+.legal-topic>summary svg{color:#27b8ff;transition:transform .18s}
+.legal-topic[open]>summary svg{transform:rotate(90deg)}
+.legal-topic>p{margin:0;padding:0 14px 14px;color:#9eacbb;font-size:11px;line-height:1.65}
+.nax-panel-disclosure{display:block;margin:12px 0;border:1px solid rgba(148,163,184,.16);border-radius:12px;background:#0e151e;overflow:hidden}
+.nax-panel-disclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;list-style:none;cursor:pointer;padding:13px 15px;color:#dce8f5;font-size:12px;font-weight:700}
+.nax-panel-disclosure>summary::-webkit-details-marker{display:none}
+.nax-panel-disclosure>summary svg{color:#27b8ff;transition:transform .18s}
+.nax-panel-disclosure[open]>summary svg{transform:rotate(90deg)}
+.nax-panel-disclosure>.nax-panel{margin:0;border:0;border-radius:0}
