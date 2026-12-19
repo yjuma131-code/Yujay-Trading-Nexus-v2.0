@@ -587,7 +587,10 @@ export default function Academy() {
   const changeLesson = nextId => setIndustryLessonId(nextId)
   const toggleComplete = lesson => {
     const key = completionKey(industryCourse.id, lesson.id)
-    const next = completed.includes(key) ? completed.filter(id => id !== key) : [...completed, key]
+    const alreadyComplete = isLessonComplete(industryCourse.id, lesson.id)
+    const next = alreadyComplete
+      ? completed.filter(id => id !== key && id !== lesson.id)
+      : [...completed, key]
     setCompleted(next)
     try { localStorage.setItem('yujay-academy-completed-v1', JSON.stringify(next)) } catch { /* Progress remains available for this session. */ }
   }
