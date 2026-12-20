@@ -103,8 +103,8 @@ export default function ChartSkillsLab() {
   const hostRef=useRef(null)
   const sizeRef=useRef({width:900,height:390,dpr:1})
   const progressRef=useRef(progress)
-  const bars=useMemo(()=>editedBars||makeBars(exampleIndex),[editedBars,exampleIndex])
-  const interactiveBars=useMemo(()=>{const group=timeframe==='H4'?4:timeframe==='D1'?12:1;const out=[];for(let i=0;i<bars.length;i+=group){const chunk=bars.slice(i,i+group);out.push({open:chunk[0].open,high:Math.max(...chunk.map(v=>v.high)),low:Math.min(...chunk.map(v=>v.low)),close:chunk[chunk.length-1].close})}return out},[bars,timeframe])
+  const baseBars=useMemo(()=>makeBars(exampleIndex),[exampleIndex])
+  const interactiveBars=useMemo(()=>{if(editedBars)return editedBars;const group=timeframe==='H4'?4:timeframe==='D1'?12:1;const out=[];for(let i=0;i<baseBars.length;i+=group){const chunk=baseBars.slice(i,i+group);out.push({open:chunk[0].open,high:Math.max(...chunk.map(v=>v.high)),low:Math.min(...chunk.map(v=>v.low)),close:chunk[chunk.length-1].close})}return out},[baseBars,editedBars,timeframe])
   const stageIndex=Math.min(6,Math.floor(progress/100*7))
   const activeSetup=SETUPS[exampleIndex]
   const pattern=PATTERNS[patternIndex]
@@ -129,7 +129,7 @@ export default function ChartSkillsLab() {
     ctx.clearRect(0,0,width,height)
     ctx.fillStyle='#09131f';ctx.fillRect(0,0,width,height)
     const pad={left:42,right:18,top:20,bottom:30},plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom
-    const source=tab==='patterns'?[{open:patternOHLC.o,high:patternOHLC.h,low:patternOHLC.l,close:patternOHLC.c}]:tab==='interactive'?interactiveBars:bars
+    const source=tab==='patterns'?[{open:patternOHLC.o,high:patternOHLC.h,low:patternOHLC.l,close:patternOHLC.c}]:tab==='interactive'?interactiveBars:baseBars
     const visible=tab==='examples'?Math.max(3,Math.ceil(source.length*clamp(progress/100,0.02,1))):source.length
     const data=source.slice(0,visible)
     const min=Math.min(...data.map(x=>x.low))-1,max=Math.max(...data.map(x=>x.high))+1,span=Math.max(.001,max-min)
@@ -174,7 +174,7 @@ export default function ChartSkillsLab() {
       }
     }
     ctx.textAlign='left';ctx.fillStyle='#8ea5ba';ctx.font='10px system-ui';ctx.fillText(tab==='patterns'?pattern.name:tab==='examples'?activeSetup[0]:'Interactive training chart',pad.left,height-9)
-  },[tab,bars,progress,stageIndex,chartType,overlays,selectedCandle,patternOHLC,pattern.name,activeSetup])
+  },[tab,baseBars,interactiveBars,progress,stageIndex,chartType,overlays,selectedCandle,patternOHLC,pattern.name,activeSetup])
 
   useEffect(()=>{
     draw()
@@ -207,7 +207,7 @@ export default function ChartSkillsLab() {
     const rect=canvasRef.current.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top
     const width=sizeRef.current.width,height=sizeRef.current.height,pad={left:42,right:18,top:20,bottom:30}
     const plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom
-    const data=bars,idx=clamp(Math.round((px-pad.left)/plotW*(data.length-1)),0,data.length-1),b=data[idx]
+    const data=interactiveBars,idx=clamp(Math.round((px-pad.left)/plotW*(data.length-1)),0,data.length-1),b=data[idx]
     const min=Math.min(...data.map(v=>v.low))-1,max=Math.max(...data.map(v=>v.high))+1,span=max-min
     const yy=v=>pad.top+(max-v)/span*plotH
     const top=Math.min(yy(b.open),yy(b.close)),bottom=Math.max(yy(b.open),yy(b.close))
@@ -246,7 +246,7 @@ export default function ChartSkillsLab() {
         <div className="nx-csl-panel-title"><div><span>02 · HANDS-ON PRICE ACTION</span><h3>Move a candle. See the explanation change.</h3><p>Drag the selected candle's high, low or body. The chart and OHLC explanation update together.</p></div></div>
         <div className="nx-csl-chart-toolbar">
           <label>Chart type<select value={chartType} onChange={e=>setChartType(e.target.value)}><option value="candles">Candles</option><option value="line">Line</option><option value="area">Area</option></select></label>
-          <label>Timeframe<select value={timeframe} onChange={e=>setTimeframe(e.target.value)}>{['M15','H1','H4','D1'].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Timeframe<select value={timeframe} onChange={e=>{setEditedBars(null);setSelectedCandle(30);setTimeframe(e.target.value)}}>{['M15','H1','H4','D1'].map(x=><option key={x}>{x}</option>)}</select></label>
         </div>
         <div className="nx-csl-overlay-controls">{[['trendline','Trendline'],['srZones','S/R zones'],['zigzag','Zigzag']].map(([key,label])=><label key={key}><input type="checkbox" checked={overlays[key]} onChange={()=>toggleOverlay(key)}/>{label}</label>)}</div>
       </>}
