@@ -20,3 +20,5 @@
 @media(max-width:390px){.nx-track-grid{grid-template-columns:1fr}.nx-hero-copy h1{font-size:31px}.nx-risk-fields{grid-template-columns:1fr}.nx-academy-status{display:none}}
 
 .nx-pattern-buttons{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.nx-pattern-buttons button{border:1px solid var(--nx-line);background:#111e2b;color:#9db0c2;border-radius:8px;padding:8px 11px;font-size:10px}.nx-pattern-buttons button.active{background:#1a344a;border-color:#74bfff88;color:#c1e4ff}.nx-pattern-stage{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:center;border:1px solid var(--nx-line);border-radius:12px;background:#0d1621;padding:14px}.nx-pattern-stage svg{width:100%;display:block}.nx-pattern-description h4{font-size:20px;margin:8px 0}.nx-pattern-description p{font-size:11px;line-height:1.8;color:#a5b7c8}.nx-pattern-description small{font:8px 'DM Mono',monospace;color:#7890a6;letter-spacing:.6px}@media(max-width:620px){.nx-pattern-stage{grid-template-columns:1fr}.nx-pattern-stage svg{max-height:190px}}
+
+.nx-chart-actions button.active{border-color:#74bfff88;background:#1a344a;color:#c1e4ff}
