@@ -59,3 +59,27 @@
 .nx-cinema-explain p{margin:6px 0}.nx-cinema-explain strong{font-size:10px;color:#c4d7e7;line-height:1.6}
 .nx-video-learning-section .nx-lab-title p{font-size:10px;color:#8fa4b8;line-height:1.7;margin:6px 0 0}
 @media(max-width:700px){.nx-candle-studio{grid-template-columns:1fr}.nx-candle-stage,.nx-candle-live-info,.nx-chart-cinema{padding:12px}.nx-candle-stage svg{max-height:280px}.nx-cinema-toolbar{align-items:flex-start;flex-direction:column}.nx-cinema-controls label{margin-left:0}}
+
+/* Guided chart-pattern course: one pattern per screen with progressive analysis playback */
+.nx-pattern-course{max-width:980px;margin:0 auto;border:1px solid var(--nx-line);border-radius:15px;background:linear-gradient(145deg,#101c29,#0b131d);padding:17px}
+.nx-pattern-course-top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.nx-pattern-course-top h3{font-size:22px;line-height:1.25;margin:6px 0}
+.nx-pattern-course-top p{font-size:12px;color:#9aafc2;margin:0}
+.nx-pattern-count{font:11px 'DM Mono',monospace;color:#a9d5f7;padding:8px 10px;border:1px solid var(--nx-line);border-radius:8px;white-space:nowrap}
+.nx-pattern-canvas{background:#080f17;border:1px solid rgba(132,167,199,.16);border-radius:11px;overflow:hidden}
+.nx-pattern-chart-labels{display:flex;justify-content:space-between;gap:8px;padding:10px 12px;color:#8198ad;font:9px 'DM Mono',monospace;letter-spacing:.5px}
+.nx-pattern-canvas svg{width:100%;display:block;max-height:390px}
+.nx-pattern-progress{margin:13px 0}.nx-pattern-progress>div:first-child{display:flex;justify-content:space-between;color:#8ca2b6;font:9px 'DM Mono',monospace;margin-bottom:7px}
+.nx-pattern-progress strong{color:#c7e4fa}.nx-pattern-progress-track{height:5px;border-radius:99px;background:#263747;overflow:hidden}.nx-pattern-progress-track i{height:100%;display:block;background:#83c8ff;transition:width .25s ease}
+.nx-pattern-player{display:grid;grid-template-columns:1fr 1.25fr 1fr 1.25fr;gap:8px}
+.nx-pattern-player button{min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--nx-line);border-radius:9px;background:#142231;color:#b8cada;font-size:11px;padding:9px 8px}
+.nx-pattern-player button:disabled{opacity:.35;cursor:not-allowed}
+.nx-pattern-player .nx-pattern-play{background:#d5eaff;color:#0b1722;border-color:#d5eaff;font-weight:800}
+.nx-pattern-explanation{margin-top:13px;padding:14px;border:1px solid var(--nx-line);border-radius:10px;background:#101e2b}
+.nx-pattern-explanation p{font-size:13px;line-height:1.75;color:#c0d0df;margin:7px 0}
+.nx-pattern-explanation strong{display:block;font-size:12px;line-height:1.7;color:#91a9bf;font-weight:500}
+.nx-pattern-foot{display:flex;justify-content:space-between;gap:10px;margin-top:12px;color:#8297aa;font:9px 'DM Mono',monospace}
+.nx-candle-stage-actions button{min-height:42px;padding:10px 13px;font-size:11px;touch-action:manipulation}
+.nx-candle-drag-handle circle{r:12;stroke-width:2.5}
+.nx-candle-hint{font-size:11px;line-height:1.7}
+@media(max-width:620px){.nx-pattern-course{padding:11px}.nx-pattern-course-top h3{font-size:20px}.nx-pattern-canvas svg{min-height:215px}.nx-pattern-player{grid-template-columns:1fr 1fr}.nx-pattern-player button{min-height:48px;font-size:12px}.nx-pattern-explanation p{font-size:13px}.nx-pattern-explanation strong{font-size:12px}.nx-pattern-foot{flex-direction:column}}
