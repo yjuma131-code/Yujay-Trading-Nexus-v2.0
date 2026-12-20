@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
+import ChartSkillsLab from './ChartSkillsLab.jsx'
 import TradeTelemetryJournal from './TradeTelemetryJournal.jsx'
 import TradePlanner from './TradePlanner.jsx'
 import Academy from './Academy.jsx'
@@ -378,23 +379,7 @@ function RiskCalculator() {
 }
 
 function Analysis() {
-  const [instrument, setInstrument] = useState('XAU/USD')
-  const [trend, setTrend] = useState('Not assessed')
-  const [bias, setBias] = useState('Wait')
-  const [levels, setLevels] = useState('')
-  const [setup, setSetup] = useState('')
-  return <section className="panel">
-    <span className="eyebrow">PLAN BEFORE EXECUTION</span><h2>Market analysis workspace</h2>
-    <p className="muted">A manual planning worksheet. Use Market watch for live quotes and charts.</p>
-    <div className="form-grid">
-      <label>Instrument<select value={instrument} onChange={e => setInstrument(e.target.value)}>{instruments.map(x => <option key={x}>{x}</option>)}</select></label>
-      <label>Market structure<select value={trend} onChange={e => setTrend(e.target.value)}><option>Not assessed</option><option>Uptrend</option><option>Downtrend</option><option>Range</option></select></label>
-      <label>Current bias<select value={bias} onChange={e => setBias(e.target.value)}><option>Wait</option><option>Bullish</option><option>Bearish</option><option>Neutral</option></select></label>
-      <label>Key levels / zones<input value={levels} onChange={e => setLevels(e.target.value)} placeholder="Support, resistance, demand..." /></label>
-      <label className="full-field">Setup and confirmation<textarea rows="4" value={setup} onChange={e => setSetup(e.target.value)} placeholder="Describe the setup, confirmation, invalidation and risk..." /></label>
-    </div>
-    <div className="analysis-summary"><b>Analysis checklist</b><p>{instrument} · Structure: {trend} · Bias: {bias}</p><p>Levels: {levels || 'Not entered'}</p><p>Setup: {setup || 'Not entered'}</p><small>This worksheet does not generate a signal or verify market conditions.</small></div>
-  </section>
+  return <ChartSkillsLab />
 }
 
 function MT5Connection({ accessToken }) {
