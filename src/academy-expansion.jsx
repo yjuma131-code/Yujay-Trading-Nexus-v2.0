@@ -341,13 +341,38 @@ export function LessonGuide({course,lesson,onComplete,completed}) {
     pitfalls=['Assuming one indicator explains an entire market move.','Treating historical correlation as a permanent causal relationship.','Ignoring revisions, base effects and seasonal adjustments.','Combining releases from different periods as if simultaneous.'];
     drill='Build a one-page dashboard for one major economy with growth, inflation, labour, policy, yields and currency measures; explain how each could affect one chosen market.';
   }
-  return <div className="nx-lesson-guide">
-    <section><span className="nx-kicker">01 / LEARNING OBJECTIVE</span><h3>What you should understand</h3><p>By the end of this lesson, you should be able to explain <strong>{title.toLowerCase()}</strong> clearly, recognise where it is useful and identify its limitations.</p></section>
-    <section><span className="nx-kicker">02 / CORE READING</span><h3>Understand the concept</h3><p>{explain}</p><p className="nx-guide-summary">{summary}</p></section>
-    <section><span className="nx-kicker">03 / PRACTICAL METHOD</span><h3>How to work through it</h3><ol>{steps.map((s,i)=><li key={i}>{s}</li>)}</ol></section>
-    <section><span className="nx-kicker">04 / COMMON ERRORS</span><h3>What to watch out for</h3><ul>{pitfalls.map((s,i)=><li key={i}>{s}</li>)}</ul></section>
-    <section><span className="nx-kicker">05 / FIELD EXERCISE</span><h3>Put the idea into practice</h3><p>{drill}</p><div className="nx-note"><ShieldCheck size={16}/> This exercise is educational. It does not create a trade recommendation or guarantee a market outcome.</div></section>
-    <button className="nx-primary" onClick={onComplete}>{completed?'Lesson completed':'Mark lesson complete'} <Check size={16}/></button>
+  const [page,setPage]=useState(0)
+  const pages=[['VISUAL INTRODUCTION','See the idea'],['CORE READING','Understand the concept'],['PRACTICAL METHOD','Work through it'],['COMMON ERRORS','What to watch out for'],['FIELD EXERCISE','Put it into practice']]
+  const current=pages[page]
+  return <div className="nx-lesson-guide nx-lesson-paged">
+    <div className="nx-lesson-step-head"><div><span className="nx-kicker">{current[0]}</span><h3>{current[1]}</h3></div><strong>{page+1}<i>/</i>{pages.length}</strong></div>
+    <div className="nx-lesson-step-track">{pages.map((item,i)=><span key={item[0]} className={i<=page?'done':''}/>)}</div>
+    {page===0&&<div className="nx-topic-visual"><div className="nx-topic-visual-top"><span>LESSON DIAGRAM</span><small>ILLUSTRATIVE EXAMPLE</small></div>
+      <svg viewBox="0 0 720 270" role="img" aria-label={'Illustration for '+title}>
+        {[48,94,140,186,232].map(y=><path key={y} d={'M22 '+y+'H698'} stroke="#294052" strokeDasharray="4 7" opacity=".55"/>)}
+        {(topic.includes('risk')||topic.includes('position siz')||topic.includes('drawdown')||topic.includes('expectancy'))?<g>
+          <rect x="35" y="67" width="170" height="112" rx="12" fill="#142a3b" stroke="#42637a"/><text x="120" y="105" fill="#9fc8e4" fontSize="13" textAnchor="middle">ACCOUNT</text><text x="120" y="139" fill="#f0f6fb" fontSize="25" fontWeight="700" textAnchor="middle">$1,000</text>
+          <path d="M211 123H270M260 115L270 123L260 131" stroke="#8fd8ff" strokeWidth="3" fill="none"/><rect x="278" y="67" width="170" height="112" rx="12" fill="#142a3b" stroke="#42637a"/><text x="363" y="105" fill="#9fc8e4" fontSize="13" textAnchor="middle">1% RISK</text><text x="363" y="139" fill="#7ee0bd" fontSize="25" fontWeight="700" textAnchor="middle">$10</text>
+          <path d="M454 123H513M503 115L513 123L503 131" stroke="#8fd8ff" strokeWidth="3" fill="none"/><rect x="521" y="67" width="164" height="112" rx="12" fill="#142a3b" stroke="#42637a"/><text x="603" y="105" fill="#9fc8e4" fontSize="13" textAnchor="middle">POSITION SIZE</text><text x="603" y="139" fill="#f0f6fb" fontSize="19" fontWeight="700" textAnchor="middle">Stop-based</text>
+          <text x="360" y="220" fill="#91a8bb" fontSize="13" textAnchor="middle">Decide the acceptable loss before choosing trade size.</text>
+        </g>:topic.includes('forex')||topic.includes('currency pair')||topic.includes('pip')||topic.includes('lot')?<g>
+          <rect x="62" y="65" width="230" height="120" rx="13" fill="#142a3b" stroke="#42637a"/><text x="177" y="103" fill="#9fc8e4" fontSize="13" textAnchor="middle">BASE CURRENCY</text><text x="177" y="147" fill="#f0f6fb" fontSize="31" fontWeight="700" textAnchor="middle">EUR</text><text x="360" y="135" fill="#8fd8ff" fontSize="28" textAnchor="middle">/</text>
+          <rect x="428" y="65" width="230" height="120" rx="13" fill="#142a3b" stroke="#42637a"/><text x="543" y="103" fill="#9fc8e4" fontSize="13" textAnchor="middle">QUOTE CURRENCY</text><text x="543" y="147" fill="#f0f6fb" fontSize="31" fontWeight="700" textAnchor="middle">USD</text><text x="360" y="225" fill="#91a8bb" fontSize="14" textAnchor="middle">EUR/USD = how many US dollars one euro is worth.</text>
+        </g>:topic.includes('macro')||topic.includes('inflation')||topic.includes('interest rate')||topic.includes('central bank')||topic.includes('economic')?<g>
+          {['Economic data','Expectations','Policy & yields','Market repricing'].map((label,i)=><g key={label}><rect x={22+i*174} y="88" width="150" height="88" rx="10" fill="#142a3b" stroke="#42637a"/><text x={97+i*174} y="137" fill="#d7e9f7" fontSize="13" textAnchor="middle">{label}</text>{i<3&&<path d={'M'+(172+i*174)+' 132H'+(194+i*174)} stroke="#8fd8ff" strokeWidth="2.5"/>}</g>)}
+          <text x="360" y="225" fill="#91a8bb" fontSize="13" textAnchor="middle">Price responds to the result relative to what was expected.</text>
+        </g>:<g>
+          <path d="M38 216V28M38 216H685" stroke="#5a7185" fill="none"/>{[0,1,2,3].map(i=><path key={i} d={'M38 '+(65+i*42)+'H685'} stroke="#294052" strokeDasharray="3 6"/>)}
+          <path d={topic.includes('downtrend')?'M55 55L145 98L225 83L315 145L405 122L495 190L585 166L665 210':topic.includes('range')?'M55 100L145 180L225 95L315 180L405 100L495 180L585 95L665 175':'M55 198L145 145L225 169L315 102L405 130L495 62L585 89L665 35'} fill="none" stroke="#83c8ff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
+          <text x="360" y="252" fill="#91a8bb" fontSize="12" textAnchor="middle">Observe the structure, then describe the evidence and its limits.</text>
+        </g>}
+        {(topic.includes('candle')||topic.includes('doji')||topic.includes('hammer')||topic.includes('engulf'))&&<g>{[{x:270,y:76,h:100,c:'#ed7480'},{x:365,y:54,h:132,c:'#39c99a'},{x:460,y:96,h:84,c:'#39c99a'}].map((v,i)=><g key={i}><path d={'M'+(v.x+20)+' '+(v.y-30)+'V'+(v.y+v.h+30)} stroke={v.c} strokeWidth="3"/><rect x={v.x} y={v.y} width="40" height={v.h} rx="3" fill={v.c}/></g>)}</g>}
+      </svg><p>{drill}</p></div>}
+    {page===1&&<div className="nx-lesson-step-copy"><p>{explain}</p><p className="nx-guide-summary">{summary}</p></div>}
+    {page===2&&<div className="nx-lesson-step-copy"><ol>{steps.map((item,i)=><li key={i}><span>{i+1}</span>{item}</li>)}</ol></div>}
+    {page===3&&<div className="nx-lesson-step-copy"><ul>{pitfalls.map((item,i)=><li key={i}>{item}</li>)}</ul></div>}
+    {page===4&&<div className="nx-lesson-step-copy"><p>{drill}</p><div className="nx-note"><ShieldCheck size={16}/> This exercise is educational. It does not create a trade recommendation or guarantee a market outcome.</div><button className="nx-primary nx-complete-lesson" onClick={onComplete}>{completed?'Lesson completed':'Mark lesson complete'} <Check size={16}/></button></div>}
+    <div className="nx-lesson-pager"><button disabled={page===0} onClick={()=>setPage(v=>Math.max(0,v-1))}><ChevronLeft size={15}/> Previous</button><span>{page+1} of {pages.length}</span>{page<pages.length-1?<button className="nx-primary" onClick={()=>setPage(v=>Math.min(pages.length-1,v+1))}>Next step <ChevronRight size={15}/></button>:<button className="nx-primary" onClick={onComplete}>{completed?'Completed':'Finish lesson'} <Check size={15}/></button>}</div>
   </div>
 }
 
