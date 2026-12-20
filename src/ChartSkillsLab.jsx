@@ -69,16 +69,33 @@ function classifyCandle(o,h,l,c) {
 }
 
 function makeBars(index,count=48) {
-  let price=100+index*1.7
-  return Array.from({length:count},(_,i)=>{
-    const wave=Math.sin((i+index*2)*.31)*1.15+Math.cos((i+index)*.17)*.7
-    const impulse=Math.sin((i+index*3)*.81)*.8 + (i>count-12?(index%2?-.16:.2):0)
-    const open=price, close=Math.max(2,open+wave*.48+impulse*.55)
-    const high=Math.max(open,close)+.45+Math.abs(Math.sin(i*1.13+index))*.72
-    const low=Math.min(open,close)-.4-Math.abs(Math.cos(i*.91+index))*.66
-    price=close
-    return {open,high,low,close}
-  })
+  const name=SETUPS[index]?.[0]||'Market structure';
+  const rand=(()=>{let seed=(index+11)*7919;return()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646}})();
+  const wave=(t)=>Math.sin(t* Math.PI*6)*.035+Math.sin(t*Math.PI*13)*.018;
+  const shape=(t)=>{
+    if(name==='Double bottom') return t<.27?1-.34*Math.sin(t/.27*Math.PI/2):t<.48?.66+.27*(t-.27)/.21:t<.72?.93-.27*Math.sin((t-.48)/.24*Math.PI/2):.66+.30*(t-.72)/.28;
+    if(name==='Double top') return t<.27?.10+.34*Math.sin(t/.27*Math.PI/2):t<.48?.44-.27*(t-.27)/.21:t<.72?.17+.27*Math.sin((t-.48)/.24*Math.PI/2):.44-.30*(t-.72)/.28;
+    if(name==='Head and shoulders') return .25+.27*Math.exp(-Math.pow((t-.24)/.12,2))+.48*Math.exp(-Math.pow((t-.51)/.13,2))+.26*Math.exp(-Math.pow((t-.77)/.12,2))-.16*t;
+    if(name==='Inverse head and shoulders') return .75-.27*Math.exp(-Math.pow((t-.24)/.12,2))-.48*Math.exp(-Math.pow((t-.51)/.13,2))-.26*Math.exp(-Math.pow((t-.77)/.12,2))+.16*t;
+    if(name.includes('triangle')) {const center=.52+(name==='Ascending triangle'?.10:name==='Descending triangle'?-.10:0)*t;const amp=.36*(1-t)+.025;return center+amp*Math.sin(t*Math.PI*10);}
+    if(name.includes('flag')) return name==='Bull flag' ? (t<.28?.22+1.45*t: .63-.25*(t-.28)+.045*Math.sin(t*42)) : (t<.28?.82-1.45*t:.41+.25*(t-.28)+.045*Math.sin(t*42));
+    if(name.includes('wedge')) return .55+(name==='Rising wedge'?.20:-.20)*t+(.35*(1-t)+.03)*Math.sin(t*Math.PI*8);
+    if(name==='Rectangle range') return .50+.24*Math.sin(t*Math.PI*9);
+    if(name==='False breakout') return .48+.17*Math.sin(t*Math.PI*7)+(t>.78?.18*Math.sin((t-.78)/.22*Math.PI):0);
+    if(name==='Breakout and retest') return .28+.32*t+(t>.62?.20*Math.min(1,(t-.62)/.12)-.12*Math.max(0,1-(t-.74)/.12):0)+.06*Math.sin(t*24);
+    if(name==='Support breakdown') return .72-.22*t-(t>.72?.30*(t-.72)/.28:0)+.05*Math.sin(t*25);
+    if(name==='Channel continuation') return .28+.43*t+.13*Math.sin(t*Math.PI*8);
+    if(name==='Pullback to trendline') return .22+.56*t-.18*Math.exp(-Math.pow((t-.68)/.09,2))+.035*Math.sin(t*25);
+    return .30+.40*t+.13*Math.sin(t*Math.PI*5)+.055*Math.sin(t*Math.PI*17);
+  };
+  const closes=Array.from({length:count},(_,i)=>100+shape(i/(count-1))*7+wave(i/(count-1))*7);
+  return closes.map((target,i)=>{
+    const previous=i?closes[i-1]:target+(rand()-.5)*.7;
+    const open=previous+(rand()-.5)*.55;
+    const close=target+(rand()-.5)*.38;
+    const upper=.18+rand()*.72,lower=.18+rand()*.72;
+    return {open,high:Math.max(open,close)+upper,low:Math.min(open,close)-lower,close};
+  });
 }
 
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
@@ -89,9 +106,7 @@ export default function ChartSkillsLab() {
   const [progress,setProgress]=useState(0)
   const [playing,setPlaying]=useState(false)
   const [speed,setSpeed]=useState(1)
-  const [chartType,setChartType]=useState('candles')
   const [timeframe,setTimeframe]=useState('H1')
-  const [overlays,setOverlays]=useState({trendline:true,srZones:true,zigzag:true})
   const [selectedCandle,setSelectedCandle]=useState(30)
   const [editedBars,setEditedBars]=useState(null)
   const [patternIndex,setPatternIndex]=useState(0)
@@ -146,27 +161,21 @@ export default function ChartSkillsLab() {
       ctx.fillStyle=bull?'#28c99a':'#f16d7b';ctx.fillRect(xx-candleW/2,Math.min(yo,yc),candleW,Math.max(3,Math.abs(yc-yo)))
       ctx.fillStyle='#e8c77e';ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText('HIGH',xx+candleW/2+10,yh+3);ctx.fillText('OPEN',xx+candleW/2+10,yo+3);ctx.fillText('CLOSE',xx+candleW/2+10,yc+3);ctx.fillText('LOW',xx+candleW/2+10,yl+3)
     } else {
-      if(tab==='examples'&&stageIndex>=1||tab==='interactive'&&chartType!=='candles'){
-        ctx.beginPath();data.forEach((b,i)=>{const xx=x(i),yy=y(b.close);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy)})
-        if(chartType==='area'&&tab==='interactive'){ctx.lineTo(x(data.length-1),pad.top+plotH);ctx.lineTo(x(0),pad.top+plotH);ctx.closePath();ctx.fillStyle='rgba(75,164,220,.18)';ctx.fill();ctx.beginPath();data.forEach((b,i)=>{if(i===0)ctx.moveTo(x(i),y(b.close));else ctx.lineTo(x(i),y(b.close))})}
-        ctx.strokeStyle='#78c4ff';ctx.lineWidth=2;ctx.stroke()
+      data.forEach((b,i)=>{
+        const xx=x(i),yo=y(b.open),yc=y(b.close),bull=b.close>=b.open;
+        ctx.strokeStyle=bull?'#28c99a':'#f16d7b';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.15;
+        ctx.beginPath();ctx.moveTo(xx,y(b.high));ctx.lineTo(xx,y(b.low));ctx.stroke();
+        ctx.fillRect(xx-candleW/2,Math.min(yo,yc),candleW,Math.max(2,Math.abs(yc-yo)));
+      });
+      if(tab==='examples'&&stageIndex>=4&&activeSetup[0]==='Double bottom'){
+        const support=Math.min(...data.slice(Math.floor(data.length*.20),Math.floor(data.length*.34)).map(b=>b.low),...data.slice(Math.floor(data.length*.62),Math.floor(data.length*.78)).map(b=>b.low));
+        const neckline=Math.max(...data.slice(Math.floor(data.length*.35),Math.floor(data.length*.58)).map(b=>b.high));
+        ctx.save();ctx.setLineDash([5,5]);ctx.lineWidth=1;
+        ctx.strokeStyle='rgba(231,189,114,.78)';ctx.beginPath();ctx.moveTo(pad.left,y(support));ctx.lineTo(width-pad.right,y(support));ctx.stroke();
+        ctx.strokeStyle='rgba(120,196,255,.72)';ctx.beginPath();ctx.moveTo(pad.left+plotW*.28,y(neckline));ctx.lineTo(width-pad.right,y(neckline));ctx.stroke();
+        ctx.setLineDash([]);ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillStyle='#e7bd72';ctx.fillText('DOUBLE-BOTTOM SUPPORT',width-pad.right-5,y(support)-6);
+        ctx.fillStyle='#78c4ff';ctx.fillText('NECKLINE',width-pad.right-5,y(neckline)-6);ctx.restore();
       }
-      if(tab==='examples'||(tab==='interactive'&&chartType==='candles')){
-        data.forEach((b,i)=>{const xx=x(i),yo=y(b.open),yc=y(b.close),bull=b.close>=b.open;ctx.strokeStyle=bull?'#28c99a':'#f16d7b';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(xx,y(b.high));ctx.lineTo(xx,y(b.low));ctx.stroke();ctx.fillRect(xx-candleW/2,Math.min(yo,yc),candleW,Math.max(2,Math.abs(yc-yo)))})
-      }
-      if(tab==='examples'&&stageIndex>=1&&stageIndex<=6){ctx.strokeStyle='#78c4ff';ctx.lineWidth=2;ctx.beginPath();data.forEach((b,i)=>{if(i===0)ctx.moveTo(x(i),y(b.close));else ctx.lineTo(x(i),y(b.close))});ctx.stroke()}
-      if(tab==='examples'&&stageIndex>=2||tab==='interactive'&&overlays.zigzag){
-        ctx.strokeStyle='#e7bd72';ctx.lineWidth=1.6;ctx.setLineDash([5,4]);ctx.beginPath();data.forEach((b,i)=>{const v=i%2===0?b.high:b.low;if(i===0)ctx.moveTo(x(i),y(v));else ctx.lineTo(x(i),y(v))});ctx.stroke();ctx.setLineDash([])
-      }
-      if(tab==='examples'&&stageIndex>=3||tab==='interactive'&&overlays.srZones){
-        ctx.fillStyle='rgba(61,193,151,.10)';ctx.fillRect(pad.left,pad.top+plotH*.73,plotW,plotH*.09)
-        ctx.fillStyle='rgba(231,189,114,.10)';ctx.fillRect(pad.left,pad.top+plotH*.15,plotW,plotH*.09)
-        ctx.strokeStyle='#e7bd72';ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(pad.left,pad.top+plotH*.15);ctx.lineTo(width-pad.right,pad.top+plotH*.15);ctx.stroke();ctx.setLineDash([])
-      }
-      if(tab==='examples'&&stageIndex>=3||tab==='interactive'&&overlays.trendline){ctx.strokeStyle='#78c4ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x(2),y(data[Math.min(2,data.length-1)].low));ctx.lineTo(x(data.length-1),y(data[data.length-1].high));ctx.stroke()}
-      if(tab==='examples'&&stageIndex>=4){ctx.strokeStyle='#c4a2ff';ctx.lineWidth=1.5;ctx.strokeRect(pad.left+plotW*.48,pad.top+plotH*.2,plotW*.34,plotH*.5)}
-      if(tab==='examples'&&stageIndex>=5){ctx.strokeStyle='#f0bd68';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad.left+plotW*.82,pad.top);ctx.lineTo(pad.left+plotW*.82,pad.top+plotH);ctx.stroke()}
-      if(tab==='examples'&&stageIndex>=6){ctx.fillStyle='rgba(120,196,255,.13)';ctx.fillRect(pad.left+plotW*.77,pad.top+plotH*.38,plotW*.15,plotH*.18)}
       if(tab==='interactive'){
         const idx=clamp(selectedCandle,0,data.length-1),b=data[idx],xx=x(idx)
         ctx.strokeStyle='#f5d58d';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(xx,pad.top);ctx.lineTo(xx,pad.top+plotH);ctx.stroke();ctx.setLineDash([])
@@ -174,7 +183,7 @@ export default function ChartSkillsLab() {
       }
     }
     ctx.textAlign='left';ctx.fillStyle='#8ea5ba';ctx.font='10px system-ui';ctx.fillText(tab==='patterns'?pattern.name:tab==='examples'?activeSetup[0]:'Interactive training chart',pad.left,height-9)
-  },[tab,baseBars,interactiveBars,progress,stageIndex,chartType,overlays,selectedCandle,patternOHLC,pattern.name,activeSetup])
+  },[tab,baseBars,interactiveBars,progress,stageIndex,selectedCandle,patternOHLC,pattern.name,activeSetup])
 
   useEffect(()=>{
     draw()
@@ -201,7 +210,6 @@ export default function ChartSkillsLab() {
   useEffect(()=>{setPlaying(false);setProgress(0);progressRef.current=0;setEditedBars(null)},[exampleIndex])
 
   const selectExample=value=>{setPlaying(false);setExampleIndex(Number(value));setProgress(0);progressRef.current=0}
-  const toggleOverlay=key=>setOverlays(v=>({...v,[key]:!v[key]}))
   const pointerDown=e=>{
     if(tab!=='interactive'||!canvasRef.current)return
     const rect=canvasRef.current.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top
@@ -245,10 +253,8 @@ export default function ChartSkillsLab() {
       {tab==='interactive'&&<>
         <div className="nx-csl-panel-title"><div><span>02 · HANDS-ON PRICE ACTION</span><h3>Move a candle. See the explanation change.</h3><p>Drag the selected candle's high, low or body. The chart and OHLC explanation update together.</p></div></div>
         <div className="nx-csl-chart-toolbar">
-          <label>Chart type<select value={chartType} onChange={e=>setChartType(e.target.value)}><option value="candles">Candles</option><option value="line">Line</option><option value="area">Area</option></select></label>
           <label>Timeframe<select value={timeframe} onChange={e=>{setEditedBars(null);setSelectedCandle(0);setTimeframe(e.target.value)}}>{['M15','H1','H4','D1'].map(x=><option key={x}>{x}</option>)}</select></label>
         </div>
-        <div className="nx-csl-overlay-controls">{[['trendline','Trendline'],['srZones','S/R zones'],['zigzag','Zigzag']].map(([key,label])=><label key={key}><input type="checkbox" checked={overlays[key]} onChange={()=>toggleOverlay(key)}/>{label}</label>)}</div>
       </>}
       {tab==='patterns'&&<>
         <div className="nx-csl-panel-title"><div><span>03 · CANDLE FORMATION BUILDER</span><h3>{pattern.name}</h3><p>Adjust the body and wick lengths to see how the candle's classification changes.</p></div></div>
