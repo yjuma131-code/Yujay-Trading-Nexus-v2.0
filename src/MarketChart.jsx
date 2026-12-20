@@ -34,6 +34,7 @@ export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', lab
       locale: 'en',
       allow_symbol_change: true,
       hide_side_toolbar: false,
+      studies: [],
       hide_top_toolbar: false,
       hide_legend: false,
       hide_volume: false,
