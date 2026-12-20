@@ -10,11 +10,18 @@ import './academy-expansion.css'
 import { extraCurriculum, StudyTools, KnowledgeExam, PaperTradingLab, StructureLab, LessonGuide } from './academy-expansion.jsx'
 
 const curriculum = [
-  { id:'foundations', title:'Trading foundations', level:'FOUNDATION', lessons:[
-    ['How financial markets work','Understand participants, instruments, exchanges, brokers and why prices change.'],
-    ['Forex market essentials','Currency pairs, base and quote currencies, pips, lots, spreads and sessions.'],
-    ['Understanding orders','Market, limit, stop, stop-loss and take-profit orders, plus execution risks.'],
-    ['Reading a price chart','Price, time, scale, candles, volume and the difference between observation and prediction.']
+  { id:'foundations', title:'Trading foundations', level:'START HERE', lessons:[
+    ['What is trading?','Understand how traders exchange financial instruments, why prices move and what a trade actually represents.'],
+    ['Forex market essentials','Learn what the foreign exchange market is, how currencies are quoted and why exchange rates change.'],
+    ['Currency pairs, pips and lots','Understand base and quote currencies, major/minor pairs, pip values, lot sizes and leverage.'],
+    ['Brokers, spreads and trading sessions','Learn how brokers connect traders to markets, what spreads and commissions cost, and when major sessions operate.'],
+    ['How orders work','Market, limit, stop, stop-loss and take-profit orders, plus execution and slippage risks.']
+  ]},
+  { id:'charts', title:'Understanding trading charts', level:'FOUNDATION', lessons:[
+    ['How to read a price chart','Understand the relationship between price, time, axes, candles and the chart window.'],
+    ['Candlestick, line and bar charts','Compare the three common chart types and learn what information each one reveals or hides.'],
+    ['Timeframes and chart navigation','Understand minutes, hours, daily and weekly charts, and how the same market looks across timeframes.'],
+    ['Reading a chart from left to right','Practise identifying direction, swings, pauses and the difference between observation and prediction.']
   ]},
   { id:'candles', title:'Candlestick mastery', level:'FOUNDATION', lessons:[
     ['Anatomy of a candlestick','Open, high, low, close, real body, upper wick and lower wick.'],
@@ -163,57 +170,50 @@ function LearningChart({ compact=false, replay=false }) {
 }
 
 function CandleAnatomy() {
-  const [kind,setKind] = useState('hammer')
+  const [upper,setUpper] = useState(78)
+  const [lower,setLower] = useState(188)
+  const [bodyTop,setBodyTop] = useState(112)
+  const [bodyBottom,setBodyBottom] = useState(142)
+  const [bullish,setBullish] = useState(true)
+  const [drag,setDrag] = useState('')
   const [showLabels,setShowLabels] = useState(true)
-  const data = patterns.find(p=>p.name.toLowerCase().replaceAll(' ','-')===kind) || patterns[1]
-  const bullish = kind === 'hammer' || kind === 'bullish-engulfing' || kind === 'morning-star'
-  return <div className="nx-lab-grid">
-    <div className="nx-lab-visual">
-      <div className="nx-lab-visual-head"><span>LIVE CANDLE MODEL</span><button onClick={()=>setShowLabels(v=>!v)}>{showLabels?'Hide labels':'Show labels'}</button></div>
-      <svg viewBox="0 0 360 260" role="img" aria-label={data.name+' candlestick anatomy'}>
-        <defs><linearGradient id="nxCandleGlow" x1="0" x2="1"><stop offset="0" stopColor="#36c99a"/><stop offset="1" stopColor="#82f0cb"/></linearGradient></defs>
-        {kind === 'three-white-soldiers' || kind === 'three-black-crows' ? <>
-          {[0,1,2].map(n=><g key={n}><path d={'M'+(90+n*90)+' '+(kind==='three-white-soldiers'?145-n*28:35+n*28)+'V'+(kind==='three-white-soldiers'?215-n*28:105+n*28)} stroke={kind==='three-white-soldiers'?'#36c99a':'#f06b78'} strokeWidth="3"/><rect x={72+n*90} y={kind==='three-white-soldiers'?165-n*28:50+n*28} width="36" height="42" rx="3" fill={kind==='three-white-soldiers'?'#36c99a':'#f06b78'}/></g>)}
-        </> : kind === 'bullish-harami' || kind === 'bearish-harami' || kind === 'piercing-line' || kind === 'dark-cloud-cover' ? <>
-          <path d="M115 35V225" stroke={kind==='bullish-harami'||kind==='dark-cloud-cover'?'#f06b78':'#36c99a'} strokeWidth="3"/><rect x="83" y="70" width="64" height="115" rx="4" fill={kind==='bullish-harami'||kind==='dark-cloud-cover'?'#f06b78':'#36c99a'}/>
-          <path d="M245 70V205" stroke={kind==='bullish-harami'||kind==='piercing-line'?'#36c99a':'#f06b78'} strokeWidth="3"/><rect x="220" y={kind==='bullish-harami'||kind==='bearish-harami'?112:kind==='piercing-line'?125:85} width="50" height={kind==='bullish-harami'||kind==='bearish-harami'?34:65} rx="4" fill={kind==='bullish-harami'||kind==='piercing-line'?'#36c99a':'#f06b78'}/>
-        </> : kind === 'spinning-top' || kind === 'hammer' || kind === 'hanging-man' || kind === 'inverted-hammer' ? <>
-          <path d={kind==='spinning-top'?'M180 38V220':kind==='hanging-man'||kind==='hammer'?'M180 55V225':'M180 30V165'} stroke={kind==='hanging-man'?'#f06b78':'#36c99a'} strokeWidth="3" strokeLinecap="round"/>
-          <rect x="150" y={kind==='hanging-man'||kind==='hammer'?58:kind==='inverted-hammer'?145:105} width="60" height={kind==='spinning-top'?38:35} rx="4" fill={kind==='hanging-man'?'#f06b78':'#36c99a'}/>
-        </> : kind === 'doji' ? <>
-          <path d="M180 35V225" stroke="#36c99a" strokeWidth="3" strokeLinecap="round"/>
-          <path d="M145 128H215" stroke="#36c99a" strokeWidth="8" strokeLinecap="round"/>
-        </> : kind === 'shooting-star' ? <>
-          <path d="M180 25V215" stroke="#f06b78" strokeWidth="3" strokeLinecap="round"/>
-          <rect x="142" y="143" width="76" height="42" rx="4" fill="#f06b78" stroke="#ff9da6"/>
-        </> : kind === 'bullish-engulfing' ? <>
-          <path d="M125 70V205" stroke="#f06b78" strokeWidth="3"/><rect x="97" y="105" width="56" height="58" rx="3" fill="#f06b78"/>
-          <path d="M235 48V220" stroke="#36c99a" strokeWidth="3"/><rect x="198" y="80" width="74" height="104" rx="4" fill="#36c99a"/>
-        </> : kind === 'bearish-engulfing' ? <>
-          <path d="M125 55V210" stroke="#36c99a" strokeWidth="3"/><rect x="97" y="92" width="56" height="65" rx="3" fill="#36c99a"/>
-          <path d="M235 30V225" stroke="#f06b78" strokeWidth="3"/><rect x="198" y="65" width="74" height="112" rx="4" fill="#f06b78"/>
-        </> : kind === 'morning-star' || kind === 'evening-star' ? <>
-          <path d="M95 45V205" stroke={kind==='morning-star'?'#f06b78':'#36c99a'} strokeWidth="3"/><rect x="75" y="75" width="40" height="85" rx="3" fill={kind==='morning-star'?'#f06b78':'#36c99a'}/>
-          <path d="M180 105V190" stroke="#9aaabd" strokeWidth="3"/><rect x="160" y="130" width="40" height="25" rx="3" fill="#9aaabd"/>
-          <path d="M265 25V215" stroke={kind==='morning-star'?'#36c99a':'#f06b78'} strokeWidth="3"/><rect x="245" y="65" width="40" height="100" rx="3" fill={kind==='morning-star'?'#36c99a':'#f06b78'}/>
-        </> : <>
-          <path d="M180 30V225" stroke="#36c99a" strokeWidth="3" strokeLinecap="round"/>
-          <rect x="142" y="105" width="76" height="48" rx="5" fill="url(#nxCandleGlow)" stroke="#8df2d2"/>
-        </>}
-        {showLabels && <>
-          <path d="M220 108H278L292 94" fill="none" stroke="#9aaabd" strokeDasharray="3 4"/><text x="296" y="92" fill="#b7c5d6" fontSize="10">Open / Close</text>
-          <path d="M183 25H105L91 39" fill="none" stroke="#9aaabd" strokeDasharray="3 4"/><text x="25" y="35" fill="#b7c5d6" fontSize="10">High / wick</text>
-          <path d="M183 235H105L91 220" fill="none" stroke="#9aaabd" strokeDasharray="3 4"/><text x="25" y="218" fill="#b7c5d6" fontSize="10">Low / wick</text>
-          <text x="180" y="178" textAnchor="middle" fill="#b7c5d6" fontSize="11">Real body</text>
-        </>}
+  const color = bullish ? '#36c99a' : '#f06b78'
+  const bodyHeight = Math.max(5,bodyBottom-bodyTop)
+  const upperWick = Math.max(0,bodyTop-upper)
+  const lowerWick = Math.max(0,lower-bodyBottom)
+  const ratio = Math.max(upperWick,lowerWick)/Math.max(1,bodyHeight)
+  const name = bodyHeight<=9 && upperWick+lowerWick>18 ? 'Doji' : lowerWick>bodyHeight*2 && upperWick<bodyHeight*.8 ? 'Hammer-shaped candle' : upperWick>bodyHeight*2 && lowerWick<bodyHeight*.8 ? 'Shooting-star-shaped candle' : upperWick>bodyHeight*1.5 && lowerWick>bodyHeight*1.5 ? 'Spinning top' : bodyHeight>upperWick*2 && bodyHeight>lowerWick*2 ? 'Marubozu-like candle' : 'Standard candle'
+  const explanation = name==='Hammer-shaped candle' ? 'The long lower shadow shows price traded much lower before recovering toward the candle close. After a decline and near support, this shape can suggest rejection of lower prices. Wait for context and confirmation.' : name==='Shooting-star-shaped candle' ? 'The long upper shadow shows price traded much higher before falling back toward the candle close. After an advance and near resistance, it can suggest rejection of higher prices.' : name==='Doji' ? 'Open and close are very close. Neither side made much net progress during this candle. A doji signals hesitation, not an automatic reversal.' : name==='Spinning top' ? 'Both sides explored beyond the small real body. Buyers and sellers were active, but neither held a decisive advantage by the close.' : name==='Marubozu-like candle' ? 'A relatively large body with short shadows shows strong directional movement during this period. It can reflect momentum, but context still matters.' : 'The real body shows the distance between open and close. The shadows show the highest and lowest prices reached during the period.'
+  const moveHandle = (event) => {
+    if(!drag) return
+    const rect=event.currentTarget.getBoundingClientRect()
+    const y=Math.max(24,Math.min(232,(event.clientY-rect.top)*260/rect.height))
+    if(drag==='upper') setUpper(Math.min(y,bodyTop-3))
+    if(drag==='lower') setLower(Math.max(y,bodyBottom+3))
+    if(drag==='bodyTop') setBodyTop(Math.max(upper+3,Math.min(y,bodyBottom-5)))
+    if(drag==='bodyBottom') setBodyBottom(Math.min(lower-3,Math.max(y,bodyTop+5)))
+  }
+  const reset=()=>{setUpper(78);setLower(188);setBodyTop(112);setBodyBottom(142);setBullish(true);setDrag('')}
+  return <div className="nx-candle-studio">
+    <div className="nx-candle-stage">
+      <div className="nx-candle-stage-head"><div><span className="nx-kicker">BUILD A CANDLE · DRAG THE HANDLES</span><strong>{name}</strong></div><button onClick={reset}><RotateCcw size={13}/> Reset</button></div>
+      <svg viewBox="0 0 360 260" role="img" aria-label="Draggable candlestick builder" onPointerMove={moveHandle} onPointerUp={()=>setDrag('')} onPointerCancel={()=>setDrag('')} onPointerLeave={()=>setDrag('')}>
+        <defs><filter id="nxCandleShadow"><feGaussianBlur stdDeviation="5"/></filter></defs>
+        {[50,100,150,200].map(y=><path key={y} d={'M35 '+y+'H325'} stroke="#52687b" opacity=".22" strokeDasharray="3 6"/>)}
+        <path d="M180 20V240" stroke="#52687b" opacity=".18" strokeDasharray="2 6"/>
+        <path d={'M180 '+upper+'V'+lower} stroke={color} strokeWidth="5" strokeLinecap="round"/>
+        <rect x="145" y={bodyTop} width="70" height={bodyHeight} rx="4" fill={color} opacity=".18" filter="url(#nxCandleShadow)"/>
+        <rect x="145" y={bodyTop} width="70" height={bodyHeight} rx="4" fill={color} stroke={bullish?'#8af0cd':'#ffadb5'} strokeWidth="1.5"/>
+        <g className="nx-candle-drag-handle" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag('upper')}}><circle cx="180" cy={upper} r="9" fill={color} stroke="#eaf5ff" strokeWidth="2"/><text x="198" y={upper+4} fill="#c6d7e7" fontSize="10">Drag high</text></g>
+        <g className="nx-candle-drag-handle" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag('lower')}}><circle cx="180" cy={lower} r="9" fill={color} stroke="#eaf5ff" strokeWidth="2"/><text x="198" y={lower+4} fill="#c6d7e7" fontSize="10">Drag low</text></g>
+        <g className="nx-candle-drag-handle" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag('bodyTop')}}><circle cx="145" cy={bodyTop} r="7" fill="#eaf5ff" stroke={color} strokeWidth="3"/><text x="42" y={bodyTop+4} fill="#c6d7e7" fontSize="10">Body top</text></g>
+        <g className="nx-candle-drag-handle" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);setDrag('bodyBottom')}}><circle cx="215" cy={bodyBottom} r="7" fill="#eaf5ff" stroke={color} strokeWidth="3"/><text x="224" y={bodyBottom+4} fill="#c6d7e7" fontSize="10">Body bottom</text></g>
+        {showLabels&&<><text x="24" y="18" fill="#91a7bb" fontSize="9">HIGH</text><text x="24" y="252" fill="#91a7bb" fontSize="9">LOW</text></>}
       </svg>
-      <div className="nx-candle-controls">{patterns.map(p=><button key={p.name} className={kind===p.name.toLowerCase().replaceAll(' ','-')?'active':''} onClick={()=>setKind(p.name.toLowerCase().replaceAll(' ','-'))}>{p.name}</button>)}</div>
+      <div className="nx-candle-stage-actions"><button className={bullish?'active':''} onClick={()=>setBullish(true)}><span className="nx-color-dot bullish"/> Bullish close</button><button className={!bullish?'active':''} onClick={()=>setBullish(false)}><span className="nx-color-dot bearish"/> Bearish close</button><button onClick={()=>setShowLabels(v=>!v)}>{showLabels?'Hide labels':'Show labels'}</button></div>
+      <small className="nx-candle-hint">Touch and drag the round handles on the candle. You can also use the colour controls to change its direction.</small>
     </div>
-    <div className="nx-lab-explain">
-      <span className="nx-kicker">PATTERN EXPLORER</span><h3>{data.name}</h3><p>{data.body}</p>
-      <div className="nx-insight"><strong>What it may communicate</strong><span>{data.context}</span></div>
-      <div className="nx-note"><ShieldCheck size={16}/> A candle pattern describes price behaviour; it does not predict the next move with certainty.</div>
-    </div>
+    <div className="nx-candle-live-info"><span className="nx-kicker">LIVE INTERPRETATION</span><h3>{name}</h3><p>{explanation}</p><div className="nx-candle-metrics"><div><small>Upper wick</small><strong>{Math.round(upperWick)} units</strong></div><div><small>Real body</small><strong>{Math.round(bodyHeight)} units</strong></div><div><small>Lower wick</small><strong>{Math.round(lowerWick)} units</strong></div></div><div className="nx-insight"><strong>What the colour means</strong><span>{bullish?'Bullish candle: the close is above the open.':'Bearish candle: the close is below the open.'} Colour alone does not tell you whether the market will continue.</span></div><div className="nx-note"><ShieldCheck size={15}/> The shape is classified from its proportions. Pattern names are descriptive, not trade signals.</div></div>
   </div>
 }
 
@@ -245,6 +245,55 @@ function PatternLab() {
       </svg>
       <div className="nx-pattern-description"><span className="nx-kicker">{pattern.type}</span><h4>{pattern.name}</h4><p>{pattern.notes}</p><small>Illustrative geometry only · Not a trade signal</small></div>
     </div>
+  </div>
+}
+
+function ChartSimulationStudio() {
+  const scenarios = [
+    {id:'support',name:'Support break',level:112,description:'Price tests a support zone several times. Watch for a decisive close beneath it, then observe whether the move continues or returns.'},
+    {id:'resistance',name:'Resistance break',level:86,description:'Price presses against resistance. The simulation shows a push through the level and the uncertainty that follows a breakout.'},
+    {id:'trendline',name:'Trendline break',level:0,description:'An upward trendline connects rising swing lows. Watch price approach and cross the diagonal guide; a break still needs context.'},
+    {id:'false',name:'False breakout',level:92,description:'Price briefly moves beyond a boundary, then falls back inside the range. A wick beyond a level is not the same as a confirmed close.'},
+    {id:'triangle',name:'Triangle breakout',level:0,description:'Lower highs and higher lows compress into a narrowing range. The simulated break illustrates one possible outcome, not a prediction.'}
+  ]
+  const [scenario,setScenario]=useState('support')
+  const [chartType,setChartType]=useState('candles')
+  const [progress,setProgress]=useState(18)
+  const [playing,setPlaying]=useState(false)
+  const [speed,setSpeed]=useState(1)
+  const active=scenarios.find(x=>x.id===scenario)||scenarios[0]
+  const points=useMemo(()=>Array.from({length:64},(_,i)=>{
+    let v=118+Math.sin(i*.48)*5+Math.cos(i*.19)*4+(i*.08)
+    if(i>37){const t=i-37;v+=scenario==='resistance'?-t*1.05:scenario==='false'?(i<47?t*1.1:(47-i)*.8):t*1.05}
+    if(scenario==='trendline')v=142-i*.62+Math.sin(i*.55)*4+(i>39?(i-39)*1.3:0)
+    if(scenario==='triangle')v=115+Math.sin(i*.9)*(22-i*.27)+(i>43?(i-43)*1.2:0)
+    if(scenario==='false'&&i>47)v+=-8
+    return v
+  }),[scenario])
+  const shown=points.slice(0,Math.max(3,progress))
+  const min=Math.min(...points)-8,max=Math.max(...points)+8
+  const y=v=>220-(v-min)/(max-min)*175
+  const path=shown.map((v,i)=>(i?'L':'M')+(42+i*5.1)+' '+y(v)).join(' ')
+  const eventAt=scenario==='false'?47:scenario==='triangle'?44:39
+  const crossed=progress>eventAt
+  useEffect(()=>{if(!playing)return;const id=window.setInterval(()=>setProgress(v=>{if(v>=points.length){setPlaying(false);return points.length}return v+1}),Math.max(65,360/speed));return()=>window.clearInterval(id)},[playing,points.length,speed])
+  const reset=()=>{setPlaying(false);setProgress(18)}
+  return <div className="nx-chart-cinema">
+    <div className="nx-cinema-toolbar"><div><span className="nx-kicker">MARKET REPLAY · SIMULATED PRICE ACTION</span><strong>{active.name}</strong></div><div className="nx-cinema-toggles"><button className={chartType==='candles'?'active':''} onClick={()=>setChartType('candles')}>Candles</button><button className={chartType==='line'?'active':''} onClick={()=>setChartType('line')}>Line</button></div></div>
+    <div className="nx-cinema-screen">
+      <div className="nx-cinema-screen-top"><span>EUR / USD · DEMONSTRATION</span><span>1H · SIMULATED</span></div>
+      <svg viewBox="0 0 390 250" role="img" aria-label={active.name+' animated simulated chart'}>
+        {[55,95,135,175,215].map(v=><path key={v} d={'M34 '+v+'H374'} stroke="#71869a" opacity=".15" strokeDasharray="3 5"/>)}
+        {scenario==='trendline'?<path d="M38 112L365 190" stroke="#e7b66c" strokeWidth="1.6" strokeDasharray="6 5"/>:scenario==='triangle'?<><path d="M38 65L365 112" stroke="#e7b66c" strokeWidth="1.6" strokeDasharray="6 5"/><path d="M38 210L365 112" stroke="#e7b66c" strokeWidth="1.6" strokeDasharray="6 5"/></>:<path d={'M34 '+y(active.level||112)+'H374'} stroke="#e7b66c" strokeWidth="1.5" strokeDasharray="6 5"/>}
+        {chartType==='line'?<path d={path} fill="none" stroke="#83c8ff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>:shown.map((v,i)=>{const prev=shown[Math.max(0,i-1)],open=y(prev),close=y(v),top=Math.min(open,close),height=Math.max(3,Math.abs(close-open)),color=v>=prev?'#36c99a':'#f06b78';return <g key={i}><path d={'M'+(42+i*5.1)+' '+(y(v)-4)+'V'+(y(v)+4)} stroke={color} strokeWidth="1.2"/><rect x={39+i*5.1} y={top} width="6" height={height} rx="1" fill={color}/></g>})}
+        {crossed&&<g><path d="M'+(42+eventAt*5.1)+' 25V225" stroke="#f0c27b" strokeDasharray="3 4" opacity=".8"/><rect x="230" y="18" width="135" height="24" rx="6" fill="#263a4b"/><text x="297" y="34" fill="#f4d6a4" textAnchor="middle" fontSize="9">{scenario==='false'?'FALSE BREAKOUT':'LEVEL CROSSED'}</text></g>}
+      </svg>
+      <div className="nx-cinema-caption"><span className={crossed?'crossed':''}>{crossed?(scenario==='false'?'Price returned inside the range':'Price crossed the marked boundary'):'Watch price approach the marked boundary'}</span><small>{Math.round(progress/points.length*100)}% played</small></div>
+    </div>
+    <div className="nx-cinema-controls"><button className="nx-cinema-play" onClick={()=>{if(progress>=points.length)setProgress(3);setPlaying(v=>!v)}}><Play size={15}/>{playing?'Pause':progress>=points.length?'Replay':'Play lesson'}</button><button onClick={reset}><RotateCcw size={14}/> Reset</button><label>Speed <select value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option></select></label></div>
+    <div className="nx-cinema-scrub"><span>START</span><input aria-label="Simulation playback position" type="range" min="3" max={points.length} value={progress} onChange={e=>{setPlaying(false);setProgress(Number(e.target.value))}}/><span>END</span></div>
+    <div className="nx-cinema-scenarios">{scenarios.map(item=><button key={item.id} className={scenario===item.id?'active':''} onClick={()=>{setScenario(item.id);setProgress(18);setPlaying(false)}}>{item.name}</button>)}</div>
+    <div className="nx-cinema-explain"><span className="nx-kicker">WHAT TO NOTICE</span><p>{active.description}</p><strong>{crossed?'Pause here: did price close beyond the boundary, or only move through it?':'As the simulation plays, watch the candle closes relative to the marked area.'}</strong></div>
   </div>
 }
 
@@ -347,7 +396,7 @@ export default function Academy() {
       {query?<div className="nx-search-results">{filtered.map(x=><button key={x.course.id+x.index} onClick={()=>openLesson(x.course,x.index)}><span>{x.course.title}</span><strong>{x.lesson[0]}</strong><small>{x.lesson[1]}</small><ChevronRight size={16}/></button>)}</div>:<div className="nx-curriculum-list">{curriculum.map((c,i)=><section className="nx-course-block" key={c.id}><div className="nx-course-index">0{i+1}</div><div className="nx-course-info"><div><span className="nx-track-level">{c.level}</span><h3>{c.title}</h3><p>{c.lessons.length} lessons · Concept explanations and practical checkpoints</p></div><div className="nx-course-progress">{c.lessons.filter((_,j)=>completed.includes(c.id+':'+j)).length}/{c.lessons.length} complete</div><div className="nx-lesson-list">{c.lessons.map((l,j)=><button key={j} onClick={()=>openLesson(c,j)}><span className={completed.includes(c.id+':'+j)?'nx-lesson-done':'nx-lesson-dot'}>{completed.includes(c.id+':'+j)?<Check size={13}/>:String(j+1).padStart(2,'0')}</span><span><strong>{l[0]}</strong><small>{l[1]}</small></span><ChevronRight size={16}/></button>)}</div></div></section>)}</div>}
     </main>}
     {section==='lesson'&&<main className="nx-academy-content nx-lesson-view"><button className="nx-back-button" onClick={()=>setSection('curriculum')}><ArrowLeft size={15}/> Back to curriculum</button><div className="nx-lesson-header"><span className="nx-kicker">{course.level} / {course.title}</span><h2>{lesson[0]}</h2><p>{lesson[1]}</p></div><div className="nx-lesson-body nx-deep-lesson"><LearningChart compact/><div className="nx-lesson-header nx-lesson-outcome"><span className="nx-kicker">LESSON CHECKPOINT</span><h3>Observe before you interpret.</h3><p>Use the chart as a visual prompt. The example data is simulated and should not be treated as a market forecast.</p></div></div><LessonGuide course={course} lesson={lesson} onComplete={markComplete} completed={completed.includes(lessonKey)}/><div className="nx-lesson-switch"><button disabled={activeLesson===0} onClick={()=>openLesson(course,activeLesson-1)}><ArrowLeft size={15}/> Previous lesson</button><button disabled={activeLesson===course.lessons.length-1} onClick={()=>openLesson(course,activeLesson+1)}>Next lesson <ArrowRight size={15}/></button></div></main>}
-    {section==='laboratory'&&<main className="nx-academy-content"><div className="nx-section-heading"><div><span className="nx-kicker">HANDS-ON EXPLORATION</span><h2>Interactive laboratories.</h2><p>Explore the mechanics behind common chart concepts. All examples are illustrative, not live market feeds.</p></div></div><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">01 / CANDLESTICK LAB</span><h3>Explore candle anatomy and formations.</h3></div><span className="nx-live-tag">INTERACTIVE MODEL</span></div><CandleAnatomy/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">02 / CHART PATTERN LAB</span><h3>Explore common chart formations.</h3></div></div><PatternLab/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">03 / PRICE ACTION LAB</span><h3>Watch price develop over time.</h3></div></div><LearningChart replay/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">04 / MARKET STRUCTURE LAB</span><h3>Explore trends, ranges and breakouts.</h3></div></div><StructureLab/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">05 / RISK LAB</span><h3>Understand the mathematics of risk.</h3></div></div><RiskLab/></section></main>}
+    {section==='laboratory'&&<main className="nx-academy-content"><div className="nx-section-heading"><div><span className="nx-kicker">HANDS-ON EXPLORATION</span><h2>Interactive laboratories.</h2><p>Explore the mechanics behind common chart concepts. All examples are illustrative, not live market feeds.</p></div></div><section className="nx-lab-section nx-video-learning-section"><div className="nx-lab-title"><div><span className="nx-kicker">01 / CHART SIMULATION STUDIO</span><h3>Watch price action unfold, step by step.</h3><p>Choose a setup, press play and see how price behaves around important chart levels.</p></div><span className="nx-live-tag">VIDEO-STYLE REPLAY</span></div><ChartSimulationStudio/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">02 / CANDLESTICK LAB</span><h3>Build and reshape one candle yourself.</h3><p>Drag its wick and body. The explanation changes as the candle changes.</p></div><span className="nx-live-tag">DRAG TO EXPLORE</span></div><CandleAnatomy/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">03 / CHART PATTERN LAB</span><h3>Explore common chart formations.</h3></div></div><PatternLab/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">04 / PRICE ACTION LAB</span><h3>Watch price develop over time.</h3></div></div><LearningChart replay/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">04 / MARKET STRUCTURE LAB</span><h3>Explore trends, ranges and breakouts.</h3></div></div><StructureLab/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">05 / RISK LAB</span><h3>Understand the mathematics of risk.</h3></div></div><RiskLab/></section></main>}
     {section==='simulator'&&<PaperTradingLab/>}
     {section==='study'&&<StudyTools curriculum={curriculum}/>}
     {section==='assessment'&&<KnowledgeExam onScore={setBestExamScore}/>}
