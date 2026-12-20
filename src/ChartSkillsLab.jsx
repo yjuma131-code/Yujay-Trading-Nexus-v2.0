@@ -104,6 +104,7 @@ export default function ChartSkillsLab() {
   const [tab,setTab]=useState('examples')
   const [exampleIndex,setExampleIndex]=useState(0)
   const [showMorePatterns,setShowMorePatterns]=useState(false)
+  const [strategy,setStrategy]=useState('none')
   const [progress,setProgress]=useState(0)
   const [playing,setPlaying]=useState(false)
   const [speed,setSpeed]=useState(1)
@@ -182,9 +183,45 @@ export default function ChartSkillsLab() {
         ctx.strokeStyle='#f5d58d';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(xx,pad.top);ctx.lineTo(xx,pad.top+plotH);ctx.stroke();ctx.setLineDash([])
         ctx.strokeStyle='#f5d58d';ctx.lineWidth=2;ctx.strokeRect(xx-candleW*.85,Math.min(y(b.open),y(b.close))-5,candleW*1.7,Math.max(10,Math.abs(y(b.close)-y(b.open))+10))
       }
+      // Strategy annotations are independent of indicator overlays. Manual-style
+      // price-action drawings remain available even when no strategy is selected.
+      if(tab!=='patterns' && strategy!=='none' && data.length>5){
+        const lows=data.map((b,i)=>({i,v:b.low})), highs=data.map((b,i)=>({i,v:b.high}));
+        const lowPoint=lows.reduce((a,b)=>b.v<a.v?b:a), highPoint=highs.reduce((a,b)=>b.v>a.v?b:a);
+        const drawLine=(x1,y1,x2,y2,color,label,dash=true)=>{
+          ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.6;ctx.setLineDash(dash?[6,4]:[]);
+          ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();
+          ctx.setLineDash([]);ctx.fillStyle=color;ctx.font='10px system-ui';ctx.textAlign='left';ctx.fillText(label,Math.min(width-pad.right-130,x2+5),y2-6);ctx.restore();
+        };
+        if(strategy==='trendline'){
+          const firstLow=lows[Math.floor(lows.length*.18)],lastLow=lows[Math.floor(lows.length*.82)];
+          const firstHigh=highs[Math.floor(highs.length*.18)],lastHigh=highs[Math.floor(highs.length*.82)];
+          drawLine(x(firstLow.i),y(firstLow.v),x(lastLow.i),y(lastLow.v),'#78c4ff','UPTREND GUIDE');
+          drawLine(x(firstHigh.i),y(firstHigh.v),x(lastHigh.i),y(lastHigh.v),'#e7bd72','RESISTANCE GUIDE');
+        } else if(strategy==='support-resistance'){
+          drawLine(pad.left,y(lowPoint.v),width-pad.right,y(lowPoint.v),'#e7bd72','SUPPORT ZONE',false);
+          drawLine(pad.left,y(highPoint.v),width-pad.right,y(highPoint.v),'#78c4ff','RESISTANCE ZONE',false);
+        } else if(strategy==='breakout'){
+          const level= min+span*.68;
+          drawLine(pad.left,y(level),width-pad.right,y(level),'#e7bd72','BREAKOUT LEVEL');
+          if(data.length>8){
+            const retestX=x(Math.floor(data.length*.78));
+            ctx.save();ctx.fillStyle='rgba(120,196,255,.12)';ctx.fillRect(retestX,y(level)-9,width-pad.right-retestX,18);
+            ctx.fillStyle='#a9d8ff';ctx.font='10px system-ui';ctx.fillText('RETEST AREA',retestX+5,y(level)-14);ctx.restore();
+          }
+        } else if(strategy==='supply-demand'){
+          const zoneH=Math.max(8,plotH*.045);
+          ctx.save();ctx.fillStyle='rgba(40,201,154,.13)';ctx.fillRect(pad.left,y(lowPoint.v)-zoneH/2,plotW,zoneH);
+          ctx.fillStyle='rgba(241,109,123,.12)';ctx.fillRect(pad.left,y(highPoint.v)-zoneH/2,plotW,zoneH);
+          ctx.strokeStyle='rgba(40,201,154,.7)';ctx.strokeRect(pad.left,y(lowPoint.v)-zoneH/2,plotW,zoneH);
+          ctx.strokeStyle='rgba(241,109,123,.7)';ctx.strokeRect(pad.left,y(highPoint.v)-zoneH/2,plotW,zoneH);
+          ctx.fillStyle='#8ee5c7';ctx.font='10px system-ui';ctx.textAlign='left';ctx.fillText('DEMAND ZONE',pad.left+6,y(lowPoint.v)-zoneH/2-5);
+          ctx.fillStyle='#ff9ba5';ctx.fillText('SUPPLY ZONE',pad.left+6,y(highPoint.v)-zoneH/2-5);ctx.restore();
+        }
+      }
     }
     ctx.textAlign='left';ctx.fillStyle='#8ea5ba';ctx.font='10px system-ui';ctx.fillText(tab==='patterns'?pattern.name:tab==='examples'?activeSetup[0]:'Interactive training chart',pad.left,height-9)
-  },[tab,baseBars,interactiveBars,progress,stageIndex,selectedCandle,patternOHLC,pattern.name,activeSetup])
+  },[tab,baseBars,interactiveBars,progress,stageIndex,selectedCandle,patternOHLC,pattern.name,activeSetup,strategy])
 
   useEffect(()=>{
     draw()
@@ -261,6 +298,17 @@ export default function ChartSkillsLab() {
         <div className="nx-csl-panel-title"><div><span>03 · CANDLE FORMATION BUILDER</span><h3>{pattern.name}</h3><p>Adjust the body and wick lengths to see how the candle's classification changes.</p></div></div>
         <div className="nx-csl-chart-toolbar"><label>Formation<select value={patternIndex} onChange={e=>{const i=Number(e.target.value),p=PATTERNS[i];setPatternIndex(i);setBodySize(Math.abs(p.c-p.o)*1.8);setUpperWick((p.h-Math.max(p.o,p.c))*1.8);setLowerWick((Math.min(p.o,p.c)-p.l)*1.8)}}>{PATTERNS.map((p,i)=><option key={p.name} value={i}>{p.name}</option>)}</select></label><span className="nx-csl-stage-count">{PATTERNS.length} PRESETS</span></div>
       </>}
+      <div className="nx-csl-strategy-toolbar">
+        <label htmlFor="nx-csl-strategy">Strategy overlay</label>
+        <select id="nx-csl-strategy" value={strategy} onChange={e=>setStrategy(e.target.value)}>
+          <option value="none">No strategy · Chart patterns only</option>
+          <option value="trendline">Trendline strategy</option>
+          <option value="support-resistance">Support &amp; Resistance</option>
+          <option value="breakout">Breakout &amp; Retest</option>
+          <option value="supply-demand">Supply &amp; Demand Zones</option>
+        </select>
+        <small>{strategy==='none'?'Focus on identifying the pattern, its boundaries and breakout confirmation.':'The selected price-action drawings are shown directly on the chart. Select No strategy to hide this strategy overlay.'}</small>
+      </div>
       <div className="nx-csl-canvas-host" ref={hostRef}>
         <canvas ref={canvasRef} aria-label="Interactive candlestick chart" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} style={{display:'block',maxWidth:'100%',touchAction:tab==='interactive'?'none':'pan-y',cursor:tab==='interactive'?'ns-resize':'default'}} />
       </div>
