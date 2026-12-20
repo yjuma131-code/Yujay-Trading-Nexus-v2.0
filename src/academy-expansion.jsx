@@ -45,6 +45,38 @@ export const extraCurriculum = [
     ['Drawdown mathematics','Compounding losses, recovery percentages and risk-of-ruin intuition.'],
     ['Portfolio-level risk limits','Daily loss limits, weekly limits, exposure caps and stop-trading rules.'],
     ['Performance statistics','Expectancy, profit factor, average R, sample size and uncertainty.']
+  ]},
+  { id:'geopolitics', title:'Geopolitics & global market events', level:'ADVANCED', lessons:[
+    ['How geopolitics moves markets','How political decisions and uncertainty change expectations, trade, supply and risk pricing.'],
+    ['Wars, conflicts and energy supply','Supply disruption, shipping routes, sanctions, inventories and safe-haven assumptions.'],
+    ['Sanctions, tariffs and trade restrictions','How restrictions alter trade flows, costs, currencies, company earnings and supply chains.'],
+    ['Elections, policy shifts and political risk','Assess policy proposals, fiscal plans, regulation and uncertainty without treating polls as certainties.'],
+    ['Diplomacy, alliances and trade agreements','How treaties, regional blocs and diplomatic changes influence commerce and investment.'],
+    ['Build a geopolitical event analysis','Use scenarios, transmission channels, expectations and invalidation rather than headline trading.']
+  ]},
+  { id:'central-banks', title:'Central banks & the monetary system', level:'ADVANCED', lessons:[
+    ['What central banks do','Mandates, policy tools, independence, credibility and differences between jurisdictions.'],
+    ['Federal Reserve and the US dollar','FOMC decisions, statements, projections, press conferences and global dollar transmission.'],
+    ['ECB, Bank of England and other major banks','Compare policy frameworks and understand why central-bank paths can diverge.'],
+    ['Monetary policy and interest-rate expectations','Policy rates, yield curves, forward guidance, tightening, easing and repricing.'],
+    ['Banking system, credit and liquidity','Commercial bank balance sheets, deposits, lending, reserves and credit conditions.'],
+    ['Quantitative easing, tightening and money markets','Asset purchases, balance-sheet reduction, repo markets and liquidity effects.']
+  ]},
+  { id:'institutions', title:'Institutions, capital flows & market plumbing', level:'PRO', lessons:[
+    ['Who participates in global markets','Commercial banks, asset managers, hedge funds, insurers, pension funds, corporates and sovereign entities.'],
+    ['Institutional order flow and liquidity','Execution, market impact, order splitting, liquidity provision and why no single group controls every move.'],
+    ['Hedge funds, asset managers and mandates','Objectives, constraints, leverage, benchmarks and different investment horizons.'],
+    ['Sovereign wealth funds and reserve managers','Foreign-exchange reserves, diversification, strategic allocation and public disclosures.'],
+    ['Interbank markets and currency funding','Spot, forwards, swaps, funding currencies, basis and cross-border financing.'],
+    ['Reading positioning and flow data carefully','COT reports, fund flows, open interest and positioning limitations.']
+  ]},
+  { id:'global-economy', title:'Global economics & cross-market relationships', level:'ADVANCED', lessons:[
+    ['Economic growth and business cycles','Expansion, slowdown, recession, leading indicators and limits of forecasting.'],
+    ['Inflation, wages and purchasing power','CPI, PCE, producer prices, wage growth, inflation expectations and real income.'],
+    ['Employment, productivity and output','Labour-market measures, participation, productivity, GDP components and revisions.'],
+    ['Currencies, bonds, yields and equities','Rate differentials, bond prices, equity discount rates and changing correlations.'],
+    ['Global trade, supply chains and current accounts','Imports, exports, trade balances, capital accounts and currency pressure channels.'],
+    ['Build a multi-asset macro dashboard','Combine economic calendars, yield curves, currencies, commodities and risk measures.']
   ]}
 ]
 
@@ -266,6 +298,27 @@ export function LessonGuide({course,lesson,onComplete,completed}) {
     steps=['Write the reason for the trade before entry.','Record the emotional state and whether all rules were met.','Use a checklist to slow down impulsive decisions.','Review a group of trades rather than judging one outcome.','Define a break rule after a daily loss limit or emotional trigger.']
     pitfalls=['Changing rules after a single loss.','Confusing confidence with evidence.','Increasing risk to recover money quickly.']
     drill='Review five past decisions and grade rule adherence separately from profit or loss.'
+  }
+  } else if(topic.includes('geopolitic')||topic.includes('sanction')||topic.includes('tariff')||topic.includes('election')||topic.includes('war')||topic.includes('conflict')||topic.includes('diplomacy')||topic.includes('trade agreement')||topic.includes('shipping route')) {
+    explain='Geopolitical analysis asks how political events may change economic incentives, trade routes, energy availability, regulation, fiscal policy and expectations. Markets respond to what was expected, what changes in future cash flows or risk, how much is already priced in, and how investors are positioned. Map the transmission channel from event to affected economy or industry to asset price. Use scenarios and probabilities, not certainty; an apparent safe haven can fall if rates, liquidity or currency dynamics dominate.';
+    steps=['Describe the event using verified facts and separate confirmed developments from speculation.','Identify the economic channel: supply, demand, trade, sanctions, fiscal policy, regulation, transport or risk appetite.','List directly exposed countries, industries, currencies and commodities.','Compare the development with prior expectations and assess what may already be priced in.','Build base, upside and downside scenarios with observable evidence that would change the assessment.','Define execution risks and avoid trading unverified breaking headlines.'];
+    pitfalls=['Assuming every war or crisis automatically makes gold or the dollar rise.','Treating rumours or political rhetoric as confirmed policy.','Ignoring that markets may have anticipated the event.','Confusing a short volatility spike with a lasting fundamental change.'];
+    drill='Choose a historical election, sanctions announcement or supply disruption. Map the verified event, transmission channels, affected markets, expected versus actual reaction and one alternative explanation.';
+  } else if(topic.includes('central bank')||topic.includes('federal reserve')||topic.includes('fomc')||topic.includes('monetary policy')||topic.includes('quantitative easing')||topic.includes('quantitative tightening')||topic.includes('banking system')||topic.includes('money market')||topic.includes('interest-rate expectation')) {
+    explain='Central banks influence financial conditions through policy rates, communication, liquidity operations and sometimes asset purchases or balance-sheet reduction. Markets price expected future policy, not just the current rate. A decision matching consensus can still move markets if the statement, projections, vote or press conference changes the expected path. Commercial banks transmit policy through lending, deposits, funding and risk appetite; these channels differ by country.';
+    steps=['Identify the central bank, its mandate and the policy instrument.','Read the decision alongside the statement, projections, vote and press-conference details.','Compare the outcome with market expectations and the previous policy path.','Trace likely effects through yields, currency differentials, credit conditions and asset valuations.','Check whether liquidity operations or banking stress alter the normal transmission channel.','Record what future data or communication would confirm or challenge the interpretation.'];
+    pitfalls=['Assuming a rate increase always strengthens a currency immediately.','Looking only at the headline rate and ignoring guidance.','Treating quantitative easing as a guarantee that asset prices must rise.','Assuming every country has the same central-bank mandate.'];
+    drill='Compare two historical central-bank decisions. Record expected and actual decisions, guidance changes, yield and currency responses, and how the reaction evolved.';
+  } else if(topic.includes('institution')||topic.includes('hedge fund')||topic.includes('asset manager')||topic.includes('sovereign wealth')||topic.includes('interbank')||topic.includes('capital flow')||topic.includes('order flow')||topic.includes('positioning')||topic.includes('cot report')) {
+    explain='Markets bring together participants with different mandates, horizons, funding sources and constraints. Banks intermediate client flow and provide liquidity; asset managers allocate against mandates and benchmarks; hedge funds use varied strategies; pension funds and insurers manage long-term liabilities; corporates hedge commercial exposures; reserve managers manage official assets. No group is a single coordinated actor. Public positioning and flow reports are incomplete snapshots, not a complete view of every order or motive.';
+    steps=['Identify the participant and its likely objective, horizon and constraints.','Distinguish investment, hedging, market-making and speculative activity.','Understand how funding, leverage, collateral and liquidity affect behaviour.','Use public positioning or fund-flow data with its reporting delay and coverage limitations.','Connect flows to price only when timing, market structure and alternative explanations support the hypothesis.'];
+    pitfalls=['Claiming one institution or group controls the whole market.','Treating COT or open-interest data as complete real-time order flow.','Assuming a large position is speculation rather than a hedge.'];
+    drill='Select one public positioning or fund-flow report. Explain who is represented, who is missing, when data was collected and what conclusions cannot safely be drawn.';
+  } else if(topic.includes('global economy')||topic.includes('business cycle')||topic.includes('employment')||topic.includes('productivity')||topic.includes('current account')||topic.includes('cross-market')||topic.includes('macro dashboard')||topic.includes('global trade')||topic.includes('yield curve')) {
+    explain='Global macro analysis links economic activity to prices through several channels: growth affects earnings and demand; inflation influences purchasing power and policy; employment and wages shape household income and costs; yields influence borrowing costs and asset valuations; trade and capital flows affect currencies and funding. Relationships are conditional, can change across regimes and may be overwhelmed by positioning or liquidity. A dashboard organises evidence; it does not mechanically predict prices.';
+    steps=['Choose the economy and time horizon relevant to the market.','Track growth, inflation, labour conditions, policy expectations and trade data.','Compare releases with consensus, previous values and revisions.','Trace channels into bond yields, currencies, equities and relevant commodities.','Check correlations across periods and note when they break down.','Write a scenario with explicit evidence that would change your view.'];
+    pitfalls=['Assuming one indicator explains an entire market move.','Treating historical correlation as a permanent causal relationship.','Ignoring revisions, base effects and seasonal adjustments.','Combining releases from different periods as if simultaneous.'];
+    drill='Build a one-page dashboard for one major economy with growth, inflation, labour, policy, yields and currency measures; explain how each could affect one chosen market.';
   }
   return <div className="nx-lesson-guide">
     <section><span className="nx-kicker">01 / LEARNING OBJECTIVE</span><h3>What you should understand</h3><p>By the end of this lesson, you should be able to explain <strong>{title.toLowerCase()}</strong> clearly, recognise where it is useful and identify its limitations.</p></section>
