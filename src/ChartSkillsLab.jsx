@@ -95,15 +95,16 @@ export default function ChartSkillsLab() {
   const [selectedCandle,setSelectedCandle]=useState(30)
   const [editedBars,setEditedBars]=useState(null)
   const [patternIndex,setPatternIndex]=useState(0)
-  const [bodySize,setBodySize]=useState(48)
-  const [upperWick,setUpperWick]=useState(22)
-  const [lowerWick,setLowerWick]=useState(28)
+  const [bodySize,setBodySize]=useState(2)
+  const [upperWick,setUpperWick]=useState(70)
+  const [lowerWick,setLowerWick]=useState(68)
   const [drag,setDrag]=useState(null)
   const canvasRef=useRef(null)
   const hostRef=useRef(null)
   const sizeRef=useRef({width:900,height:390,dpr:1})
   const progressRef=useRef(progress)
   const bars=useMemo(()=>editedBars||makeBars(exampleIndex),[editedBars,exampleIndex])
+  const interactiveBars=useMemo(()=>{const group=timeframe==='H4'?4:timeframe==='D1'?12:1;const out=[];for(let i=0;i<bars.length;i+=group){const chunk=bars.slice(i,i+group);out.push({open:chunk[0].open,high:Math.max(...chunk.map(v=>v.high)),low:Math.min(...chunk.map(v=>v.low)),close:chunk[chunk.length-1].close})}return out},[bars,timeframe])
   const stageIndex=Math.min(6,Math.floor(progress/100*7))
   const activeSetup=SETUPS[exampleIndex]
   const pattern=PATTERNS[patternIndex]
@@ -128,7 +129,7 @@ export default function ChartSkillsLab() {
     ctx.clearRect(0,0,width,height)
     ctx.fillStyle='#09131f';ctx.fillRect(0,0,width,height)
     const pad={left:42,right:18,top:20,bottom:30},plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom
-    const source=tab==='patterns'?[{open:patternOHLC.o,high:patternOHLC.h,low:patternOHLC.l,close:patternOHLC.c}]:bars
+    const source=tab==='patterns'?[{open:patternOHLC.o,high:patternOHLC.h,low:patternOHLC.l,close:patternOHLC.c}]:tab==='interactive'?interactiveBars:bars
     const visible=tab==='examples'?Math.max(3,Math.ceil(source.length*clamp(progress/100,0.02,1))):source.length
     const data=source.slice(0,visible)
     const min=Math.min(...data.map(x=>x.low))-1,max=Math.max(...data.map(x=>x.high))+1,span=Math.max(.001,max-min)
@@ -150,7 +151,7 @@ export default function ChartSkillsLab() {
         if(chartType==='area'&&tab==='interactive'){ctx.lineTo(x(data.length-1),pad.top+plotH);ctx.lineTo(x(0),pad.top+plotH);ctx.closePath();ctx.fillStyle='rgba(75,164,220,.18)';ctx.fill();ctx.beginPath();data.forEach((b,i)=>{if(i===0)ctx.moveTo(x(i),y(b.close));else ctx.lineTo(x(i),y(b.close))})}
         ctx.strokeStyle='#78c4ff';ctx.lineWidth=2;ctx.stroke()
       }
-      if((tab==='examples'&&stageIndex===0)||(tab==='interactive'&&chartType==='candles')){
+      if(tab==='examples'||(tab==='interactive'&&chartType==='candles')){
         data.forEach((b,i)=>{const xx=x(i),yo=y(b.open),yc=y(b.close),bull=b.close>=b.open;ctx.strokeStyle=bull?'#28c99a':'#f16d7b';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(xx,y(b.high));ctx.lineTo(xx,y(b.low));ctx.stroke();ctx.fillRect(xx-candleW/2,Math.min(yo,yc),candleW,Math.max(2,Math.abs(yc-yo)))})
       }
       if(tab==='examples'&&stageIndex>=1&&stageIndex<=6){ctx.strokeStyle='#78c4ff';ctx.lineWidth=2;ctx.beginPath();data.forEach((b,i)=>{if(i===0)ctx.moveTo(x(i),y(b.close));else ctx.lineTo(x(i),y(b.close))});ctx.stroke()}
@@ -216,15 +217,15 @@ export default function ChartSkillsLab() {
   const pointerMove=e=>{
     if(!drag)return
     const rect=canvasRef.current.getBoundingClientRect(),height=sizeRef.current.height,pad={top:20,bottom:30}
-    const data=bars,min=Math.min(...data.map(v=>v.low))-1,max=Math.max(...data.map(v=>v.high))+1
+    const data=interactiveBars,min=Math.min(...data.map(v=>v.low))-1,max=Math.max(...data.map(v=>v.high))+1
     const value=max-(e.clientY-rect.top-pad.top)/(height-pad.top-pad.bottom)*(max-min)
     const delta=(drag.startY-e.clientY)/(height-pad.top-pad.bottom)*(max-min)
     setEditedBars(current=>{
-      const next=[...(current||makeBars(exampleIndex))]
+      const next=[...(current||interactiveBars)]
       const b={...drag.original}
-      if(drag.part==='high')b.high=Math.max(b.open,b.close,value)
-      if(drag.part==='low')b.low=Math.min(b.open,b.close,value)
-      if(drag.part==='body'){const d=delta;b.open=drag.original.open+d;b.close=drag.original.close+d;b.high=drag.original.high+d;b.low=drag.original.low+d}
+      if(drag.part==='high')b.high=Math.max(b.open,b.close,clamp(value,min,max))
+      if(drag.part==='low')b.low=Math.min(b.open,b.close,clamp(value,min,max))
+      if(drag.part==='body'){const d=clamp(delta,min-drag.original.low,max-drag.original.high);b.open=drag.original.open+d;b.close=drag.original.close+d;b.high=drag.original.high+d;b.low=drag.original.low+d}
       next[drag.idx]=b;return next
     })
   }
@@ -268,7 +269,7 @@ export default function ChartSkillsLab() {
         <div className="nx-csl-stage-copy"><span>{stageIndex+1} / 7 · {stageCaption.title}</span><p>{stageCaption.caption}</p><small>{activeSetup[1]} · Training example, not a live trading signal.</small></div>
       </>}
       {tab==='interactive'&&(()=>{
-        const b=bars[selectedCandle]||bars[0],c=classifyCandle(b.open,b.high,b.low,b.close)
+        const b=interactiveBars[selectedCandle]||interactiveBars[0],c=classifyCandle(b.open,b.high,b.low,b.close)
         return <div className="nx-csl-live-readout"><div className="nx-csl-ohcl">{[['OPEN',b.open],['HIGH',b.high],['LOW',b.low],['CLOSE',b.close]].map(([k,v])=><span key={k}>{k}<b>{Number(v).toFixed(2)}</b></span>)}</div><h4>{c.name}</h4><p>{c.explanation}</p><small>Body {c.body.toFixed(2)} · Upper wick {c.upper.toFixed(2)} · Lower wick {c.lower.toFixed(2)} · {timeframe}</small><span className="nx-csl-drag-hint"><MoveVertical size={14}/> Drag near the candle's top wick, bottom wick or body.</span></div>
       })()}
       {tab==='patterns'&&<>
