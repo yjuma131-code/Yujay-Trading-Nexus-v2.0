@@ -1,83 +1,182 @@
-import { useMemo, useState } from 'react'
-import { RotateCcw, MoveHorizontal, CandlestickChart, Activity, Info } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { createChart, CandlestickSeries, LineSeries } from 'lightweight-charts'
+import { RotateCcw, Crosshair, Minus, TrendingUp, Layers3, Info } from 'lucide-react'
 import './chart-skills-lab.css'
 
-const candleTypes = [
-  { id:'doji', name:'Doji', note:'Open and close are almost equal. It signals indecision, not an automatic reversal.', body:5, upper:48, lower:46, color:'neutral' },
-  { id:'hammer', name:'Hammer', note:'A small body near the top with a long lower wick. Look for it after a decline and wait for confirmation.', body:24, upper:10, lower:72, color:'up' },
-  { id:'shooting', name:'Shooting star', note:'A small body near the bottom with a long upper wick. It can warn of rejection after a rise.', body:24, upper:72, lower:10, color:'down' },
-  { id:'hanging', name:'Hanging man', note:'Hammer-like shape after an advance. Context and bearish follow-through matter.', body:24, upper:10, lower:72, color:'down' },
-  { id:'inverted', name:'Inverted hammer', note:'Long upper wick after a decline. It suggests buyers tested higher prices; confirmation is needed.', body:24, upper:72, lower:10, color:'up' },
-  { id:'spinning', name:'Spinning top', note:'Small real body with wicks on both sides. It shows two-sided price exploration.', body:18, upper:38, lower:38, color:'neutral' }
-]
-const patterns = [
-  { id:'breakout', name:'Breakout', type:'Continuation / reversal possibility', note:'Price closes beyond a defined support or resistance zone. A close is more meaningful than a brief wick through the level.', level:115, points:'30,175 75,155 120,165 165,125 205,140 245,105 280,112 315,65 355,38' },
-  { id:'fakeout', name:'False breakout (fakeout)', type:'Failed break', note:'Price moves beyond a level but returns inside the range. Watch for a close back within the range; the move can trap breakout traders.', level:105, points:'30,155 75,135 120,150 165,95 205,65 240,118 275,142 315,128 355,150' },
-  { id:'retest', name:'Break and retest', type:'Potential confirmation', note:'After breaking a level, price revisits it and holds from the other side. A retest can fail, so define invalidation.', level:118, points:'30,190 75,170 120,175 165,130 205,78 245,100 280,118 315,90 355,60' },
-  { id:'double', name:'Double top', type:'Potential bearish reversal', note:'Two highs form near a similar price with a reaction low between them. A neckline break is commonly watched for confirmation.', level:145, points:'30,175 75,125 115,70 150,115 185,150 220,112 255,72 290,120 325,155 355,170' },
-  { id:'head', name:'Head and shoulders', type:'Potential bearish reversal', note:'A left shoulder, higher head and lower right shoulder form around a neckline. A neckline break is a possible confirmation, not a guarantee.', level:155, points:'25,170 65,100 100,145 155,55 205,145 250,105 290,150 330,180 355,190' }
-]
+const makeBars = (count=150) => {
+  let price=1.0842
+  return Array.from({length:count},(_,i)=>{
+    const drift=Math.sin(i/11)*0.00016 + Math.cos(i/23)*0.0001
+    const impulse=Math.sin(i*1.73)*0.00038 + Math.cos(i*.49)*0.00022 + drift
+    const open=price
+    const close=Math.max(.8,open+impulse)
+    const high=Math.max(open,close)+Math.abs(Math.sin(i*1.21))*.00023
+    const low=Math.min(open,close)-Math.abs(Math.cos(i*1.37))*.00021
+    price=close
+    return {time:Math.floor(Date.UTC(2025,0,1)/1000)+i*86400,open,high,low,close}
+  })
+}
 
-export default function ChartSkillsLab() {
-  const [candleId,setCandleId] = useState('doji')
-  const [body,setBody] = useState(5)
-  const [upper,setUpper] = useState(48)
-  const [lower,setLower] = useState(46)
-  const [patternId,setPatternId] = useState('breakout')
-  const [showSteps,setShowSteps] = useState(false)
-  const candle = candleTypes.find(x=>x.id===candleId) || candleTypes[0]
-  const pattern = patterns.find(x=>x.id===patternId) || patterns[0]
-  const candleColor = candleId==='doji'||candleId==='spinning' ? '#91a4b8' : candle.color==='down' ? '#f07883' : '#42c99b'
-  const closeGap = Math.max(2,Math.round(body/2))
-  const candleShape = useMemo(()=>({body,upper,lower}),[body,upper,lower])
-  const chooseCandle = item => {setCandleId(item.id);setBody(item.body);setUpper(item.upper);setLower(item.lower)}
-  const reset = () => chooseCandle(candleTypes[0])
-  return <main className="nx-chart-skills">
-    <header className="nx-csl-intro"><span>HANDS-ON CHART TRAINING</span><h2>Build it. Move it. Understand it.</h2><p>Change the candle's body and wicks, then study how price behaves around important chart levels. These are learning simulations, not live market signals.</p></header>
-    <section className="nx-csl-panel">
-      <div className="nx-csl-panel-title"><div><span>01 · CANDLE CONSTRUCTION</span><h3>Build a candlestick yourself</h3><p>Choose a shape or move the controls to create your own candle.</p></div><CandlestickChart size={22}/></div>
-      <div className="nx-csl-candle-grid">
-        <div className="nx-csl-stage">
-          <div className="nx-csl-stage-label"><span>LIVE CANDLE PREVIEW</span><small>OHLC MODEL</small></div>
-          <svg viewBox="0 0 320 300" role="img" aria-label={'Adjustable '+candle.name+' candlestick'}>
-            {[45,95,145,195,245].map(y=><path key={y} d={'M20 '+y+'H300'} stroke="#25384a" strokeDasharray="3 6"/>)}
-            <path d="M160 32V268" stroke="#53687b" strokeDasharray="3 5"/>
-            <line x1="160" x2="160" y1={150-upper*1.7} y2={150+lower*1.7} stroke={candleColor} strokeWidth="5" strokeLinecap="round"/>
-            <rect x="125" y={150-closeGap-body/2} width="70" height={Math.max(5,body)} rx="4" fill={candleColor} stroke={candleColor}/>
-            <path d="M195 150H235" stroke="#8da2b6" strokeDasharray="3 4"/><text x="240" y="154" fill="#b7c6d5" fontSize="10">Body</text>
-            <path d="M160 45H90L80 35" stroke="#8da2b6" strokeDasharray="3 4" fill="none"/><text x="25" y="30" fill="#b7c6d5" fontSize="10">Upper wick</text>
-            <path d="M160 255H90L80 265" stroke="#8da2b6" strokeDasharray="3 4" fill="none"/><text x="25" y="282" fill="#b7c6d5" fontSize="10">Lower wick</text>
-          </svg>
-          <div className="nx-csl-readout"><span>OPEN <b>1.08420</b></span><span>HIGH <b>1.08510</b></span><span>LOW <b>1.08310</b></span><span>CLOSE <b>1.084{String(20+closeGap).padStart(2,'0')}</b></span></div>
-        </div>
-        <div className="nx-csl-controls">
-          <div className="nx-csl-presets">{candleTypes.map(item=><button key={item.id} className={candleId===item.id?'active':''} onClick={()=>chooseCandle(item)}>{item.name}</button>)}</div>
-          <label>Real body size <b>{body}</b><input type="range" min="4" max="90" value={body} onChange={e=>setBody(Number(e.target.value))}/></label>
-          <label>Upper wick length <b>{upper}</b><input type="range" min="2" max="90" value={upper} onChange={e=>setUpper(Number(e.target.value))}/></label>
-          <label>Lower wick length <b>{lower}</b><input type="range" min="2" max="90" value={lower} onChange={e=>setLower(Number(e.target.value))}/></label>
-          <div className="nx-csl-explain"><strong>{candle.name}</strong><p>{candle.note}</p><small>Tip: the same shape can mean different things depending on trend, location and confirmation.</small></div>
-          <button className="nx-csl-reset" onClick={reset}><RotateCcw size={14}/> Reset candle</button>
-        </div>
+function CandleAnatomy() {
+  const [open,setOpen]=useState(50)
+  const [close,setClose]=useState(72)
+  const [high,setHigh]=useState(94)
+  const [low,setLow]=useState(18)
+  const [drag,setDrag]=useState(null)
+  const svgRef=useRef(null)
+  const bullish=close>=open
+  const color=bullish?'#27c997':'#f16d7b'
+  const top=Math.max(open,close),bottom=Math.min(open,close)
+  const bodyHeight=Math.max(3,Math.abs(open-close))
+  const upperWick=high-top,lowerWick=bottom-low
+  const name=bodyHeight<=5?'Doji':lowerWick>bodyHeight*1.8&&upperWick<bodyHeight?'Hammer':upperWick>bodyHeight*1.8&&lowerWick<bodyHeight?'Shooting star':bullish?'Bullish candle':'Bearish candle'
+  const explanation=bodyHeight<=5?'The opening and closing prices are almost equal. Buyers and sellers finished the period near balance.':name==='Hammer'?'The lower wick is much longer than the body. Sellers pushed price down, but buyers recovered before the candle closed.':name==='Shooting star'?'The upper wick is much longer than the body. Buyers pushed price higher, but sellers forced price back before the close.':bullish?'The close is above the open. Buyers moved price higher during this period.':'The close is below the open. Sellers moved price lower during this period.'
+  const y=value=>210-(value*1.8)
+  const change=(event)=>{
+    if(!drag||!svgRef.current)return
+    const rect=svgRef.current.getBoundingClientRect()
+    const scale=360/rect.width
+    const localY=(event.clientY-rect.top)*scale
+    const value=Math.max(5,Math.min(98,(210-localY)/1.8))
+    if(drag==='open')setOpen(Math.min(high,Math.max(low,value)))
+    if(drag==='close')setClose(Math.min(high,Math.max(low,value)))
+    if(drag==='high')setHigh(Math.max(value,open,close))
+    if(drag==='low')setLow(Math.min(value,open,close))
+  }
+  const start=(which)=>(event)=>{event.preventDefault();setDrag(which);event.currentTarget.setPointerCapture?.(event.pointerId)}
+  return <section className="nx-csl-panel nx-csl-anatomy">
+    <div className="nx-csl-panel-title"><div><span>01 · INTERACTIVE CANDLE</span><h3>Move the prices. Build the candle.</h3><p>Drag the labelled handles on the candle. Its direction, shape, name and explanation update as you move them.</p></div></div>
+    <div className="nx-csl-anatomy-grid">
+      <div className="nx-csl-candle-stage">
+        <div className="nx-csl-stage-label"><span>LIVE CANDLE MODEL</span><small>DRAG THE PRICE HANDLES</small></div>
+        <svg ref={svgRef} viewBox="0 0 360 230" role="img" aria-label="Interactive candlestick with draggable open, close, high and low price markers" onPointerMove={change} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)}>
+          {[30,70,110,150,190].map(v=><g key={v}><path d={'M20 '+v+'H340'} stroke="#31465a" strokeDasharray="3 6"/><text x="24" y={v-5} fill="#91a7bb" fontSize="8">{(1.080+v*.0001).toFixed(4)}</text></g>)}
+          <line x1="180" x2="180" y1={y(high)} y2={y(low)} stroke={color} strokeWidth="5" strokeLinecap="round"/>
+          <rect x="151" y={y(top)} width="58" height={Math.max(4,bodyHeight*1.8)} rx="3" fill={color}/>
+          <line x1="180" x2="270" y1={y(open)} y2={y(open)} stroke="#e6c27c" strokeWidth="1.5" strokeDasharray="4 4"/>
+          <line x1="180" x2="270" y1={y(close)} y2={y(close)} stroke="#78c4ff" strokeWidth="1.5" strokeDasharray="4 4"/>
+          <text x="276" y={y(open)+3} fill="#e6c27c" fontSize="10">OPEN</text>
+          <text x="276" y={y(close)+3} fill="#78c4ff" fontSize="10">CLOSE</text>
+          <text x="180" y={Math.max(12,y(high)-8)} textAnchor="middle" fill="#c9d7e5" fontSize="9">UPPER WICK</text>
+          <text x="180" y={Math.min(222,y(low)+16)} textAnchor="middle" fill="#c9d7e5" fontSize="9">LOWER WICK</text>
+          <text x="180" y={(y(top)+y(bottom))/2+3} textAnchor="middle" fill="#07131c" fontSize="10" fontWeight="700">BODY</text>
+          {[
+            ['high',high,'#e6c27c'],['open',open,'#e6c27c'],['close',close,'#78c4ff'],['low',low,'#e6c27c']
+          ].map(([key,value,fill])=><g key={key} onPointerDown={start(key)} style={{cursor:'ns-resize',touchAction:'none'}}>
+            <circle cx="180" cy={y(value)} r="9" fill={fill} stroke="#07131c" strokeWidth="2"/>
+            <circle cx="180" cy={y(value)} r="16" fill="transparent"/>
+          </g>)}
+        </svg>
+        <div className="nx-csl-price-readout"><span>OPEN <b>{(1.080+open*.0001).toFixed(5)}</b></span><span>HIGH <b>{(1.080+high*.0001).toFixed(5)}</b></span><span>LOW <b>{(1.080+low*.0001).toFixed(5)}</b></span><span>CLOSE <b>{(1.080+close*.0001).toFixed(5)}</b></span></div>
+        <div className="nx-csl-anatomy-legend"><span><i className="open-dot"/> Open handle</span><span><i className="close-dot"/> Close handle</span><span>↕ Drag a handle vertically</span></div>
       </div>
-    </section>
-    <section className="nx-csl-panel">
-      <div className="nx-csl-panel-title"><div><span>02 · PRICE ACTION & CHART PATTERNS</span><h3>Read the level, not just the shape</h3><p>Select a scenario to see the important price level and what a trader watches next.</p></div><Activity size={22}/></div>
-      <div className="nx-csl-pattern-tabs">{patterns.map(item=><button key={item.id} className={patternId===item.id?'active':''} onClick={()=>{setPatternId(item.id);setShowSteps(false)}}>{item.name}</button>)}</div>
-      <div className="nx-csl-pattern-grid">
-        <div className="nx-csl-chart">
-          <div className="nx-csl-chart-top"><span>ILLUSTRATIVE PRICE MOVEMENT</span><small>NOT LIVE DATA</small></div>
-          <svg viewBox="0 0 390 230" role="img" aria-label={pattern.name+' chart example'}>
-            {[35,80,125,170,215].map(y=><path key={y} d={'M18 '+y+'H375'} stroke="#25384a" strokeDasharray="3 6"/>)}
-            <path d={'M18 '+pattern.level+'H375'} stroke="#e4b968" strokeWidth="1.5" strokeDasharray="7 5"/>
-            <text x="22" y={pattern.level-8} fill="#e4c47f" fontSize="10">KEY LEVEL</text>
-            <polyline points={pattern.points} fill="none" stroke="#72bfff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-            <circle cx="355" cy={Number(pattern.points.split(' ').at(-1).split(',')[1])} r="5" fill="#72bfff"/>
-            {patternId==='fakeout'&&<path d="M205 62L230 30L252 30" stroke="#f07883" strokeWidth="1.5" fill="none"/ >}
-          </svg>
-          <div className="nx-csl-legend"><span><i/> Price path</span><span><i/> Support / resistance level</span></div>
-        </div>
-        <div className="nx-csl-pattern-copy"><span>{pattern.type}</span><h4>{pattern.name}</h4><p>{pattern.note}</p><button onClick={()=>setShowSteps(v=>!v)}>{showSteps?'Hide reading steps':'Show me how to read it'}</button>{showSteps&&<ol><li>Mark the important swing high, swing low or horizontal level.</li><li>Wait for the candle to close; a wick alone may be a false break.</li><li>Look for follow-through or a retest instead of chasing the first move.</li><li>Set an invalidation point and manage risk before considering an entry.</li></ol>}<div className="nx-csl-warning"><Info size={15}/> Patterns describe possible behaviour. They do not guarantee direction or profit.</div></div>
+      <div className="nx-csl-candle-explanation">
+        <span className="nx-csl-live-state" style={{color}}>{bullish?'BULLISH CANDLE':'BEARISH CANDLE'}</span>
+        <h3>{name}</h3><p>{explanation}</p>
+        <div className="nx-csl-price-facts"><div><small>REAL BODY</small><b>{bodyHeight.toFixed(0)} units</b></div><div><small>UPPER WICK</small><b>{upperWick.toFixed(0)} units</b></div><div><small>LOWER WICK</small><b>{lowerWick.toFixed(0)} units</b></div></div>
+        <div className="nx-csl-instruction"><Info size={16}/><span>Try dragging CLOSE below OPEN. The candle will turn bearish automatically. Drag it back above OPEN to make it bullish again.</span></div>
+        <button className="nx-csl-reset" onClick={()=>{setOpen(50);setClose(72);setHigh(94);setLow(18);setDrag(null)}}><RotateCcw size={14}/> Reset candle</button>
       </div>
-    </section>
-  </main>
+    </div>
+  </section>
+}
+
+function TechnicalChart() {
+  const host=useRef(null)
+  const chartRef=useRef(null)
+  const candleRef=useRef(null)
+  const lineRefs=useRef([])
+  const bars=useMemo(()=>makeBars(),[])
+  const [tool,setTool]=useState('cursor')
+  const [levels,setLevels]=useState([])
+  const [trendPoints,setTrendPoints]=useState([])
+  const [timeframe,setTimeframe]=useState('1D')
+  const [showAverage,setShowAverage]=useState(true)
+  const [selectedInfo,setSelectedInfo]=useState('Select a drawing tool, then click the chart to add your own analysis.')
+  const display=useMemo(()=>{
+    const group=timeframe==='1W'?5:timeframe==='1M'?20:1
+    const output=[]
+    for(let i=0;i<bars.length;i+=group){const chunk=bars.slice(i,i+group);output.push({time:chunk[0].time,open:chunk[0].open,high:Math.max(...chunk.map(x=>x.high)),low:Math.min(...chunk.map(x=>x.low)),close:chunk[chunk.length-1].close})}
+    return output
+  },[bars,timeframe])
+  useEffect(()=>{
+    if(!host.current)return
+    const chart=createChart(host.current,{width:host.current.clientWidth,height:390,layout:{background:{color:'#080f18'},textColor:'#c0cedb',fontFamily:'Inter,system-ui,sans-serif'},grid:{vertLines:{color:'rgba(164,190,214,.12)'},horzLines:{color:'rgba(164,190,214,.12)'}},rightPriceScale:{borderColor:'#53677b'},timeScale:{borderColor:'#53677b',timeVisible:false},crosshair:{vertLine:{color:'#78c4ff88'},horzLine:{color:'#78c4ff88'}}})
+    const candles=chart.addSeries(CandlestickSeries,{upColor:'#27c997',downColor:'#f16d7b',borderUpColor:'#27c997',borderDownColor:'#f16d7b',wickUpColor:'#27c997',wickDownColor:'#f16d7b'})
+    candles.setData(display)
+    chartRef.current=chart;candleRef.current=candles
+    const resize=()=>chart.applyOptions({width:host.current?.clientWidth||320})
+    const observer=new ResizeObserver(resize);observer.observe(host.current)
+    const click=param=>{
+      if(!param.point||!param.time)return
+      const price=candles.coordinateToPrice(param.point.y)
+      if(price===null)return
+      if(tool==='support'||tool==='resistance'){
+        const id=Date.now()+Math.random()
+        const color=tool==='support'?'#39c99b':'#f0bd68'
+        const line=candles.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title:tool==='support'?'Support':'Resistance'})
+        setLevels(v=>[...v,{id,tool,price,line}])
+        setSelectedInfo((tool==='support'?'Support':'Resistance')+' marked at '+price.toFixed(5)+'. Watch how price reacts when it revisits this level.')
+      }else if(tool==='trendline'){
+        setTrendPoints(v=>{
+          if(v.length===0){setSelectedInfo('First anchor set. Click a second point to finish your trendline.');return [{time:param.time,price}]}
+          const points=[...v,{time:param.time,price}]
+          const series=chart.addSeries(LineSeries,{color:'#78c4ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:true})
+          series.setData(points.sort((a,b)=>a.time-b.time))
+          lineRefs.current.push(series)
+          setSelectedInfo('Trendline added. It connects two selected swing points. Add another trendline to compare the market structure.')
+          return []
+        })
+      }else if(tool==='cursor')setSelectedInfo('Chart price: '+price.toFixed(5)+'. Move the crosshair across candles to inspect price and time.')
+    }
+    chart.subscribeClick(click)
+    chart.timeScale().fitContent()
+    return ()=>{observer.disconnect();chart.unsubscribeClick(click);chart.remove();chartRef.current=null;candleRef.current=null;lineRefs.current=[]}
+  },[tool])
+  useEffect(()=>{
+    if(candleRef.current){candleRef.current.setData(display);chartRef.current?.timeScale().fitContent()}
+  },[display])
+  useEffect(()=>{
+    if(!chartRef.current||!candleRef.current)return
+    if(showAverage){
+      const avg=chartRef.current.addSeries(LineSeries,{color:'#d7a9ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false})
+      let sum=0
+      avg.setData(display.map((bar,i)=>{sum+=bar.close;if(i>=9)sum-=display[i-9].close;return {time:bar.time,value:sum/Math.min(i+1,10)}}))
+      lineRefs.current.push(avg)
+    }
+  },[display,showAverage])
+  const clear=()=>{setLevels(v=>{v.forEach(x=>{try{candleRef.current?.removePriceLine(x.line)}catch{}});return []});lineRefs.current.forEach(x=>{try{chartRef.current?.removeSeries(x)}catch{}});lineRefs.current=[];setTrendPoints([]);setSelectedInfo('All drawings cleared. Start a fresh analysis.')}
+  return <section className="nx-csl-panel nx-csl-market">
+    <div className="nx-csl-panel-title"><div><span>02 · TECHNICAL ANALYSIS CHART</span><h3>Study price. Draw your analysis.</h3><p>Real OHLC candlesticks with a simulated training price series. Practise identifying structure and marking levels. This is not a live market feed.</p></div></div>
+    <div className="nx-csl-chart-toolbar">
+      <strong>EUR / USD <small>SIMULATED OHLC · TRAINING DATA</small></strong>
+      <div className="nx-csl-timeframes">{['1D','1W','1M'].map(x=><button key={x} className={timeframe===x?'active':''} onClick={()=>setTimeframe(x)}>{x}</button>)}</div>
+    </div>
+    <div className="nx-csl-drawing-tools">
+      <button className={tool==='cursor'?'active':''} onClick={()=>setTool('cursor')}><Crosshair size={15}/> Inspect</button>
+      <button className={tool==='support'?'active':''} onClick={()=>setTool('support')}><Minus size={15}/> Support</button>
+      <button className={tool==='resistance'?'active':''} onClick={()=>setTool('resistance')}><Minus size={15}/> Resistance</button>
+      <button className={tool==='trendline'?'active':''} onClick={()=>{setTool('trendline');setTrendPoints([])}}><TrendingUp size={15}/> Trendline</button>
+      <button className="nx-csl-clear" onClick={clear}><RotateCcw size={14}/> Clear drawings</button>
+    </div>
+    <div ref={host} className="nx-csl-real-chart" />
+    <div className="nx-csl-chart-footer"><label><input type="checkbox" checked={showAverage} onChange={e=>setShowAverage(e.target.checked)}/> Show 10-candle moving average</label><span>{levels.length} horizontal levels · {lineRefs.current.length} drawn lines</span></div>
+    <div className="nx-csl-analysis-note"><Info size={16}/><span>{selectedInfo}{trendPoints.length?' Select the second anchor point on the chart.':''}</span></div>
+    <div className="nx-csl-tool-guide"><div><b>Support</b><span>A price area where buying interest has previously slowed or stopped a decline.</span></div><div><b>Resistance</b><span>A price area where selling interest has previously slowed or stopped a rise.</span></div><div><b>Trendline</b><span>A diagonal line connecting meaningful swing lows or swing highs to study direction and structure.</span></div><div><b>Moving average</b><span>A smoothed view of recent closing prices. It follows price and can lag or give false signals.</span></div></div>
+  </section>
+}
+
+const chartPatterns=[
+  {name:'Bullish trend',detail:'Higher highs and higher lows suggest buyers are controlling the recent structure. A broken swing low can weaken that view.'},
+  {name:'Bearish trend',detail:'Lower highs and lower lows suggest sellers are controlling the recent structure. A break above a key swing high can weaken that view.'},
+  {name:'Range',detail:'Price is moving between a support area and a resistance area. Avoid assuming a breakout before it happens.'},
+  {name:'Break and retest',detail:'Price closes beyond a level, then revisits it. A retest may hold or fail; define invalidation before acting.'}
+]
+function StructurePractice(){
+ const [active,setActive]=useState(0)
+ return <section className="nx-csl-panel"><div className="nx-csl-panel-title"><div><span>03 · READING MARKET STRUCTURE</span><h3>Understand what price is doing.</h3><p>Use the candlestick chart above to practise identifying these structures.</p></div></div><div className="nx-csl-structure-tabs">{chartPatterns.map((x,i)=><button key={x.name} className={active===i?'active':''} onClick={()=>setActive(i)}>{x.name}</button>)}</div><div className="nx-csl-structure-copy"><b>{chartPatterns[active].name}</b><p>{chartPatterns[active].detail}</p></div></section>
+}
+
+export default function ChartSkillsLab(){
+ return <main className="nx-chart-skills"><header className="nx-csl-intro"><span>YUJAY NEXUS ACADEMY · CHART</span><h2>Chart & Technical Analysis</h2><p>One place to learn candle anatomy, read price action and practise technical analysis using interactive OHLC candlestick charts.</p></header><CandleAnatomy/><TechnicalChart/><StructurePractice/></main>
 }
