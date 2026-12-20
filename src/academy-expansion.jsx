@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { supabase } from './lib/supabase'
 import { BookOpen, Check, ChevronLeft, ChevronRight, RotateCcw, Search, ShieldCheck, Target, Trophy, Wallet, X } from 'lucide-react'
 
 export const extraCurriculum = [
@@ -115,10 +116,11 @@ export function StudyTools({curriculum}) {
   const tasks=['Read one lesson and write a five-line summary.','Identify the concept on three historical chart examples.','Complete a practice exercise without looking at the answer.','Record one mistake or uncertainty in your journal.','Review the topic again after 1, 3 and 7 days.']
   const toggle=(i)=>setPlan(v=>{const next={...v,[i]:!v[i]};localStorage.setItem('nx-study-plan-v1',JSON.stringify(next));return next})
   return <main className="nx-academy-content"><div className="nx-section-heading"><div><span className="nx-kicker">PERSONAL LEARNING TOOLKIT</span><h2>Study, remember and revise.</h2><p>A glossary, active-recall cards and a repeatable study routine.</p></div></div>
-    <div className="nx-study-tabs">{[['glossary','Glossary'],['flashcards','Flashcards'],['planner','Study plan'],['review','Revision queue']].map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</button>)}</div>
+    <div className="nx-study-tabs">{[['glossary','Glossary'],['flashcards','Flashcards'],['planner','Study plan'],['review','Revision queue'],['tutor','AI tutor']].map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</button>)}</div>
     {tab==='glossary'&&<><div className="nx-search-box"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search a trading term..."/>{search&&<button onClick={()=>setSearch('')}><X size={14}/></button>}</div><div className="nx-glossary-grid">{visible.map(([term,def])=><article key={term}><strong>{term}</strong><p>{def}</p></article>)}{!visible.length&&<p>No matching term. Try a shorter search.</p>}</div></>}
     {tab==='flashcards'&&<div className="nx-flashcard"><span className="nx-kicker">ACTIVE RECALL / CARD {card+1} OF {cards.length}</span><h3>{cards[card][0]}</h3>{revealed?<p>{cards[card][1]}</p>:<p className="nx-flashcard-hidden">Think of your answer, then reveal the explanation.</p>}<button className="nx-primary" onClick={()=>setRevealed(v=>!v)}>{revealed?'Hide answer':'Reveal answer'}</button><div className="nx-flashcard-controls"><button onClick={()=>{setCard(v=>(v+cards.length-1)%cards.length);setRevealed(false)}}><ChevronLeft size={15}/> Previous</button><button onClick={()=>{setCard(v=>(v+1)%cards.length);setRevealed(false)}}>Next card <ChevronRight size={15}/></button></div></div>}
     {tab==='review'&&<ReviewPlanner curriculum={curriculum}/>}
+    {tab==='tutor'&&<NexusTutor/>}
     {tab==='planner'&&<div className="nx-study-plan"><div className="nx-plan-progress"><strong>{tasks.filter((_,i)=>plan[i]).length}/{tasks.length}</strong><span>STUDY ROUTINE COMPLETE</span></div>{tasks.map((task,i)=><label key={i}><input type="checkbox" checked={!!plan[i]} onChange={()=>toggle(i)}/><span>{task}</span></label>)}<button className="nx-secondary" onClick={()=>{setPlan({});localStorage.removeItem('nx-study-plan-v1')}}><RotateCcw size={14}/> Reset routine</button></div>}
   </main>
 }
@@ -258,4 +260,29 @@ export function ReviewPlanner({curriculum}) {
     localStorage.setItem('nx-academy-review-dates-v1',JSON.stringify(next));setRefresh(v=>v+1)
   }
   return <section className="nx-review-panel"><div className="nx-review-summary"><div><strong>{due.length}</strong><span>REVIEWS DUE</span></div><div><strong>{items.length}</strong><span>COMPLETED TOPICS</span></div><div><strong>1 · 3 · 7 · 14</strong><span>DAY REVIEW CYCLE</span></div></div>{items.length?items.map(item=><article key={item.key} className="nx-review-item"><div><strong>{item.title}</strong><small>{item.course} · {item.days}-day interval</small><span>{item.remaining<=0?'Due for revision':('Due in '+item.remaining+' day'+(item.remaining===1?'':'s'))}</span></div><button className="nx-secondary" onClick={()=>markReviewed(item)}>{item.remaining<=0?'Reviewed':'Review now'} <Check size={13}/></button></article>):<div className="nx-empty-state"><BookOpen size={25}/><strong>No completed lessons yet</strong><span>Complete lessons in the curriculum to build your revision queue.</span></div>}<p className="nx-review-footnote">A spaced-repetition guide: revisit a lesson after 1, 3, 7 and 14 days. Marking a review schedules the next interval. This schedule is saved on this device.</p></section>
+}
+
+export function NexusTutor() {
+  const [messages,setMessages]=useState([{role:'model',text:'Welcome to Nexus Tutor. Ask me to explain a lesson, walk through a chart concept, create a practice question or clarify a trading term. I will teach the process and its limitations rather than promise market outcomes.'}])
+  const [draft,setDraft]=useState('')
+  const [loading,setLoading]=useState(false)
+  const [error,setError]=useState('')
+  const send=async()=>{
+    const question=draft.trim()
+    if(!question||loading)return
+    setDraft('');setError('')
+    const next=[...messages,{role:'user',text:question}]
+    setMessages(next);setLoading(true)
+    try {
+      const {data:{session}}=await supabase.auth.getSession()
+      if(!session?.access_token)throw new Error('Please sign in to use Nexus Tutor.')
+      const history=messages.slice(-8).map(m=>({role:m.role==='model'?'model':'user',text:m.text}))
+      const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({message:'You are the Nexus Academy tutor. This is an educational lesson question, not a request for live market analysis unless the student explicitly asks for current-market analysis. Explain step by step in plain language, use a small worked example where helpful, identify common mistakes and uncertainty, and end with one short practice question. Do not invent current prices or give guaranteed trade signals. Student question: '+question,instrument:'EUR/USD',interval:'1h',history})})
+      const payload=await response.json().catch(()=>({}))
+      if(!response.ok)throw new Error(payload.error||'Tutor service is temporarily unavailable.')
+      setMessages(v=>[...v,{role:'model',text:payload.answer||'I could not prepare an answer. Please try again.'}])
+    } catch(e) {setError(e.message||'Unable to reach Nexus Tutor.');}
+    finally {setLoading(false)}
+  }
+  return <section className="nx-tutor"><div className="nx-tutor-header"><span className="nx-card-icon"><BrainCircuit/></span><div><strong>Nexus AI Tutor</strong><small>LESSON SUPPORT · SIGN-IN REQUIRED</small></div></div><div className="nx-tutor-messages">{messages.map((m,i)=><article key={i} className={'nx-tutor-message '+m.role}><span>{m.role==='model'?'NEXUS TUTOR':'YOU'}</span><p>{m.text}</p></article>)}{loading&&<article className="nx-tutor-message model"><span>NEXUS TUTOR</span><p>Preparing your explanation…</p></article>}</div>{error&&<div className="nx-tutor-error">{error}</div>}<div className="nx-tutor-compose"><textarea rows="2" value={draft} onChange={e=>setDraft(e.target.value)} placeholder="Ask about a lesson, chart pattern, risk concept or market term…" onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}}}/><button className="nx-primary" disabled={!draft.trim()||loading} onClick={send}>{loading?'Thinking…':'Ask tutor'}</button></div><small className="nx-tutor-note">AI explanations can be wrong. Verify important information and treat all examples as educational, not financial advice.</small></section>
 }
