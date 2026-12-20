@@ -342,7 +342,7 @@ export default function Academy() {
       </button>
       <div className="nx-home-links">
         <button onClick={()=>setSection('curriculum')}><BookOpen size={18}/><span><strong>Browse courses</strong><small>Explore all {curriculum.length} learning tracks</small></span><ChevronRight size={17}/></button>
-        <button onClick={()=>setSection('chart')}><Activity size={18}/><span><strong>Practice with tools</strong><small>Candlesticks, chart tools and technical analysis</small></span><ChevronRight size={17}/></button>
+        <button onClick={()=>setSection('chart')}><Activity size={18}/><span><strong>Chart & Technical Analysis</strong><small>Candlesticks, drawing tools and market structure</small></span><ChevronRight size={17}/></button>
         <button onClick={()=>setSection('study')}><BrainCircuit size={18}/><span><strong>Review and study</strong><small>Flashcards, glossary and revision</small></span><ChevronRight size={17}/></button>
       </div>
       <div className="nx-simple-stats"><span><strong>{validCompleted.length}</strong> lessons completed</span><span><strong>{totalLessons-validCompleted.length}</strong> remaining</span><span><strong>{bestExamScore*10}%</strong> best exam score</span></div>
