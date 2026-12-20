@@ -286,6 +286,7 @@ function RiskLab() {
 
 export default function Academy() {
   const [section,setSection]=useState('home')
+  const [highContrast,setHighContrast]=useState(()=>{try{return localStorage.getItem('nx-academy-high-contrast-v1')==='on'}catch{return false}})
   const [activeCourse,setActiveCourse]=useState('foundations')
   const [activeLesson,setActiveLesson]=useState(0)
   const [query,setQuery]=useState('')
@@ -308,6 +309,7 @@ export default function Academy() {
   const toggleTrack=id=>setExpandedTracks(v=>({...v,[id]:!v[id]}))
   const filtered=curriculum.flatMap(c=>c.lessons.map((l,i)=>({course:c,lesson:l,index:i}))).filter(x=>(x.lesson[0]+' '+x.lesson[1]+' '+x.course.title).toLowerCase().includes(query.toLowerCase()))
   useEffect(()=>{localStorage.setItem('nx-academy-progress-v1',JSON.stringify(completed))},[completed])
+  useEffect(()=>{try{localStorage.setItem('nx-academy-high-contrast-v1',highContrast?'on':'off')}catch{}},[highContrast])
   const lessonKey=course.id+':'+activeLesson
   const markComplete=()=>{
     const now=new Date().toISOString()
@@ -323,8 +325,8 @@ export default function Academy() {
     setSimLog(v=>[trade,...v].slice(0,8))
     setNotice('Paper-trade scenario recorded. No order was sent to a broker.')
   }
-  return <div className="nx-academy">
-    <div className="nx-academy-topline"><div className="nx-academy-brand"><div className="nx-academy-mark">N</div><div><span>YUJAY TRADING NEXUS</span><strong>ACADEMY <i> / LEARNING SYSTEM</i></strong></div></div><div className="nx-academy-status"><span/><small>LEARNING ENVIRONMENT ONLINE</small></div></div>
+  return <div className={highContrast?"nx-academy nx-high-contrast":"nx-academy"}>
+    <div className="nx-academy-topline"><div className="nx-academy-brand"><div className="nx-academy-mark">N</div><div><span>YUJAY TRADING NEXUS</span><strong>ACADEMY <i> / LEARNING SYSTEM</i></strong></div></div><div className="nx-academy-top-actions"><button type="button" className="nx-contrast-toggle" aria-pressed={highContrast} onClick={()=>setHighContrast(v=>!v)}><ShieldCheck size={14}/>{highContrast?"Standard contrast":"High contrast"}</button><div className="nx-academy-status"><span/><small>LEARNING ENVIRONMENT ONLINE</small></div></div></div>
     <header className="nx-simple-hero">
       <div><span className="nx-kicker">YUJAY NEXUS ACADEMY</span><h1>Learn trading, <em>step by step.</em></h1><p>Clear lessons, practical exercises and tools to help you build confidence.</p></div>
       <div className="nx-simple-progress"><strong>{progress}%</strong><span>course progress</span><div><i style={{width:progress+'%'}}/></div></div>
