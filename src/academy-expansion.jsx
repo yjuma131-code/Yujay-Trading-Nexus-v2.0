@@ -234,3 +234,27 @@ export function LessonGuide({course,lesson,onComplete,completed}) {
     <button className="nx-primary" onClick={onComplete}>{completed?'Lesson completed':'Mark lesson complete'} <Check size={16}/></button>
   </div>
 }
+
+export function ReviewPlanner({curriculum}) {
+  const [refresh,setRefresh]=useState(0)
+  const completed=useMemo(()=>{try{return JSON.parse(localStorage.getItem('nx-academy-progress-v1')||'[]')}catch{return []}},[refresh])
+  const dates=useMemo(()=>{try{return JSON.parse(localStorage.getItem('nx-academy-review-dates-v1')||'{}')}catch{return {}}},[refresh])
+  const intervals=[1,3,7,14]
+  const now=Date.now()
+  const items=curriculum.flatMap(course=>course.lessons.map((lesson,index)=>{
+    const key=course.id+':'+index
+    if(!completed.includes(key))return null
+    const record=dates[key]||{completedAt:new Date().toISOString(),interval:0}
+    const anchor=new Date(record.lastReviewed||record.completedAt).getTime()
+    const days=intervals[Math.min(record.interval||0,3)]
+    const dueAt=anchor+days*86400000
+    return {key,title:lesson[0],course:course.title,days,dueAt,remaining:Math.ceil((dueAt-now)/86400000),interval:record.interval||0}
+  })).filter(Boolean).sort((a,b)=>a.dueAt-b.dueAt)
+  const due=items.filter(x=>x.remaining<=0)
+  const markReviewed=(item)=>{
+    const current=dates[item.key]||{completedAt:new Date().toISOString(),interval:0}
+    const next={...dates,[item.key]:{...current,lastReviewed:new Date().toISOString(),interval:Math.min((current.interval||0)+1,3)}}
+    localStorage.setItem('nx-academy-review-dates-v1',JSON.stringify(next));setRefresh(v=>v+1)
+  }
+  return <section className="nx-review-panel"><div className="nx-review-summary"><div><strong>{due.length}</strong><span>REVIEWS DUE</span></div><div><strong>{items.length}</strong><span>COMPLETED TOPICS</span></div><div><strong>1 · 3 · 7 · 14</strong><span>DAY REVIEW CYCLE</span></div></div>{items.length?items.map(item=><article key={item.key} className="nx-review-item"><div><strong>{item.title}</strong><small>{item.course} · {item.days}-day interval</small><span>{item.remaining<=0?'Due for revision':('Due in '+item.remaining+' day'+(item.remaining===1?'':'s'))}</span></div><button className="nx-secondary" onClick={()=>markReviewed(item)}>{item.remaining<=0?'Reviewed':'Review now'} <Check size={13}/></button></article>):<div className="nx-empty-state"><BookOpen size={25}/><strong>No completed lessons yet</strong><span>Complete lessons in the curriculum to build your revision queue.</span></div>}<p className="nx-review-footnote">A spaced-repetition guide: revisit a lesson after 1, 3, 7 and 14 days. Marking a review schedules the next interval. This schedule is saved on this device.</p></section>
+}
