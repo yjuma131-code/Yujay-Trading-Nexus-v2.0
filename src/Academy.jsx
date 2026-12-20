@@ -145,13 +145,32 @@ function CandleAnatomy() {
   const [kind,setKind] = useState('hammer')
   const [showLabels,setShowLabels] = useState(true)
   const data = patterns.find(p=>p.name.toLowerCase().replaceAll(' ','-')===kind) || patterns[1]
+  const bullish = kind === 'hammer' || kind === 'bullish-engulfing' || kind === 'morning-star'
   return <div className="nx-lab-grid">
     <div className="nx-lab-visual">
       <div className="nx-lab-visual-head"><span>LIVE CANDLE MODEL</span><button onClick={()=>setShowLabels(v=>!v)}>{showLabels?'Hide labels':'Show labels'}</button></div>
       <svg viewBox="0 0 360 260" role="img" aria-label={data.name+' candlestick anatomy'}>
         <defs><linearGradient id="nxCandleGlow" x1="0" x2="1"><stop offset="0" stopColor="#36c99a"/><stop offset="1" stopColor="#82f0cb"/></linearGradient></defs>
-        <path d="M180 25V235" stroke="#36c99a" strokeWidth="3" strokeLinecap="round"/>
-        <rect x="142" y="105" width="76" height="48" rx="5" fill="url(#nxCandleGlow)" stroke="#8df2d2"/>
+        {kind === 'doji' ? <>
+          <path d="M180 35V225" stroke="#36c99a" strokeWidth="3" strokeLinecap="round"/>
+          <path d="M145 128H215" stroke="#36c99a" strokeWidth="8" strokeLinecap="round"/>
+        </> : kind === 'shooting-star' ? <>
+          <path d="M180 25V215" stroke="#f06b78" strokeWidth="3" strokeLinecap="round"/>
+          <rect x="142" y="143" width="76" height="42" rx="4" fill="#f06b78" stroke="#ff9da6"/>
+        </> : kind === 'bullish-engulfing' ? <>
+          <path d="M125 70V205" stroke="#f06b78" strokeWidth="3"/><rect x="97" y="105" width="56" height="58" rx="3" fill="#f06b78"/>
+          <path d="M235 48V220" stroke="#36c99a" strokeWidth="3"/><rect x="198" y="80" width="74" height="104" rx="4" fill="#36c99a"/>
+        </> : kind === 'bearish-engulfing' ? <>
+          <path d="M125 55V210" stroke="#36c99a" strokeWidth="3"/><rect x="97" y="92" width="56" height="65" rx="3" fill="#36c99a"/>
+          <path d="M235 30V225" stroke="#f06b78" strokeWidth="3"/><rect x="198" y="65" width="74" height="112" rx="4" fill="#f06b78"/>
+        </> : kind === 'morning-star' || kind === 'evening-star' ? <>
+          <path d="M95 45V205" stroke={kind==='morning-star'?'#f06b78':'#36c99a'} strokeWidth="3"/><rect x="75" y="75" width="40" height="85" rx="3" fill={kind==='morning-star'?'#f06b78':'#36c99a'}/>
+          <path d="M180 105V190" stroke="#9aaabd" strokeWidth="3"/><rect x="160" y="130" width="40" height="25" rx="3" fill="#9aaabd"/>
+          <path d="M265 25V215" stroke={kind==='morning-star'?'#36c99a':'#f06b78'} strokeWidth="3"/><rect x="245" y="65" width="40" height="100" rx="3" fill={kind==='morning-star'?'#36c99a':'#f06b78'}/>
+        </> : <>
+          <path d="M180 30V225" stroke="#36c99a" strokeWidth="3" strokeLinecap="round"/>
+          <rect x="142" y="105" width="76" height="48" rx="5" fill="url(#nxCandleGlow)" stroke="#8df2d2"/>
+        </>}
         {showLabels && <>
           <path d="M220 108H278L292 94" fill="none" stroke="#9aaabd" strokeDasharray="3 4"/><text x="296" y="92" fill="#b7c5d6" fontSize="10">Open / Close</text>
           <path d="M183 25H105L91 39" fill="none" stroke="#9aaabd" strokeDasharray="3 4"/><text x="25" y="35" fill="#b7c5d6" fontSize="10">High / wick</text>
@@ -159,7 +178,7 @@ function CandleAnatomy() {
           <text x="180" y="178" textAnchor="middle" fill="#b7c5d6" fontSize="11">Real body</text>
         </>}
       </svg>
-      <div className="nx-candle-controls">{patterns.slice(0,5).map(p=><button key={p.name} className={kind===p.name.toLowerCase().replaceAll(' ','-')?'active':''} onClick={()=>setKind(p.name.toLowerCase().replaceAll(' ','-'))}>{p.name}</button>)}</div>
+      <div className="nx-candle-controls">{patterns.map(p=><button key={p.name} className={kind===p.name.toLowerCase().replaceAll(' ','-')?'active':''} onClick={()=>setKind(p.name.toLowerCase().replaceAll(' ','-'))}>{p.name}</button>)}</div>
     </div>
     <div className="nx-lab-explain">
       <span className="nx-kicker">PATTERN EXPLORER</span><h3>{data.name}</h3><p>{data.body}</p>
