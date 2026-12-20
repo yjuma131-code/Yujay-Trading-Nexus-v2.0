@@ -22,3 +22,40 @@
 .nx-pattern-buttons{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.nx-pattern-buttons button{border:1px solid var(--nx-line);background:#111e2b;color:#9db0c2;border-radius:8px;padding:8px 11px;font-size:10px}.nx-pattern-buttons button.active{background:#1a344a;border-color:#74bfff88;color:#c1e4ff}.nx-pattern-stage{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:center;border:1px solid var(--nx-line);border-radius:12px;background:#0d1621;padding:14px}.nx-pattern-stage svg{width:100%;display:block}.nx-pattern-description h4{font-size:20px;margin:8px 0}.nx-pattern-description p{font-size:11px;line-height:1.8;color:#a5b7c8}.nx-pattern-description small{font:8px 'DM Mono',monospace;color:#7890a6;letter-spacing:.6px}@media(max-width:620px){.nx-pattern-stage{grid-template-columns:1fr}.nx-pattern-stage svg{max-height:190px}}
 
 .nx-chart-actions button.active{border-color:#74bfff88;background:#1a344a;color:#c1e4ff}
+
+/* Nexus Academy visual learning studio */
+.nx-candle-studio{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(260px,.95fr);gap:14px}
+.nx-candle-stage,.nx-candle-live-info,.nx-chart-cinema{background:linear-gradient(145deg,#101c29,#0b131d);border:1px solid var(--nx-line);border-radius:14px;padding:16px;min-width:0}
+.nx-candle-stage-head,.nx-cinema-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nx-candle-stage-head>div,.nx-cinema-toolbar>div:first-child{display:grid;gap:5px}
+.nx-candle-stage-head strong,.nx-cinema-toolbar strong{font-size:15px}
+.nx-candle-stage-head button,.nx-cinema-controls button,.nx-cinema-toggles button,.nx-cinema-scenarios button,.nx-candle-stage-actions button{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--nx-line);border-radius:8px;background:#142231;color:#a9bfd2;padding:8px 10px;font-size:10px}
+.nx-candle-stage svg{width:100%;height:auto;max-height:310px;touch-action:none;overflow:visible}
+.nx-candle-drag-handle{cursor:ns-resize;touch-action:none}
+.nx-candle-drag-handle circle{cursor:grab}
+.nx-candle-stage-actions{display:flex;gap:7px;flex-wrap:wrap}
+.nx-candle-stage-actions button.active,.nx-cinema-toggles button.active,.nx-cinema-scenarios button.active{border-color:#78bfff99;background:#1b354a;color:#d8edff}
+.nx-color-dot{width:8px;height:8px;border-radius:50%;display:inline-block}.nx-color-dot.bullish{background:#36c99a}.nx-color-dot.bearish{background:#f06b78}
+.nx-candle-hint{display:block;color:#8195a8;font-size:9px;line-height:1.6;margin-top:10px}
+.nx-candle-live-info h3{font-size:21px;margin:8px 0}.nx-candle-live-info>p,.nx-cinema-explain p{font-size:11px;line-height:1.8;color:#a8b9c9}
+.nx-candle-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}
+.nx-candle-metrics div{padding:10px 8px;background:#0a131d;border:1px solid var(--nx-line);border-radius:8px;display:grid;gap:5px}
+.nx-candle-metrics small{font-size:9px;color:#8298ac}.nx-candle-metrics strong{font-size:11px}
+.nx-candle-live-info .nx-insight{display:grid;gap:5px;padding:12px;background:#142333;border-radius:9px}.nx-candle-live-info .nx-insight strong{font-size:10px;color:#b9dfff}.nx-candle-live-info .nx-insight span{font-size:10px;line-height:1.7;color:#a5b7c8}
+.nx-candle-live-info .nx-note{display:flex;gap:7px;align-items:flex-start;color:#91a8bb;font-size:9px;line-height:1.7;margin-top:12px}
+.nx-chart-cinema{padding:14px}.nx-cinema-screen{margin-top:13px;background:#080f17;border:1px solid rgba(132,167,199,.15);border-radius:10px;overflow:hidden}
+.nx-cinema-screen-top{display:flex;justify-content:space-between;padding:10px 12px;color:#7f96aa;font:9px 'DM Mono',monospace;letter-spacing:.5px}
+.nx-cinema-screen svg{width:100%;display:block}
+.nx-cinema-caption{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;background:#0d1823;color:#b8c9d8;font-size:10px}
+.nx-cinema-caption small{color:#7890a6}.nx-cinema-caption .crossed{color:#f0c27b}
+.nx-cinema-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.nx-cinema-controls .nx-cinema-play{background:#d5eaff;color:#0b1722;border-color:#d5eaff;font-weight:800}
+.nx-cinema-controls label{margin-left:auto;color:#91a5b8;font-size:10px;display:flex;align-items:center;gap:7px}
+.nx-cinema-controls select{background:#142231;color:#d5e3ef;border:1px solid var(--nx-line);border-radius:7px;padding:7px}
+.nx-cinema-scrub{display:flex;align-items:center;gap:9px;margin:12px 0;color:#7890a6;font:8px 'DM Mono',monospace}
+.nx-cinema-scrub input{flex:1;accent-color:#83c8ff;min-width:0}
+.nx-cinema-scenarios{display:flex;gap:7px;flex-wrap:wrap}
+.nx-cinema-explain{margin-top:13px;padding:13px;background:#101e2b;border-radius:9px}
+.nx-cinema-explain p{margin:6px 0}.nx-cinema-explain strong{font-size:10px;color:#c4d7e7;line-height:1.6}
+.nx-video-learning-section .nx-lab-title p{font-size:10px;color:#8fa4b8;line-height:1.7;margin:6px 0 0}
+@media(max-width:700px){.nx-candle-studio{grid-template-columns:1fr}.nx-candle-stage,.nx-candle-live-info,.nx-chart-cinema{padding:12px}.nx-candle-stage svg{max-height:280px}.nx-cinema-toolbar{align-items:flex-start;flex-direction:column}.nx-cinema-controls label{margin-left:0}}
