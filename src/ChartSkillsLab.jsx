@@ -1,188 +1,281 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { createChart, CandlestickSeries, LineSeries } from 'lightweight-charts'
-import { RotateCcw, Crosshair, Minus, TrendingUp, Layers3, Info } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Play, Pause, RotateCcw, ChevronLeft, ChevronRight, Info, MoveVertical } from 'lucide-react'
 import './chart-skills-lab.css'
 
-const makeBars = (count=150) => {
-  let price=1.0842
+const STAGES = [
+  { title: 'Candles', caption: 'Start with the raw candles. Compare each open, high, low and close. Notice where price is moving before adding interpretation.' },
+  { title: 'Price path', caption: 'Follow the sequence of closes. The path makes the direction and rhythm of the move easier to see.' },
+  { title: 'Swings & zigzag', caption: 'Mark meaningful swing highs and lows. The sequence helps reveal whether structure is advancing or weakening.' },
+  { title: 'Trendlines & S/R zones', caption: 'Connect relevant swing points and mark horizontal reaction areas. Treat support and resistance as zones, not exact magic prices.' },
+  { title: 'Pattern box', caption: 'Frame the developing formation. A pattern is a working hypothesis until price confirms or invalidates it.' },
+  { title: 'Breakout / fakeout', caption: 'Watch for a decisive close beyond the boundary. A brief wick outside the range can be a fakeout rather than confirmation.' },
+  { title: 'Retest & rationale', caption: 'Price revisits the broken area. Check whether it holds, where the idea is invalidated, and why the setup is or is not actionable.' },
+]
+
+const SETUPS = [
+  ['Ascending triangle','Bullish continuation','Higher lows press into a relatively flat resistance zone.'],
+  ['Descending triangle','Bearish continuation','Lower highs press into a relatively flat support zone.'],
+  ['Symmetrical triangle','Compression','Lower highs and higher lows show contraction before resolution.'],
+  ['Bull flag','Bullish continuation','A sharp advance pauses in a contained, gently declining channel.'],
+  ['Bear flag','Bearish continuation','A sharp decline pauses in a contained, gently rising channel.'],
+  ['Double bottom','Potential bullish reversal','Two lows test a similar demand area, separated by a reaction high.'],
+  ['Double top','Potential bearish reversal','Two highs test a similar supply area, separated by a reaction low.'],
+  ['Head and shoulders','Potential bearish reversal','A central higher peak is framed by two lower shoulders.'],
+  ['Inverse head and shoulders','Potential bullish reversal','A central lower trough is framed by two higher shoulders.'],
+  ['Rising wedge','Potential bearish break','Both boundaries rise while the range narrows.'],
+  ['Falling wedge','Potential bullish break','Both boundaries fall while the range narrows.'],
+  ['Rectangle range','Range','Price repeatedly reacts between horizontal support and resistance.'],
+  ['Breakout and retest','Continuation','Price closes beyond a level and revisits it from the other side.'],
+  ['False breakout','Failed move','Price briefly leaves a range but closes back inside it.'],
+  ['Bullish engulfing','Bullish reversal clue','A bullish body overtakes the prior bearish body near a reaction area.'],
+  ['Bearish engulfing','Bearish reversal clue','A bearish body overtakes the prior bullish body near a reaction area.'],
+  ['Morning star','Bullish reversal clue','A strong bearish candle, small pause and bullish recovery form a three-candle sequence.'],
+  ['Evening star','Bearish reversal clue','A strong bullish candle, small pause and bearish reversal form a three-candle sequence.'],
+  ['Hammer at support','Bullish rejection clue','A long lower wick shows rejection of lower prices near support.'],
+  ['Shooting star at resistance','Bearish rejection clue','A long upper wick shows rejection of higher prices near resistance.'],
+  ['Channel continuation','Trend continuation','Price oscillates between parallel boundaries while maintaining direction.'],
+  ['Range expansion','Volatility expansion','Candle ranges widen after a quieter consolidation.'],
+  ['Pullback to trendline','Trend continuation','Price returns to a rising or falling guide before attempting continuation.'],
+  ['Support breakdown','Bearish continuation','Price closes below a previously defended support zone.'],
+]
+
+const PATTERNS = [
+  { name:'Doji', o:52,c:51,h:91,l:13, note:'Open and close are almost equal. This shows temporary balance, not a reversal by itself.' },
+  { name:'Hammer', o:65,c:72,h:84,l:12, note:'A long lower wick shows rejection of lower prices. Context near support matters.' },
+  { name:'Shooting star', o:38,c:31,h:94,l:18, note:'A long upper wick shows rejection of higher prices. Context near resistance matters.' },
+  { name:'Bullish engulfing', o:35,c:76,h:88,l:20, note:'The bullish body overtakes the prior bearish body. Look for it after a decline.' },
+  { name:'Bearish engulfing', o:76,c:34,h:89,l:19, note:'The bearish body overtakes the prior bullish body. Look for it after a rise.' },
+  { name:'Marubozu', o:25,c:82,h:87,l:19, note:'A large body with very small wicks shows strong directional control during the period.' },
+  { name:'Spinning top', o:48,c:53,h:91,l:10, note:'A small body with wicks on both sides shows indecision and two-sided trade.' },
+  { name:'Inverted hammer', o:34,c:43,h:94,l:22, note:'A long upper wick after a decline can signal a possible shift, but needs confirmation.' },
+  { name:'Hanging man', o:68,c:62,h:83,l:10, note:'A long lower wick after an advance can warn of selling pressure; confirmation is essential.' },
+  { name:'Dragonfly doji', o:65,c:64,h:67,l:9, note:'Open and close sit near the high with a long lower wick, showing rejection below.' },
+  { name:'Gravestone doji', o:32,c:33,h:94,l:30, note:'Open and close sit near the low with a long upper wick, showing rejection above.' },
+  { name:'Long-legged doji', o:51,c:50,h:97,l:6, note:'Long wicks on both sides show substantial movement but little net progress.' },
+]
+
+function classifyCandle(o,h,l,c) {
+  const range=Math.max(0.0001,h-l), body=Math.abs(c-o), upper=h-Math.max(o,c), lower=Math.min(o,c)-l
+  const small=body/range<0.12
+  let name, explanation
+  if(small && upper/range<0.12) { name='Dragonfly doji'; explanation='The open and close sit near the high. Sellers pushed price lower, but it recovered.' }
+  else if(small && lower/range<0.12) { name='Gravestone doji'; explanation='The open and close sit near the low. Buyers pushed price higher, but price retreated.' }
+  else if(small) { name='Doji'; explanation='Open and close are close together. Neither side secured much net progress.' }
+  else if(lower>body*1.8 && upper<body*.8) { name='Hammer / lower-wick rejection'; explanation='A long lower wick shows that lower prices were rejected before the close.' }
+  else if(upper>body*1.8 && lower<body*.8) { name='Shooting star / upper-wick rejection'; explanation='A long upper wick shows that higher prices were rejected before the close.' }
+  else if(body/range>.78) { name=c>=o?'Bullish marubozu-style candle':'Bearish marubozu-style candle'; explanation='A large body dominates the range, showing strong directional control.' }
+  else { name=c>=o?'Bullish candle':'Bearish candle'; explanation=c>=o?'The close is above the open, so buyers made net progress.':'The close is below the open, so sellers made net progress.' }
+  return {name,explanation,body,upper,lower,range,bullish:c>=o}
+}
+
+function makeBars(index,count=48) {
+  let price=100+index*1.7
   return Array.from({length:count},(_,i)=>{
-    const drift=Math.sin(i/11)*0.00016 + Math.cos(i/23)*0.0001
-    const impulse=Math.sin(i*1.73)*0.00038 + Math.cos(i*.49)*0.00022 + drift
-    const open=price
-    const close=Math.max(.8,open+impulse)
-    const high=Math.max(open,close)+Math.abs(Math.sin(i*1.21))*.00023
-    const low=Math.min(open,close)-Math.abs(Math.cos(i*1.37))*.00021
+    const wave=Math.sin((i+index*2)*.31)*1.15+Math.cos((i+index)*.17)*.7
+    const impulse=Math.sin((i+index*3)*.81)*.8 + (i>count-12?(index%2?-.16:.2):0)
+    const open=price, close=Math.max(2,open+wave*.48+impulse*.55)
+    const high=Math.max(open,close)+.45+Math.abs(Math.sin(i*1.13+index))*.72
+    const low=Math.min(open,close)-.4-Math.abs(Math.cos(i*.91+index))*.66
     price=close
-    return {time:Math.floor(Date.UTC(2025,0,1)/1000)+i*86400,open,high,low,close}
+    return {open,high,low,close}
   })
 }
 
-function CandleAnatomy() {
-  const [open,setOpen]=useState(50)
-  const [close,setClose]=useState(72)
-  const [high,setHigh]=useState(94)
-  const [low,setLow]=useState(18)
+const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
+
+export default function ChartSkillsLab() {
+  const [tab,setTab]=useState('examples')
+  const [exampleIndex,setExampleIndex]=useState(0)
+  const [progress,setProgress]=useState(0)
+  const [playing,setPlaying]=useState(false)
+  const [speed,setSpeed]=useState(1)
+  const [chartType,setChartType]=useState('candles')
+  const [timeframe,setTimeframe]=useState('H1')
+  const [overlays,setOverlays]=useState({trendline:true,srZones:true,zigzag:true})
+  const [selectedCandle,setSelectedCandle]=useState(30)
+  const [editedBars,setEditedBars]=useState(null)
+  const [patternIndex,setPatternIndex]=useState(0)
+  const [bodySize,setBodySize]=useState(48)
+  const [upperWick,setUpperWick]=useState(22)
+  const [lowerWick,setLowerWick]=useState(28)
   const [drag,setDrag]=useState(null)
-  const svgRef=useRef(null)
-  const bullish=close>=open
-  const color=bullish?'#27c997':'#f16d7b'
-  const top=Math.max(open,close),bottom=Math.min(open,close)
-  const bodyHeight=Math.max(3,Math.abs(open-close))
-  const upperWick=high-top,lowerWick=bottom-low
-  const name=bodyHeight<=5?'Doji':lowerWick>bodyHeight*1.8&&upperWick<bodyHeight?'Hammer':upperWick>bodyHeight*1.8&&lowerWick<bodyHeight?'Shooting star':bullish?'Bullish candle':'Bearish candle'
-  const explanation=bodyHeight<=5?'The opening and closing prices are almost equal. Buyers and sellers finished the period near balance.':name==='Hammer'?'The lower wick is much longer than the body. Sellers pushed price down, but buyers recovered before the candle closed.':name==='Shooting star'?'The upper wick is much longer than the body. Buyers pushed price higher, but sellers forced price back before the close.':bullish?'The close is above the open. Buyers moved price higher during this period.':'The close is below the open. Sellers moved price lower during this period.'
-  const y=value=>210-(value*1.8)
-  const change=(event)=>{
-    if(!drag||!svgRef.current)return
-    const rect=svgRef.current.getBoundingClientRect()
-    const scale=360/rect.width
-    const localY=(event.clientY-rect.top)*scale
-    const value=Math.max(5,Math.min(98,(210-localY)/1.8))
-    if(drag==='open')setOpen(Math.min(high,Math.max(low,value)))
-    if(drag==='close')setClose(Math.min(high,Math.max(low,value)))
-    if(drag==='high')setHigh(Math.max(value,open,close))
-    if(drag==='low')setLow(Math.min(value,open,close))
+  const canvasRef=useRef(null)
+  const hostRef=useRef(null)
+  const sizeRef=useRef({width:900,height:390,dpr:1})
+  const progressRef=useRef(progress)
+  const bars=useMemo(()=>editedBars||makeBars(exampleIndex),[editedBars,exampleIndex])
+  const stageIndex=Math.min(6,Math.floor(progress/100*7))
+  const activeSetup=SETUPS[exampleIndex]
+  const pattern=PATTERNS[patternIndex]
+  const patternOHLC=useMemo(()=>{
+    const mid=50,body=bodySize*.55,upper=upperWick*.55,lower=lowerWick*.55
+    const o=mid+body/2,c=mid-body/2
+    return {o,h:o+upper,l:c-lower,c}
+  },[bodySize,upperWick,lowerWick])
+  const patternClass=classifyCandle(patternOHLC.o,patternOHLC.h,patternOHLC.l,patternOHLC.c)
+
+  useEffect(()=>{progressRef.current=progress},[progress])
+
+  const draw=useCallback(()=>{
+    const canvas=canvasRef.current, host=hostRef.current
+    if(!canvas||!host)return
+    const width=Math.max(320,host.clientWidth),height=Math.max(280,Math.min(440,host.clientHeight||390))
+    const dpr=Math.max(1,Math.min(3,window.devicePixelRatio||1))
+    sizeRef.current={width,height,dpr}
+    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr)
+    canvas.style.width=width+'px';canvas.style.height=height+'px'
+    const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0)
+    ctx.clearRect(0,0,width,height)
+    ctx.fillStyle='#09131f';ctx.fillRect(0,0,width,height)
+    const pad={left:42,right:18,top:20,bottom:30},plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom
+    const source=tab==='patterns'?[{open:patternOHLC.o,high:patternOHLC.h,low:patternOHLC.l,close:patternOHLC.c}]:bars
+    const visible=tab==='examples'?Math.max(3,Math.ceil(source.length*clamp(progress/100,0.02,1))):source.length
+    const data=source.slice(0,visible)
+    const min=Math.min(...data.map(x=>x.low))-1,max=Math.max(...data.map(x=>x.high))+1,span=Math.max(.001,max-min)
+    const x=i=>pad.left+(i/Math.max(1,data.length-1))*plotW
+    const y=v=>pad.top+(max-v)/span*plotH
+    ctx.strokeStyle='rgba(155,180,204,.13)';ctx.lineWidth=1
+    for(let i=0;i<5;i++){const yy=pad.top+i*plotH/4;ctx.beginPath();ctx.moveTo(pad.left,yy);ctx.lineTo(width-pad.right,yy);ctx.stroke()}
+    ctx.font='10px system-ui';ctx.fillStyle='#93a8bb';ctx.textAlign='right'
+    for(let i=0;i<5;i++){const val=max-i*span/4;ctx.fillText(val.toFixed(2),pad.left-7,pad.top+i*plotH/4+3)}
+    const candleW=tab==='patterns'?Math.min(52,plotW*.24):Math.max(3,Math.min(11,plotW/data.length*.55))
+    if(tab==='patterns'){
+      const b=data[0],xx=width/2,yo=y(b.open),yc=y(b.close),yh=y(b.high),yl=y(b.low),bull=b.close>=b.open
+      ctx.strokeStyle=bull?'#28c99a':'#f16d7b';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(xx,yh);ctx.lineTo(xx,yl);ctx.stroke()
+      ctx.fillStyle=bull?'#28c99a':'#f16d7b';ctx.fillRect(xx-candleW/2,Math.min(yo,yc),candleW,Math.max(3,Math.abs(yc-yo)))
+      ctx.fillStyle='#e8c77e';ctx.font='11px system-ui';ctx.textAlign='left';ctx.fillText('HIGH',xx+candleW/2+10,yh+3);ctx.fillText('OPEN',xx+candleW/2+10,yo+3);ctx.fillText('CLOSE',xx+candleW/2+10,yc+3);ctx.fillText('LOW',xx+candleW/2+10,yl+3)
+    } else {
+      if(tab==='examples'&&stageIndex>=1||tab==='interactive'&&chartType!=='candles'){
+        ctx.beginPath();data.forEach((b,i)=>{const xx=x(i),yy=y(b.close);if(i===0)ctx.moveTo(xx,yy);else ctx.lineTo(xx,yy)})
+        if(chartType==='area'&&tab==='interactive'){ctx.lineTo(x(data.length-1),pad.top+plotH);ctx.lineTo(x(0),pad.top+plotH);ctx.closePath();ctx.fillStyle='rgba(75,164,220,.18)';ctx.fill();ctx.beginPath();data.forEach((b,i)=>{if(i===0)ctx.moveTo(x(i),y(b.close));else ctx.lineTo(x(i),y(b.close))})}
+        ctx.strokeStyle='#78c4ff';ctx.lineWidth=2;ctx.stroke()
+      }
+      if((tab==='examples'&&stageIndex===0)||(tab==='interactive'&&chartType==='candles')){
+        data.forEach((b,i)=>{const xx=x(i),yo=y(b.open),yc=y(b.close),bull=b.close>=b.open;ctx.strokeStyle=bull?'#28c99a':'#f16d7b';ctx.fillStyle=ctx.strokeStyle;ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(xx,y(b.high));ctx.lineTo(xx,y(b.low));ctx.stroke();ctx.fillRect(xx-candleW/2,Math.min(yo,yc),candleW,Math.max(2,Math.abs(yc-yo)))})
+      }
+      if(tab==='examples'&&stageIndex>=1&&stageIndex<=6){ctx.strokeStyle='#78c4ff';ctx.lineWidth=2;ctx.beginPath();data.forEach((b,i)=>{if(i===0)ctx.moveTo(x(i),y(b.close));else ctx.lineTo(x(i),y(b.close))});ctx.stroke()}
+      if(tab==='examples'&&stageIndex>=2||tab==='interactive'&&overlays.zigzag){
+        ctx.strokeStyle='#e7bd72';ctx.lineWidth=1.6;ctx.setLineDash([5,4]);ctx.beginPath();data.forEach((b,i)=>{const v=i%2===0?b.high:b.low;if(i===0)ctx.moveTo(x(i),y(v));else ctx.lineTo(x(i),y(v))});ctx.stroke();ctx.setLineDash([])
+      }
+      if(tab==='examples'&&stageIndex>=3||tab==='interactive'&&overlays.srZones){
+        ctx.fillStyle='rgba(61,193,151,.10)';ctx.fillRect(pad.left,pad.top+plotH*.73,plotW,plotH*.09)
+        ctx.fillStyle='rgba(231,189,114,.10)';ctx.fillRect(pad.left,pad.top+plotH*.15,plotW,plotH*.09)
+        ctx.strokeStyle='#e7bd72';ctx.setLineDash([6,5]);ctx.beginPath();ctx.moveTo(pad.left,pad.top+plotH*.15);ctx.lineTo(width-pad.right,pad.top+plotH*.15);ctx.stroke();ctx.setLineDash([])
+      }
+      if(tab==='examples'&&stageIndex>=3||tab==='interactive'&&overlays.trendline){ctx.strokeStyle='#78c4ff';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x(2),y(data[Math.min(2,data.length-1)].low));ctx.lineTo(x(data.length-1),y(data[data.length-1].high));ctx.stroke()}
+      if(tab==='examples'&&stageIndex>=4){ctx.strokeStyle='#c4a2ff';ctx.lineWidth=1.5;ctx.strokeRect(pad.left+plotW*.48,pad.top+plotH*.2,plotW*.34,plotH*.5)}
+      if(tab==='examples'&&stageIndex>=5){ctx.strokeStyle='#f0bd68';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(pad.left+plotW*.82,pad.top);ctx.lineTo(pad.left+plotW*.82,pad.top+plotH);ctx.stroke()}
+      if(tab==='examples'&&stageIndex>=6){ctx.fillStyle='rgba(120,196,255,.13)';ctx.fillRect(pad.left+plotW*.77,pad.top+plotH*.38,plotW*.15,plotH*.18)}
+      if(tab==='interactive'){
+        const idx=clamp(selectedCandle,0,data.length-1),b=data[idx],xx=x(idx)
+        ctx.strokeStyle='#f5d58d';ctx.setLineDash([3,4]);ctx.beginPath();ctx.moveTo(xx,pad.top);ctx.lineTo(xx,pad.top+plotH);ctx.stroke();ctx.setLineDash([])
+        ctx.strokeStyle='#f5d58d';ctx.lineWidth=2;ctx.strokeRect(xx-candleW*.85,Math.min(y(b.open),y(b.close))-5,candleW*1.7,Math.max(10,Math.abs(y(b.close)-y(b.open))+10))
+      }
+    }
+    ctx.textAlign='left';ctx.fillStyle='#8ea5ba';ctx.font='10px system-ui';ctx.fillText(tab==='patterns'?pattern.name:tab==='examples'?activeSetup[0]:'Interactive training chart',pad.left,height-9)
+  },[tab,bars,progress,stageIndex,chartType,overlays,selectedCandle,patternOHLC,pattern.name,activeSetup])
+
+  useEffect(()=>{
+    draw()
+    const observer=new ResizeObserver(()=>draw())
+    if(hostRef.current)observer.observe(hostRef.current)
+    return ()=>observer.disconnect()
+  },[draw])
+
+  useEffect(()=>{
+    if(!playing)return undefined
+    let frame=0,last=0
+    const tick=now=>{
+      if(!last)last=now
+      const delta=now-last;last=now
+      const next=progressRef.current+delta*speed*.006
+      if(next>=100){progressRef.current=100;setProgress(100);setPlaying(false);return}
+      progressRef.current=next;setProgress(next)
+      frame=requestAnimationFrame(tick)
+    }
+    frame=requestAnimationFrame(tick)
+    return ()=>cancelAnimationFrame(frame)
+  },[playing,speed])
+
+  useEffect(()=>{setPlaying(false);setProgress(0);progressRef.current=0;setEditedBars(null)},[exampleIndex])
+
+  const selectExample=value=>{setPlaying(false);setExampleIndex(Number(value));setProgress(0);progressRef.current=0}
+  const toggleOverlay=key=>setOverlays(v=>({...v,[key]:!v[key]}))
+  const pointerDown=e=>{
+    if(tab!=='interactive'||!canvasRef.current)return
+    const rect=canvasRef.current.getBoundingClientRect(),px=e.clientX-rect.left,py=e.clientY-rect.top
+    const width=sizeRef.current.width,height=sizeRef.current.height,pad={left:42,right:18,top:20,bottom:30}
+    const plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom
+    const data=bars,idx=clamp(Math.round((px-pad.left)/plotW*(data.length-1)),0,data.length-1),b=data[idx]
+    const min=Math.min(...data.map(v=>v.low))-1,max=Math.max(...data.map(v=>v.high))+1,span=max-min
+    const yy=v=>pad.top+(max-v)/span*plotH
+    const top=Math.min(yy(b.open),yy(b.close)),bottom=Math.max(yy(b.open),yy(b.close))
+    const part=Math.abs(py-yy(b.high))<Math.abs(py-yy(b.low))&&Math.abs(py-yy(b.high))<22?'high':Math.abs(py-yy(b.low))<22?'low':py>=top-8&&py<=bottom+8?'body':Math.abs(py-yy(b.high))<32?'high':'low'
+    setSelectedCandle(idx);setDrag({idx,part,startY:py,original:{...b}});e.currentTarget.setPointerCapture(e.pointerId)
   }
-  const start=(which)=>(event)=>{event.preventDefault();setDrag(which);event.currentTarget.setPointerCapture?.(event.pointerId)}
-  return <section className="nx-csl-panel nx-csl-anatomy">
-    <div className="nx-csl-panel-title"><div><span>01 · INTERACTIVE CANDLE</span><h3>Move the prices. Build the candle.</h3><p>Drag the labelled handles on the candle. Its direction, shape, name and explanation update as you move them.</p></div></div>
-    <div className="nx-csl-anatomy-grid">
-      <div className="nx-csl-candle-stage">
-        <div className="nx-csl-stage-label"><span>LIVE CANDLE MODEL</span><small>DRAG THE PRICE HANDLES</small></div>
-        <svg ref={svgRef} viewBox="0 0 360 230" role="img" aria-label="Interactive candlestick with draggable open, close, high and low price markers" onPointerMove={change} onPointerUp={()=>setDrag(null)} onPointerCancel={()=>setDrag(null)}>
-          {[30,70,110,150,190].map(v=><g key={v}><path d={'M20 '+v+'H340'} stroke="#31465a" strokeDasharray="3 6"/><text x="24" y={v-5} fill="#91a7bb" fontSize="8">{(1.080+v*.0001).toFixed(4)}</text></g>)}
-          <line x1="180" x2="180" y1={y(high)} y2={y(low)} stroke={color} strokeWidth="5" strokeLinecap="round"/>
-          <rect x="151" y={y(top)} width="58" height={Math.max(4,bodyHeight*1.8)} rx="3" fill={color}/>
-          <line x1="180" x2="270" y1={y(open)} y2={y(open)} stroke="#e6c27c" strokeWidth="1.5" strokeDasharray="4 4"/>
-          <line x1="180" x2="270" y1={y(close)} y2={y(close)} stroke="#78c4ff" strokeWidth="1.5" strokeDasharray="4 4"/>
-          <text x="276" y={y(open)+3} fill="#e6c27c" fontSize="10">OPEN</text>
-          <text x="276" y={y(close)+3} fill="#78c4ff" fontSize="10">CLOSE</text>
-          <text x="180" y={Math.max(12,y(high)-8)} textAnchor="middle" fill="#c9d7e5" fontSize="9">UPPER WICK</text>
-          <text x="180" y={Math.min(222,y(low)+16)} textAnchor="middle" fill="#c9d7e5" fontSize="9">LOWER WICK</text>
-          <text x="180" y={(y(top)+y(bottom))/2+3} textAnchor="middle" fill="#07131c" fontSize="10" fontWeight="700">BODY</text>
-          {[
-            ['high',high,'#e6c27c'],['open',open,'#e6c27c'],['close',close,'#78c4ff'],['low',low,'#e6c27c']
-          ].map(([key,value,fill])=><g key={key} onPointerDown={start(key)} style={{cursor:'ns-resize',touchAction:'none'}}>
-            <circle cx="180" cy={y(value)} r="9" fill={fill} stroke="#07131c" strokeWidth="2"/>
-            <circle cx="180" cy={y(value)} r="16" fill="transparent"/>
-          </g>)}
-        </svg>
-        <div className="nx-csl-price-readout"><span>OPEN <b>{(1.080+open*.0001).toFixed(5)}</b></span><span>HIGH <b>{(1.080+high*.0001).toFixed(5)}</b></span><span>LOW <b>{(1.080+low*.0001).toFixed(5)}</b></span><span>CLOSE <b>{(1.080+close*.0001).toFixed(5)}</b></span></div>
-        <div className="nx-csl-anatomy-legend"><span><i className="open-dot"/> Open handle</span><span><i className="close-dot"/> Close handle</span><span>↕ Drag a handle vertically</span></div>
+  const pointerMove=e=>{
+    if(!drag)return
+    const rect=canvasRef.current.getBoundingClientRect(),height=sizeRef.current.height,pad={top:20,bottom:30}
+    const data=bars,min=Math.min(...data.map(v=>v.low))-1,max=Math.max(...data.map(v=>v.high))+1
+    const value=max-(e.clientY-rect.top-pad.top)/(height-pad.top-pad.bottom)*(max-min)
+    const delta=(drag.startY-e.clientY)/(height-pad.top-pad.bottom)*(max-min)
+    setEditedBars(current=>{
+      const next=[...(current||makeBars(exampleIndex))]
+      const b={...drag.original}
+      if(drag.part==='high')b.high=Math.max(b.open,b.close,value)
+      if(drag.part==='low')b.low=Math.min(b.open,b.close,value)
+      if(drag.part==='body'){const d=delta;b.open=drag.original.open+d;b.close=drag.original.close+d;b.high=drag.original.high+d;b.low=drag.original.low+d}
+      next[drag.idx]=b;return next
+    })
+  }
+  const pointerUp=()=>setDrag(null)
+  const stageCaption=STAGES[stageIndex]
+
+  return <main className="nx-chart-skills">
+    <header className="nx-csl-intro"><span>YUJAY NEXUS · CHART</span><h2>Chart & Technical Analysis</h2><p>Explore annotated market examples, practise editing price action and learn how candle shapes communicate buyer and seller behaviour.</p></header>
+    <nav className="nx-chart-tabs" role="tablist" aria-label="Chart workspace">
+      {[['examples','Analysed Examples'],['interactive','Interactive Chart'],['patterns','Candlestick Patterns']].map(([id,label])=><button key={id} role="tab" aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>{setTab(id);setPlaying(false);setDrag(null)}}>{label}</button>)}
+    </nav>
+    <section className="nx-csl-panel">
+      {tab==='examples'&&<>
+        <div className="nx-csl-panel-title"><div><span>01 · GUIDED MARKET READ</span><h3>{activeSetup[0]}</h3><p>{activeSetup[2]}</p></div></div>
+        <div className="nx-csl-chart-toolbar"><label>Setup<select value={exampleIndex} onChange={e=>selectExample(e.target.value)}>{SETUPS.map((s,i)=><option key={s[0]} value={i}>{String(i+1).padStart(2,'0')} · {s[0]}</option>)}</select></label><span className="nx-csl-stage-count">STAGE {stageIndex+1} / 7</span></div>
+      </>}
+      {tab==='interactive'&&<>
+        <div className="nx-csl-panel-title"><div><span>02 · HANDS-ON PRICE ACTION</span><h3>Move a candle. See the explanation change.</h3><p>Drag the selected candle's high, low or body. The chart and OHLC explanation update together.</p></div></div>
+        <div className="nx-csl-chart-toolbar">
+          <label>Chart type<select value={chartType} onChange={e=>setChartType(e.target.value)}><option value="candles">Candles</option><option value="line">Line</option><option value="area">Area</option></select></label>
+          <label>Timeframe<select value={timeframe} onChange={e=>setTimeframe(e.target.value)}>{['M15','H1','H4','D1'].map(x=><option key={x}>{x}</option>)}</select></label>
+        </div>
+        <div className="nx-csl-overlay-controls">{[['trendline','Trendline'],['srZones','S/R zones'],['zigzag','Zigzag']].map(([key,label])=><label key={key}><input type="checkbox" checked={overlays[key]} onChange={()=>toggleOverlay(key)}/>{label}</label>)}</div>
+      </>}
+      {tab==='patterns'&&<>
+        <div className="nx-csl-panel-title"><div><span>03 · CANDLE FORMATION BUILDER</span><h3>{pattern.name}</h3><p>Adjust the body and wick lengths to see how the candle's classification changes.</p></div></div>
+        <div className="nx-csl-chart-toolbar"><label>Formation<select value={patternIndex} onChange={e=>{const i=Number(e.target.value),p=PATTERNS[i];setPatternIndex(i);setBodySize(Math.abs(p.c-p.o)*1.8);setUpperWick((p.h-Math.max(p.o,p.c))*1.8);setLowerWick((Math.min(p.o,p.c)-p.l)*1.8)}}>{PATTERNS.map((p,i)=><option key={p.name} value={i}>{p.name}</option>)}</select></label><span className="nx-csl-stage-count">{PATTERNS.length} PRESETS</span></div>
+      </>}
+      <div className="nx-csl-canvas-host" ref={hostRef}>
+        <canvas ref={canvasRef} aria-label="Interactive candlestick chart" onPointerDown={pointerDown} onPointerMove={pointerMove} onPointerUp={pointerUp} onPointerCancel={pointerUp} style={{display:'block',maxWidth:'100%',touchAction:tab==='interactive'?'none':'pan-y',cursor:tab==='interactive'?'ns-resize':'default'}} />
       </div>
-      <div className="nx-csl-candle-explanation">
-        <span className="nx-csl-live-state" style={{color}}>{bullish?'BULLISH CANDLE':'BEARISH CANDLE'}</span>
-        <h3>{name}</h3><p>{explanation}</p>
-        <div className="nx-csl-price-facts"><div><small>REAL BODY</small><b>{bodyHeight.toFixed(0)} units</b></div><div><small>UPPER WICK</small><b>{upperWick.toFixed(0)} units</b></div><div><small>LOWER WICK</small><b>{lowerWick.toFixed(0)} units</b></div></div>
-        <div className="nx-csl-instruction"><Info size={16}/><span>Try dragging CLOSE below OPEN. The candle will turn bearish automatically. Drag it back above OPEN to make it bullish again.</span></div>
-        <button className="nx-csl-reset" onClick={()=>{setOpen(50);setClose(72);setHigh(94);setLow(18);setDrag(null)}}><RotateCcw size={14}/> Reset candle</button>
-      </div>
-    </div>
-  </section>
-}
-
-function TechnicalChart() {
-  const host=useRef(null)
-  const chartRef=useRef(null)
-  const candleRef=useRef(null)
-  const lineRefs=useRef([])
-  const bars=useMemo(()=>makeBars(),[])
-  const [tool,setTool]=useState('cursor')
-  const toolRef=useRef('cursor')
-  const averageRef=useRef(null)
-  toolRef.current=tool
-  const [levels,setLevels]=useState([])
-  const [trendPoints,setTrendPoints]=useState([])
-  const [timeframe,setTimeframe]=useState('1D')
-  const [showAverage,setShowAverage]=useState(true)
-  const [selectedInfo,setSelectedInfo]=useState('Select a drawing tool, then click the chart to add your own analysis.')
-  const display=useMemo(()=>{
-    const group=timeframe==='1W'?5:timeframe==='1M'?20:1
-    const output=[]
-    for(let i=0;i<bars.length;i+=group){const chunk=bars.slice(i,i+group);output.push({time:chunk[0].time,open:chunk[0].open,high:Math.max(...chunk.map(x=>x.high)),low:Math.min(...chunk.map(x=>x.low)),close:chunk[chunk.length-1].close})}
-    return output
-  },[bars,timeframe])
-  useEffect(()=>{
-    if(!host.current)return
-    const chart=createChart(host.current,{width:host.current.clientWidth,height:390,layout:{background:{color:'#080f18'},textColor:'#c0cedb',fontFamily:'Inter,system-ui,sans-serif'},grid:{vertLines:{color:'rgba(164,190,214,.12)'},horzLines:{color:'rgba(164,190,214,.12)'}},rightPriceScale:{borderColor:'#53677b'},timeScale:{borderColor:'#53677b',timeVisible:false},crosshair:{vertLine:{color:'#78c4ff88'},horzLine:{color:'#78c4ff88'}}})
-    const candles=chart.addSeries(CandlestickSeries,{upColor:'#27c997',downColor:'#f16d7b',borderUpColor:'#27c997',borderDownColor:'#f16d7b',wickUpColor:'#27c997',wickDownColor:'#f16d7b'})
-    candles.setData(display)
-    chartRef.current=chart;candleRef.current=candles
-    const resize=()=>chart.applyOptions({width:host.current?.clientWidth||320})
-    const observer=new ResizeObserver(resize);observer.observe(host.current)
-    const click=param=>{
-      if(!param.point||!param.time)return
-      const price=candles.coordinateToPrice(param.point.y)
-      if(price===null)return
-      const activeTool=toolRef.current
-      if(activeTool==='support'||activeTool==='resistance'){
-        const id=Date.now()+Math.random()
-        const color=activeTool==='support'?'#39c99b':'#f0bd68'
-        const line=candles.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title:activeTool==='support'?'Support':'Resistance'})
-        setLevels(v=>[...v,{id,tool:activeTool,price,line}])
-        setSelectedInfo((activeTool==='support'?'Support':'Resistance')+' marked at '+price.toFixed(5)+'. Watch how price reacts when it revisits this level.')
-      }else if(activeTool==='trendline'){
-        setTrendPoints(v=>{
-          if(v.length===0){setSelectedInfo('First anchor set. Click a second point to finish your trendline.');return [{time:param.time,price}]}
-          const points=[...v,{time:param.time,price}]
-          const series=chart.addSeries(LineSeries,{color:'#78c4ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:true})
-          series.setData(points.sort((a,b)=>a.time-b.time))
-          lineRefs.current.push(series)
-          setSelectedInfo('Trendline added. It connects two selected swing points. Add another trendline to compare the market structure.')
-          return []
-        })
-      }else if(activeTool==='cursor')setSelectedInfo('Chart price: '+price.toFixed(5)+'. Move the crosshair across candles to inspect price and time.')
-    }
-    chart.subscribeClick(click)
-    chart.timeScale().fitContent()
-    return ()=>{observer.disconnect();chart.unsubscribeClick(click);chart.remove();chartRef.current=null;candleRef.current=null;lineRefs.current=[]}
-  },[])
-  useEffect(()=>{
-    if(candleRef.current){candleRef.current.setData(display);chartRef.current?.timeScale().fitContent()}
-  },[display])
-  useEffect(()=>{
-    if(!chartRef.current)return
-    if(showAverage){
-      if(!averageRef.current)averageRef.current=chartRef.current.addSeries(LineSeries,{color:'#d7a9ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false})
-      let sum=0
-      averageRef.current.setData(display.map((bar,i)=>{sum+=bar.close;if(i>=9)sum-=display[i-9].close;return {time:bar.time,value:sum/Math.min(i+1,10)}}))
-    }else if(averageRef.current){
-      chartRef.current.removeSeries(averageRef.current)
-      averageRef.current=null
-    }
-  },[display,showAverage])
-  const clear=()=>{setLevels(v=>{v.forEach(x=>{try{candleRef.current?.removePriceLine(x.line)}catch{}});return []});lineRefs.current.forEach(x=>{try{chartRef.current?.removeSeries(x)}catch{}});lineRefs.current=[];setTrendPoints([]);setSelectedInfo('All drawings cleared. Start a fresh analysis.')}
-  return <section className="nx-csl-panel nx-csl-market">
-    <div className="nx-csl-panel-title"><div><span>02 · TECHNICAL ANALYSIS CHART</span><h3>Study price. Draw your analysis.</h3><p>Real OHLC candlesticks with a simulated training price series. Practise identifying structure and marking levels. This is not a live market feed.</p></div></div>
-    <div className="nx-csl-chart-toolbar">
-      <strong>EUR / USD <small>SIMULATED OHLC · TRAINING DATA</small></strong>
-      <div className="nx-csl-timeframes">{['1D','1W','1M'].map(x=><button key={x} className={timeframe===x?'active':''} onClick={()=>setTimeframe(x)}>{x}</button>)}</div>
-    </div>
-    <div className="nx-csl-drawing-tools">
-      <button className={tool==='cursor'?'active':''} onClick={()=>setTool('cursor')}><Crosshair size={15}/> Inspect</button>
-      <button className={tool==='support'?'active':''} onClick={()=>setTool('support')}><Minus size={15}/> Support</button>
-      <button className={tool==='resistance'?'active':''} onClick={()=>setTool('resistance')}><Minus size={15}/> Resistance</button>
-      <button className={tool==='trendline'?'active':''} onClick={()=>{setTool('trendline');setTrendPoints([])}}><TrendingUp size={15}/> Trendline</button>
-      <button className="nx-csl-clear" onClick={clear}><RotateCcw size={14}/> Clear drawings</button>
-    </div>
-    <div ref={host} className="nx-csl-real-chart" />
-    <div className="nx-csl-chart-footer"><label><input type="checkbox" checked={showAverage} onChange={e=>setShowAverage(e.target.checked)}/> Show 10-candle moving average</label><span>{levels.length} horizontal levels · {lineRefs.current.length} drawn lines</span></div>
-    <div className="nx-csl-analysis-note"><Info size={16}/><span>{selectedInfo}{trendPoints.length?' Select the second anchor point on the chart.':''}</span></div>
-    <div className="nx-csl-tool-guide"><div><b>Support</b><span>A price area where buying interest has previously slowed or stopped a decline.</span></div><div><b>Resistance</b><span>A price area where selling interest has previously slowed or stopped a rise.</span></div><div><b>Trendline</b><span>A diagonal line connecting meaningful swing lows or swing highs to study direction and structure.</span></div><div><b>Moving average</b><span>A smoothed view of recent closing prices. It follows price and can lag or give false signals.</span></div></div>
-  </section>
-}
-
-const chartPatterns=[
-  {name:'Bullish trend',detail:'Higher highs and higher lows suggest buyers are controlling the recent structure. A broken swing low can weaken that view.'},
-  {name:'Bearish trend',detail:'Lower highs and lower lows suggest sellers are controlling the recent structure. A break above a key swing high can weaken that view.'},
-  {name:'Range',detail:'Price is moving between a support area and a resistance area. Avoid assuming a breakout before it happens.'},
-  {name:'Break and retest',detail:'Price closes beyond a level, then revisits it. A retest may hold or fail; define invalidation before acting.'}
-]
-function StructurePractice(){
- const [active,setActive]=useState(0)
- return <section className="nx-csl-panel"><div className="nx-csl-panel-title"><div><span>03 · READING MARKET STRUCTURE</span><h3>Understand what price is doing.</h3><p>Use the candlestick chart above to practise identifying these structures.</p></div></div><div className="nx-csl-structure-tabs">{chartPatterns.map((x,i)=><button key={x.name} className={active===i?'active':''} onClick={()=>setActive(i)}>{x.name}</button>)}</div><div className="nx-csl-structure-copy"><b>{chartPatterns[active].name}</b><p>{chartPatterns[active].detail}</p></div></section>
-}
-
-export default function ChartSkillsLab(){
- return <main className="nx-chart-skills"><header className="nx-csl-intro"><span>YUJAY NEXUS ACADEMY · CHART</span><h2>Chart & Technical Analysis</h2><p>One place to learn candle anatomy, read price action and practise technical analysis using interactive OHLC candlestick charts.</p></header><CandleAnatomy/><TechnicalChart/><StructurePractice/></main>
+      {tab==='examples'&&<>
+        <div className="nx-csl-playback">
+          <button onClick={()=>selectExample((exampleIndex+SETUPS.length-1)%SETUPS.length)} aria-label="Previous setup"><ChevronLeft size={17}/> Back</button>
+          <button onClick={()=>setPlaying(v=>!v)}>{playing?<Pause size={16}/>:<Play size={16}/>} {playing?'Pause':'Play'}</button>
+          <button onClick={()=>{setPlaying(false);setProgress(0);progressRef.current=0}}> <RotateCcw size={15}/> Replay</button>
+          <button onClick={()=>selectExample((exampleIndex+1)%SETUPS.length)}>Next <ChevronRight size={17}/></button>
+          <label>Speed<select value={speed} onChange={e=>setSpeed(Number(e.target.value))}><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select></label>
+        </div>
+        <label className="nx-csl-scrubber"><span>Progress</span><input type="range" min="0" max="100" value={Math.round(progress)} onChange={e=>{setPlaying(false);setProgress(Number(e.target.value));progressRef.current=Number(e.target.value)}}/><b>{Math.round(progress)}%</b></label>
+        <div className="nx-csl-stage-copy"><span>{stageIndex+1} / 7 · {stageCaption.title}</span><p>{stageCaption.caption}</p><small>{activeSetup[1]} · Training example, not a live trading signal.</small></div>
+      </>}
+      {tab==='interactive'&&(()=>{
+        const b=bars[selectedCandle]||bars[0],c=classifyCandle(b.open,b.high,b.low,b.close)
+        return <div className="nx-csl-live-readout"><div className="nx-csl-ohcl">{[['OPEN',b.open],['HIGH',b.high],['LOW',b.low],['CLOSE',b.close]].map(([k,v])=><span key={k}>{k}<b>{Number(v).toFixed(2)}</b></span>)}</div><h4>{c.name}</h4><p>{c.explanation}</p><small>Body {c.body.toFixed(2)} · Upper wick {c.upper.toFixed(2)} · Lower wick {c.lower.toFixed(2)} · {timeframe}</small><span className="nx-csl-drag-hint"><MoveVertical size={14}/> Drag near the candle's top wick, bottom wick or body.</span></div>
+      })()}
+      {tab==='patterns'&&<>
+        <div className="nx-csl-pattern-sliders">{[['Body Size',bodySize,setBodySize],['Upper Wick',upperWick,setUpperWick],['Lower Wick',lowerWick,setLowerWick]].map(([label,value,setter])=><label key={label}>{label}<input type="range" min="2" max="90" value={value} onChange={e=>setter(Number(e.target.value))}/><b>{Math.round(value)}</b></label>)}</div>
+        <div className="nx-csl-live-readout"><h4>{patternClass.name}</h4><p>{pattern.note} {patternClass.explanation}</p><div className="nx-csl-pattern-checks"><b>Formation checklist</b><span>✓ Body direction: {patternClass.bullish?'Bullish':'Bearish'}</span><span>✓ Body size: {patternClass.body.toFixed(1)} relative units</span><span>✓ Upper wick: {patternClass.upper.toFixed(1)} · Lower wick: {patternClass.lower.toFixed(1)}</span><span>✓ Context and confirmation still need to be checked.</span></div></div>
+      </>}
+    </section>
+    <p className="nx-csl-disclaimer"><Info size={14}/> Examples use simulated training prices. They are educational illustrations, not live data or guaranteed signals.</p>
+  </main>
 }
