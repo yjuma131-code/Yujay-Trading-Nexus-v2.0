@@ -246,7 +246,7 @@ export default function ChartSkillsLab() {
         <div className="nx-csl-panel-title"><div><span>02 · HANDS-ON PRICE ACTION</span><h3>Move a candle. See the explanation change.</h3><p>Drag the selected candle's high, low or body. The chart and OHLC explanation update together.</p></div></div>
         <div className="nx-csl-chart-toolbar">
           <label>Chart type<select value={chartType} onChange={e=>setChartType(e.target.value)}><option value="candles">Candles</option><option value="line">Line</option><option value="area">Area</option></select></label>
-          <label>Timeframe<select value={timeframe} onChange={e=>{setEditedBars(null);setSelectedCandle(30);setTimeframe(e.target.value)}}>{['M15','H1','H4','D1'].map(x=><option key={x}>{x}</option>)}</select></label>
+          <label>Timeframe<select value={timeframe} onChange={e=>{setEditedBars(null);setSelectedCandle(0);setTimeframe(e.target.value)}}>{['M15','H1','H4','D1'].map(x=><option key={x}>{x}</option>)}</select></label>
         </div>
         <div className="nx-csl-overlay-controls">{[['trendline','Trendline'],['srZones','S/R zones'],['zigzag','Zigzag']].map(([key,label])=><label key={key}><input type="checkbox" checked={overlays[key]} onChange={()=>toggleOverlay(key)}/>{label}</label>)}</div>
       </>}
