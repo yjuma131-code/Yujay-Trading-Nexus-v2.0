@@ -103,6 +103,7 @@ const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
 export default function ChartSkillsLab() {
   const [tab,setTab]=useState('examples')
   const [exampleIndex,setExampleIndex]=useState(0)
+  const [showMorePatterns,setShowMorePatterns]=useState(false)
   const [progress,setProgress]=useState(0)
   const [playing,setPlaying]=useState(false)
   const [speed,setSpeed]=useState(1)
@@ -248,7 +249,7 @@ export default function ChartSkillsLab() {
     <section className="nx-csl-panel">
       {tab==='examples'&&<>
         <div className="nx-csl-panel-title"><div><span>01 · GUIDED MARKET READ</span><h3>{activeSetup[0]}</h3><p>{activeSetup[2]}</p></div></div>
-        <div className="nx-csl-chart-toolbar"><label>Setup<select value={exampleIndex} onChange={e=>selectExample(e.target.value)}>{SETUPS.map((s,i)=><option key={s[0]} value={i}>{String(i+1).padStart(2,'0')} · {s[0]}</option>)}</select></label><span className="nx-csl-stage-count">STAGE {stageIndex+1} / 7</span></div>
+        <div className="nx-csl-chart-toolbar"><label>Chart pattern<select value={exampleIndex} onChange={e=>selectExample(e.target.value)}>{SETUPS.slice(0,showMorePatterns?SETUPS.length:6).map((s,i)=><option key={s[0]} value={i}>{String(i+1).padStart(2,'0')} · {s[0]}</option>)}</select></label><button type="button" className="nx-csl-more-patterns" aria-expanded={showMorePatterns} onClick={()=>setShowMorePatterns(v=>!v)}>{showMorePatterns?'Show fewer patterns':'See more chart patterns'} <ChevronRight size={15}/></button><span className="nx-csl-stage-count">STAGE {stageIndex+1} / 7</span></div>
       </>}
       {tab==='interactive'&&<>
         <div className="nx-csl-panel-title"><div><span>02 · HANDS-ON PRICE ACTION</span><h3>Move a candle. See the explanation change.</h3><p>Drag the selected candle's high, low or body. The chart and OHLC explanation update together.</p></div></div>
