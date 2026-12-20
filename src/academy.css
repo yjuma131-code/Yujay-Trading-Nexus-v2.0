@@ -22,3 +22,57 @@
 .nx-pattern-buttons{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:12px}.nx-pattern-buttons button{border:1px solid var(--nx-line);background:#111e2b;color:#9db0c2;border-radius:8px;padding:8px 11px;font-size:10px}.nx-pattern-buttons button.active{background:#1a344a;border-color:#74bfff88;color:#c1e4ff}.nx-pattern-stage{display:grid;grid-template-columns:1.1fr .9fr;gap:14px;align-items:center;border:1px solid var(--nx-line);border-radius:12px;background:#0d1621;padding:14px}.nx-pattern-stage svg{width:100%;display:block}.nx-pattern-description h4{font-size:20px;margin:8px 0}.nx-pattern-description p{font-size:11px;line-height:1.8;color:#a5b7c8}.nx-pattern-description small{font:8px 'DM Mono',monospace;color:#7890a6;letter-spacing:.6px}@media(max-width:620px){.nx-pattern-stage{grid-template-columns:1fr}.nx-pattern-stage svg{max-height:190px}}
 
 .nx-chart-actions button.active{border-color:#74bfff88;background:#1a344a;color:#c1e4ff}
+
+
+/* Academy interaction and hierarchy refinement */
+.nx-academy{background-image:radial-gradient(ellipse at 82% 0%,rgba(50,111,157,.18),transparent 34%),linear-gradient(180deg,#0a111a 0%,#080d14 42%);box-shadow:0 22px 70px rgba(0,0,0,.22)}
+.nx-academy button{transition:background .18s ease,border-color .18s ease,color .18s ease,transform .18s ease,box-shadow .18s ease}
+.nx-academy button:focus-visible,.nx-academy input:focus-visible{outline:2px solid #8acbff;outline-offset:3px}
+.nx-academy-nav{position:sticky;top:0;z-index:8;background:rgba(8,13,20,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);margin-inline:-26px;padding:12px 26px}
+.nx-academy-nav button{min-height:40px}
+.nx-academy-nav button.active{box-shadow:inset 0 0 0 1px rgba(129,195,239,.12),0 5px 18px rgba(30,91,137,.12)}
+.nx-resume-card{border-color:rgba(120,191,255,.3);background:radial-gradient(circle at 100% 0%,rgba(57,116,160,.28),transparent 58%),linear-gradient(145deg,#13283a,#0d1621)}
+.nx-resume-card:hover{box-shadow:0 14px 34px rgba(28,91,139,.16)}
+.nx-curriculum-tools{margin-bottom:18px}
+.nx-curriculum-tools .nx-search-box{margin-bottom:9px}
+.nx-expand-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.nx-expand-actions span{margin-right:auto;color:#8298ad;font:9px 'DM Mono',monospace;letter-spacing:.5px}
+.nx-expand-actions button{padding:7px 10px;border:1px solid var(--nx-line);border-radius:7px;background:#101c28;color:#a9c6dc;font-size:9px}
+.nx-expand-actions button:hover,.nx-course-toggle:hover{border-color:#78bfff77;background:#172b3d;color:#d2eaff}
+.nx-course-block{padding:15px 0;align-items:start}
+.nx-course-index{padding-top:5px}
+.nx-course-info{min-width:0;padding:14px;border:1px solid var(--nx-line);border-radius:13px;background:linear-gradient(145deg,rgba(16,28,41,.92),rgba(10,17,25,.92));transition:border-color .2s ease,background .2s ease}
+.nx-course-info:hover{border-color:rgba(120,191,255,.28)}
+.nx-course-info>.nx-course-heading{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.nx-course-heading>div:first-child{display:block;min-width:0}
+.nx-course-heading h3{font-size:16px;letter-spacing:-.25px;margin:6px 0}
+.nx-course-heading p{margin:0}
+.nx-course-heading-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.nx-course-progress{white-space:nowrap}
+.nx-course-toggle{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--nx-line);border-radius:8px;background:#142333;color:#a9d5f5;font-size:9px;font-weight:700}
+.nx-course-toggle[aria-expanded="true"] svg{transform:rotate(180deg)}
+.nx-course-toggle svg{transition:transform .2s ease}
+.nx-course-meter{height:3px;background:#1b2a38;border-radius:10px;overflow:hidden;margin-top:13px}
+.nx-course-meter span{display:block;height:100%;background:linear-gradient(90deg,#4c9dd5,#83d4ff);border-radius:10px;transition:width .3s ease}
+.nx-lesson-list{margin-top:12px;animation:nxReveal .22s ease both}
+.nx-lesson-list button{min-height:62px;background:rgba(13,22,33,.82);padding:12px}
+.nx-lesson-list button:hover{transform:translateX(2px);background:#142538;border-color:#6eb5eb77}
+.nx-lesson-list button:focus-visible{outline-offset:2px}
+.nx-lesson-list strong{font-size:10px;line-height:1.45}
+.nx-lesson-list small{font-size:9px;line-height:1.55}
+.nx-track-card:focus-visible,.nx-feature-card:focus-visible{outline-offset:3px}
+.nx-lesson-header{box-shadow:inset 0 1px rgba(255,255,255,.025)}
+@keyframes nxReveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:900px){.nx-academy-nav{margin-inline:-26px;padding-inline:26px}}
+@media(max-width:620px){
+ .nx-academy-nav{margin-inline:-12px;padding:10px 12px;top:0}
+ .nx-expand-actions{justify-content:flex-start}
+ .nx-expand-actions span{flex-basis:100%;margin-bottom:2px}
+ .nx-course-info{padding:12px}
+ .nx-course-info>.nx-course-heading{align-items:flex-start;flex-direction:column}
+ .nx-course-heading-actions{width:100%;justify-content:space-between}
+ .nx-course-progress{font-size:8px}
+ .nx-course-toggle{padding:8px 9px}
+ .nx-lesson-list button{min-height:58px}
+}
+@media(prefers-reduced-motion:reduce){.nx-academy button,.nx-course-meter span,.nx-course-toggle svg{transition:none!important}.nx-lesson-list{animation:none}}
