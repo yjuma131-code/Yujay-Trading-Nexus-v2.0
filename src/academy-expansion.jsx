@@ -29,7 +29,13 @@ export const extraCurriculum = [
     ['Spread, commission and swaps','Trading costs, overnight financing, rollover and spread variation.'],
     ['Order types and execution','Market, limit, stop, stop-limit, partial fills and rejected orders.'],
     ['Slippage, liquidity and gaps','Market depth, volatility, news gaps and execution uncertainty.'],
-    ['Platform and account security','Two-factor authentication, device security, permissions and withdrawal checks.']
+    ['Platform and account security','Two-factor authentication, device security, permissions and withdrawal checks.'],
+    ['Verify regulation and legal entities','Match the contracting entity to the regulator register, licence permissions, warnings and client jurisdiction.'],
+    ['Broker execution models and conflicts','Understand agency, principal, dealing-desk and hybrid models; assess execution disclosures rather than relying on labels.'],
+    ['Account types and contract specifications','Compare standard, raw-spread, commission, swap-free and professional accounts; verify contract size and margin rules.'],
+    ['Leverage, margin and negative balance risk','Understand initial and maintenance margin, margin calls, stop-out levels and protections that vary by jurisdiction.'],
+    ['Broker due diligence and withdrawal testing','Check ownership, financial disclosures where available, complaints history, payment methods and withdrawal terms.'],
+    ['Disputes, complaints and recovery scams','Keep records, use official complaint channels and recognise fake recovery agents and impersonation attempts.']
   ]},
   { id:'testing', title:'Trading plans and strategy testing', level:'PRO', lessons:[
     ['Write a complete trading plan','Market, timeframe, setup, trigger, invalidation, sizing and review rules.'],
@@ -109,7 +115,18 @@ const glossary = [
   ['Stop out','A broker-defined process that may automatically close positions when margin requirements are breached.'],
   ['Real yield','A nominal yield adjusted for inflation expectations or realised inflation, depending on the measure used.'],
   ['Economic consensus','The average or median forecast of economists or analysts before a scheduled data release.'],
-  ['Expectancy','The average result a strategy may produce per trade over a meaningful sample, after relevant costs.']
+  ['Expectancy','The average result a strategy may produce per trade over a meaningful sample, after relevant costs.'],
+  ['Basis point','One hundredth of one percentage point; commonly used to describe changes in interest rates and yields.'],
+  ['Yield curve','A graph of bond yields across maturities for a given issuer and credit risk.'],
+  ['Real interest rate','An interest rate adjusted for inflation; the exact measure depends on whether expected or realised inflation is used.'],
+  ['Quantitative easing','Central-bank asset purchases intended to influence financial conditions and longer-term yields.'],
+  ['Quantitative tightening','A reduction in a central bank balance sheet, often through asset runoff or sales.'],
+  ['Safe-haven asset','An asset some investors seek during stress; its behaviour depends on rates, liquidity, currency and the type of shock.'],
+  ['Sanctions','Government restrictions on trade, finance, individuals or entities that can alter economic flows and market risk.'],
+  ['Capital flow','Movement of investment funds across assets or countries, influenced by returns, risk, funding and policy.'],
+  ['COT report','A periodic regulatory report showing categories of futures market positions; it is delayed and does not cover all global activity.'],
+  ['Counterparty risk','The possibility that the other party to a financial agreement fails to meet its obligations.'],
+  ['Stop-out level','A broker-defined margin threshold at which positions may be automatically closed.']
 ]
 
 const cards = [
@@ -120,7 +137,12 @@ const cards = [
   ['What is a drawdown?','The fall from a previous equity peak. A 20% loss requires a 25% gain to recover to the starting value.'],
   ['What does a doji show?','A candle with open and close near one another. It can show indecision, not a guaranteed reversal.'],
   ['What is slippage?','The difference between the price you expected and the price at which an order actually executes.'],
-  ['Why backtest out of sample?','To test whether rules remain useful on data not used to design or tune the strategy.']
+  ['Why backtest out of sample?','To test whether rules remain useful on data not used to design or tune the strategy.'],
+  ['Why do markets react to expectations?','Prices reflect what participants already anticipate. A result can be positive in isolation but disappointing relative to consensus.'],
+  ['Does war always make gold rise?','No. Real yields, the dollar, liquidity, positioning and the type of shock can outweigh safe-haven demand.'],
+  ['What is a central-bank forward guidance?','Communication about the likely future policy path; markets reassess it alongside incoming data.'],
+  ['Why verify a broker legal entity?','A brand may operate through multiple companies with different licences, protections and client terms.'],
+  ['What does a COT report show?','A delayed snapshot of reported futures positions by participant categories, not a complete real-time order-flow feed.']
 ]
 
 const questions = [
