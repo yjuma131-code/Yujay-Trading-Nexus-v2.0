@@ -63,7 +63,21 @@ const glossary = [
   ['Spread','The difference between the bid and ask prices.'],
   ['Stop loss','An order or instruction intended to exit when price reaches a defined level; execution can differ in fast markets.'],
   ['Swap','An overnight financing adjustment that may be charged or credited on some leveraged positions.'],
-  ['Volatility','The degree of variation in price over a period; high volatility is not the same as direction.']
+  ['Volatility','The degree of variation in price over a period; high volatility is not the same as direction.'],
+  ['CPI','Consumer Price Index, a measure of changes in prices paid by households for a basket of goods and services.'],
+  ['GDP','Gross Domestic Product, a measure of the value of goods and services produced in an economy.'],
+  ['Leverage','Using borrowed or broker-provided exposure so a position is larger than the capital committed.'],
+  ['Lot','A standardised quantity used to describe trade size; contract definitions vary by instrument and broker.'],
+  ['Funding rate','A periodic payment mechanism used by some perpetual futures markets to help align contract and spot prices.'],
+  ['Open interest','The number of outstanding derivative contracts that have not been closed or settled.'],
+  ['Market capitalisation','An asset or company price multiplied by the relevant circulating or outstanding unit count.'],
+  ['Token unlock','The release of previously restricted tokens into transferable supply, which can affect available supply and market expectations.'],
+  ['Depeg','A stablecoin or pegged asset trading away from its intended reference value.'],
+  ['ETF','Exchange-traded fund: a fund whose shares trade on an exchange and represent exposure to its holdings or index.'],
+  ['Stop out','A broker-defined process that may automatically close positions when margin requirements are breached.'],
+  ['Real yield','A nominal yield adjusted for inflation expectations or realised inflation, depending on the measure used.'],
+  ['Economic consensus','The average or median forecast of economists or analysts before a scheduled data release.'],
+  ['Expectancy','The average result a strategy may produce per trade over a meaningful sample, after relevant costs.']
 ]
 
 const cards = [
