@@ -88,6 +88,9 @@ function TechnicalChart() {
   const lineRefs=useRef([])
   const bars=useMemo(()=>makeBars(),[])
   const [tool,setTool]=useState('cursor')
+  const toolRef=useRef('cursor')
+  const averageRef=useRef(null)
+  toolRef.current=tool
   const [levels,setLevels]=useState([])
   const [trendPoints,setTrendPoints]=useState([])
   const [timeframe,setTimeframe]=useState('1D')
@@ -111,13 +114,14 @@ function TechnicalChart() {
       if(!param.point||!param.time)return
       const price=candles.coordinateToPrice(param.point.y)
       if(price===null)return
-      if(tool==='support'||tool==='resistance'){
+      const activeTool=toolRef.current
+      if(activeTool==='support'||activeTool==='resistance'){
         const id=Date.now()+Math.random()
-        const color=tool==='support'?'#39c99b':'#f0bd68'
-        const line=candles.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title:tool==='support'?'Support':'Resistance'})
+        const color=activeTool==='support'?'#39c99b':'#f0bd68'
+        const line=candles.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title:activeTool==='support'?'Support':'Resistance'})
         setLevels(v=>[...v,{id,tool,price,line}])
-        setSelectedInfo((tool==='support'?'Support':'Resistance')+' marked at '+price.toFixed(5)+'. Watch how price reacts when it revisits this level.')
-      }else if(tool==='trendline'){
+        setSelectedInfo((activeTool==='support'?'Support':'Resistance')+' marked at '+price.toFixed(5)+'. Watch how price reacts when it revisits this level.')
+      }else if(activeTool==='trendline'){
         setTrendPoints(v=>{
           if(v.length===0){setSelectedInfo('First anchor set. Click a second point to finish your trendline.');return [{time:param.time,price}]}
           const points=[...v,{time:param.time,price}]
@@ -127,22 +131,24 @@ function TechnicalChart() {
           setSelectedInfo('Trendline added. It connects two selected swing points. Add another trendline to compare the market structure.')
           return []
         })
-      }else if(tool==='cursor')setSelectedInfo('Chart price: '+price.toFixed(5)+'. Move the crosshair across candles to inspect price and time.')
+      }else if(activeTool==='cursor')setSelectedInfo('Chart price: '+price.toFixed(5)+'. Move the crosshair across candles to inspect price and time.')
     }
     chart.subscribeClick(click)
     chart.timeScale().fitContent()
     return ()=>{observer.disconnect();chart.unsubscribeClick(click);chart.remove();chartRef.current=null;candleRef.current=null;lineRefs.current=[]}
-  },[tool])
+  },[])
   useEffect(()=>{
     if(candleRef.current){candleRef.current.setData(display);chartRef.current?.timeScale().fitContent()}
   },[display])
   useEffect(()=>{
-    if(!chartRef.current||!candleRef.current)return
+    if(!chartRef.current)return
     if(showAverage){
-      const avg=chartRef.current.addSeries(LineSeries,{color:'#d7a9ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false})
+      if(!averageRef.current)averageRef.current=chartRef.current.addSeries(LineSeries,{color:'#d7a9ff',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false})
       let sum=0
-      avg.setData(display.map((bar,i)=>{sum+=bar.close;if(i>=9)sum-=display[i-9].close;return {time:bar.time,value:sum/Math.min(i+1,10)}}))
-      lineRefs.current.push(avg)
+      averageRef.current.setData(display.map((bar,i)=>{sum+=bar.close;if(i>=9)sum-=display[i-9].close;return {time:bar.time,value:sum/Math.min(i+1,10)}}))
+    }else if(averageRef.current){
+      chartRef.current.removeSeries(averageRef.current)
+      averageRef.current=null
     }
   },[display,showAverage])
   const clear=()=>{setLevels(v=>{v.forEach(x=>{try{candleRef.current?.removePriceLine(x.line)}catch{}});return []});lineRefs.current.forEach(x=>{try{chartRef.current?.removeSeries(x)}catch{}});lineRefs.current=[];setTrendPoints([]);setSelectedInfo('All drawings cleared. Start a fresh analysis.')}
