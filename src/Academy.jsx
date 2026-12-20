@@ -220,26 +220,31 @@ function RiskLab() {
   const [risk,setRisk]=useState('1')
   const [stop,setStop]=useState('25')
   const [reward,setReward]=useState('2')
+  const [pipValue,setPipValue]=useState('10')
   const result=useMemo(()=>{
-    const b=Number(balance),r=Number(risk),s=Number(stop),rr=Number(reward)
-    if (![b,r,s,rr].every(Number.isFinite)||b<=0||r<=0||s<=0||rr<=0) return null
+    const b=Number(balance),r=Number(risk),s=Number(stop),rr=Number(reward),pv=Number(pipValue)
+    if (![b,r,s,rr,pv].every(Number.isFinite)||b<=0||r<=0||r>5||s<=0||rr<=0||pv<=0) return null
     const amount=b*r/100
-    return {amount, target:amount*rr, ratio:rr}
-  },[balance,risk,stop,reward])
+    const lots=amount/(s*pv)
+    return {amount, target:amount*rr, ratio:rr, lots, units:lots*100000}
+  },[balance,risk,stop,reward,pipValue])
   return <div className="nx-risk-lab">
     <div className="nx-risk-fields">
       <label>Account balance <span><input type="number" min="0" value={balance} onChange={e=>setBalance(e.target.value)}/><small>USD</small></span></label>
       <label>Risk per trade <span><input type="number" min=".01" max="100" step=".1" value={risk} onChange={e=>setRisk(e.target.value)}/><small>%</small></span></label>
       <label>Stop distance <span><input type="number" min=".01" value={stop} onChange={e=>setStop(e.target.value)}/><small>pips / points</small></span></label>
       <label>Reward multiple <span><input type="number" min=".1" step=".1" value={reward} onChange={e=>setReward(e.target.value)}/><small>R</small></span></label>
+      <label>Value per pip per standard lot <span><input type="number" min=".01" step=".1" value={pipValue} onChange={e=>setPipValue(e.target.value)}/><small>USD</small></span></label>
     </div>
     <div className="nx-risk-result">
       <span className="nx-kicker">ILLUSTRATIVE RISK PLAN</span>
       {result ? <>
         <div><small>Planned risk amount</small><strong>${result.amount.toFixed(2)}</strong></div>
         <div><small>Potential target amount</small><strong>${result.target.toFixed(2)}</strong></div>
+        <div><small>Illustrative position size</small><strong>{result.lots.toFixed(3)} lots</strong></div>
+        <div><small>Approximate units (100,000 per lot)</small><strong>{Math.round(result.units).toLocaleString('en-US')}</strong></div>
         <div><small>Risk / reward</small><strong>1 : {result.ratio.toFixed(2)}</strong></div>
-        <p>Position size still requires the instrument's contract size, tick or pip value, account currency and broker specifications. This tool does not guess those values.</p>
+        <p>Lot estimate assumes the pip value entered is USD per pip for one standard lot and a 100,000-unit contract. Actual values differ by pair, account currency, broker and CFD contract. Verify specifications before use. Risk is capped at 5% in this teaching calculator.</p>
       </>:<p>Enter positive numbers to calculate an example.</p>}
     </div>
   </div>
