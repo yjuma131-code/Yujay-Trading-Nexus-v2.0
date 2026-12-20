@@ -109,8 +109,16 @@ function LearningChart({ compact=false, replay=false }) {
   const chart = useRef(null)
   const series = useRef(null)
   const [visible, setVisible] = useState(90)
+  const [timeframe,setTimeframe] = useState('1D')
   const [playing, setPlaying] = useState(false)
-  const bars = useMemo(() => sampleBars(120), [])
+  const bars = useMemo(() => sampleBars(260), [])
+  const displayBars = useMemo(() => {
+    const size=timeframe==='1W'?5:timeframe==='1M'?20:1
+    const source=bars.slice(0,visible)
+    const grouped=[]
+    for(let i=0;i<source.length;i+=size){const part=source.slice(i,i+size);if(!part.length)continue;grouped.push({time:part[0].time,open:part[0].open,high:Math.max(...part.map(x=>x.high)),low:Math.min(...part.map(x=>x.low)),close:part[part.length-1].close})}
+    return grouped
+  },[bars,visible,timeframe])
   useEffect(() => {
     if (!host.current) return
     const instance = createChart(host.current, {
@@ -125,7 +133,7 @@ function LearningChart({ compact=false, replay=false }) {
       upColor:'#36c99a', downColor:'#f06b78', borderUpColor:'#36c99a',
       borderDownColor:'#f06b78', wickUpColor:'#36c99a', wickDownColor:'#f06b78'
     })
-    candle.setData(bars.slice(0, visible))
+    candle.setData(displayBars)
     instance.timeScale().fitContent()
     chart.current = instance
     series.current = candle
@@ -133,8 +141,8 @@ function LearningChart({ compact=false, replay=false }) {
     const observer = new ResizeObserver(resize)
     observer.observe(host.current)
     return () => { observer.disconnect(); instance.remove(); chart.current=null; series.current=null }
-  }, [bars, compact])
-  useEffect(() => { if (series.current) { series.current.setData(bars.slice(0,visible)); chart.current?.timeScale().fitContent() } }, [bars,visible])
+  }, [displayBars, compact])
+  useEffect(() => { if (series.current) { series.current.setData(displayBars); chart.current?.timeScale().fitContent() } }, [displayBars])
   useEffect(() => {
     if (!playing) return
     const id = window.setInterval(() => setVisible(v => v >= bars.length ? 12 : v+1), 650)
@@ -144,9 +152,9 @@ function LearningChart({ compact=false, replay=false }) {
     <div className="nx-chart-toolbar">
       <span className="nx-chart-symbol">EUR / USD <small>ILLUSTRATIVE DATA</small></span>
       <div className="nx-chart-actions">
-        <button onClick={()=>setVisible(90)} aria-label="Show full chart">1D</button>
+        <button className={timeframe==='1D'?'active':''} onClick={()=>setTimeframe('1D')} aria-label="Daily timeframe">1D</button><button className={timeframe==='1W'?'active':''} onClick={()=>setTimeframe('1W')} aria-label="Weekly timeframe">1W</button><button className={timeframe==='1M'?'active':''} onClick={()=>setTimeframe('1M')} aria-label="Monthly timeframe">1M</button>
         {replay && <button onClick={()=>setPlaying(v=>!v)}><Play size={13}/>{playing?'Pause':'Replay'}</button>}
-        <button onClick={()=>{setPlaying(false);setVisible(12)}} aria-label="Reset chart"><RotateCcw size={13}/></button>
+        <button onClick={()=>{setPlaying(false);setVisible(90);setTimeframe('1D')}} aria-label="Reset chart"><RotateCcw size={13}/></button>
       </div>
     </div>
     <div ref={host} className="nx-chart-canvas"/>
