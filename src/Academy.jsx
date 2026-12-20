@@ -7,6 +7,7 @@ import {
 } from 'lucide-react'
 import './academy.css'
 import './academy-expansion.css'
+import ChartSkillsLab from './ChartSkillsLab.jsx'
 import { extraCurriculum, StudyTools, KnowledgeExam, PaperTradingLab, StructureLab, LessonGuide } from './academy-expansion.jsx'
 
 const curriculum = [
@@ -329,7 +330,7 @@ export default function Academy() {
       <div className="nx-simple-progress"><strong>{progress}%</strong><span>course progress</span><div><i style={{width:progress+'%'}}/></div></div>
     </header>
     <nav className="nx-academy-nav" aria-label="Academy sections">
-      {[['home','Home',Compass],['curriculum','Courses',BookOpen],['laboratory','Practice labs',Activity],['simulator','Simulator',TrendingUp],['study','Study tools',BrainCircuit],['assessment','Exam',Trophy]].map(([id,label,Icon])=><button key={id} className={section===id||section==='lesson'&&id==='curriculum'?'active':''} onClick={()=>setSection(id)}><Icon size={15}/><span>{label}</span></button>)}
+      {[['home','Home',Compass],['curriculum','Courses',BookOpen],['laboratory','Practice labs',Activity],['chartlab','Chart skills lab',Activity],['simulator','Simulator',TrendingUp],['study','Study tools',BrainCircuit],['assessment','Exam',Trophy]].map(([id,label,Icon])=><button key={id} className={section===id||section==='lesson'&&id==='curriculum'?'active':''} onClick={()=>setSection(id)}><Icon size={15}/><span>{label}</span></button>)}
     </nav>
     {notice&&<div className="nx-academy-notice"><Check size={15}/>{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={14}/></button></div>}
     {section==='home'&&<main className="nx-academy-content nx-simple-home">
@@ -362,6 +363,7 @@ export default function Academy() {
       <div className="nx-lesson-switch"><button disabled={activeLesson===0} onClick={()=>openLesson(course,activeLesson-1)}><ArrowLeft size={15}/> Previous lesson</button><button disabled={activeLesson===course.lessons.length-1} onClick={()=>openLesson(course,activeLesson+1)}>Next lesson <ArrowRight size={15}/></button></div>
     </main>}
     {section==='laboratory'&&<main className="nx-academy-content"><div className="nx-section-heading"><div><span className="nx-kicker">HANDS-ON EXPLORATION</span><h2>Interactive laboratories.</h2><p>Explore the mechanics behind common chart concepts. All examples are illustrative, not live market feeds.</p></div></div><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">01 / CANDLESTICK LAB</span><h3>Explore candle anatomy and formations.</h3></div><span className="nx-live-tag">INTERACTIVE MODEL</span></div><CandleAnatomy/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">02 / CHART PATTERN LAB</span><h3>Explore common chart formations.</h3></div></div><PatternLab/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">03 / PRICE ACTION LAB</span><h3>Watch price develop over time.</h3></div></div><LearningChart replay/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">04 / MARKET STRUCTURE LAB</span><h3>Explore trends, ranges and breakouts.</h3></div></div><StructureLab/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">05 / RISK LAB</span><h3>Understand the mathematics of risk.</h3></div></div><RiskLab/></section></main>}
+    {section==='chartlab'&&<ChartSkillsLab/>}
     {section==='simulator'&&<PaperTradingLab/>}
     {section==='study'&&<StudyTools curriculum={curriculum}/>}
     {section==='assessment'&&<KnowledgeExam onScore={setBestExamScore}/>}
