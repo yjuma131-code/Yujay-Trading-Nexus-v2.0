@@ -177,9 +177,9 @@ function CandleAnatomy() {
         </> : kind === 'bullish-harami' || kind === 'bearish-harami' || kind === 'piercing-line' || kind === 'dark-cloud-cover' ? <>
           <path d="M115 35V225" stroke={kind==='bullish-harami'||kind==='dark-cloud-cover'?'#f06b78':'#36c99a'} strokeWidth="3"/><rect x="83" y="70" width="64" height="115" rx="4" fill={kind==='bullish-harami'||kind==='dark-cloud-cover'?'#f06b78':'#36c99a'}/>
           <path d="M245 70V205" stroke={kind==='bullish-harami'||kind==='piercing-line'?'#36c99a':'#f06b78'} strokeWidth="3"/><rect x="220" y={kind==='bullish-harami'||kind==='bearish-harami'?112:kind==='piercing-line'?125:85} width="50" height={kind==='bullish-harami'||kind==='bearish-harami'?34:65} rx="4" fill={kind==='bullish-harami'||kind==='piercing-line'?'#36c99a':'#f06b78'}/>
-        </> : kind === 'spinning-top' || kind === 'hanging-man' || kind === 'inverted-hammer' ? <>
-          <path d={kind==='spinning-top'?'M180 38V220':kind==='hanging-man'?'M180 90V225':'M180 30V165'} stroke={kind==='hanging-man'?'#f06b78':'#36c99a'} strokeWidth="3" strokeLinecap="round"/>
-          <rect x="150" y={kind==='hanging-man'?88:kind==='inverted-hammer'?145:105} width="60" height={kind==='spinning-top'?38:35} rx="4" fill={kind==='hanging-man'?'#f06b78':'#36c99a'}/>
+        </> : kind === 'spinning-top' || kind === 'hammer' || kind === 'hanging-man' || kind === 'inverted-hammer' ? <>
+          <path d={kind==='spinning-top'?'M180 38V220':kind==='hanging-man'||kind==='hammer'?'M180 55V225':'M180 30V165'} stroke={kind==='hanging-man'?'#f06b78':'#36c99a'} strokeWidth="3" strokeLinecap="round"/>
+          <rect x="150" y={kind==='hanging-man'||kind==='hammer'?58:kind==='inverted-hammer'?145:105} width="60" height={kind==='spinning-top'?38:35} rx="4" fill={kind==='hanging-man'?'#f06b78':'#36c99a'}/>
         </> : kind === 'doji' ? <>
           <path d="M180 35V225" stroke="#36c99a" strokeWidth="3" strokeLinecap="round"/>
           <path d="M145 128H215" stroke="#36c99a" strokeWidth="8" strokeLinecap="round"/>
