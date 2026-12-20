@@ -78,7 +78,16 @@ const patterns = [
   { name:'Bullish engulfing', type:'Two-candle shift', body:'A bullish body fully covers the prior bearish body.', context:'Look for it at a relevant area after a decline; account for spread and invalidation.' },
   { name:'Bearish engulfing', type:'Two-candle shift', body:'A bearish body fully covers the prior bullish body.', context:'Look for it at a relevant area after a rise; context is essential.' },
   { name:'Morning star', type:'Three-candle reversal idea', body:'Bearish candle, small middle candle, then a strong bullish candle.', context:'A possible shift after a decline, not a promise of a reversal.' },
-  { name:'Evening star', type:'Three-candle reversal idea', body:'Bullish candle, small middle candle, then a strong bearish candle.', context:'A possible shift after a rise; check the larger structure.' }
+  { name:'Evening star', type:'Three-candle reversal idea', body:'Bullish candle, small middle candle, then a strong bearish candle.', context:'A possible shift after a rise; check the larger structure.' },
+  { name:'Spinning top', type:'Indecision', body:'Small real body with upper and lower shadows.', context:'Shows two-sided price exploration. It can appear in trends and ranges; context is essential.' },
+  { name:'Hanging man', type:'Potential bearish warning', body:'Small body near the top with a long lower shadow after an advance.', context:'Resembles a hammer but appears after a rise. Wait for bearish follow-through; it is not a sell signal by itself.' },
+  { name:'Inverted hammer', type:'Potential bullish warning', body:'Small body near the lower end with a long upper shadow after a decline.', context:'Can show buyers tested higher prices. A later bullish confirmation is commonly sought.' },
+  { name:'Bullish harami', type:'Two-candle pause', body:'A small bullish body sits within the prior larger bearish body.', context:'Suggests a pause in selling pressure, not a confirmed reversal. Location and follow-through matter.' },
+  { name:'Bearish harami', type:'Two-candle pause', body:'A small bearish body sits within the prior larger bullish body.', context:'Suggests a pause in buying pressure. It can fail and should be read with structure.' },
+  { name:'Piercing line', type:'Two-candle bullish pattern', body:'A bullish candle closes well into the prior bearish real body.', context:'Often studied after a decline. The close location and next candles help assess the signal.' },
+  { name:'Dark cloud cover', type:'Two-candle bearish pattern', body:'A bearish candle closes well into the prior bullish real body.', context:'Often studied after an advance. It is a warning to assess, not a prediction.' },
+  { name:'Three white soldiers', type:'Three-candle bullish sequence', body:'Three consecutive strong bullish candles with progressively higher closes.', context:'Can show sustained buying pressure, but a stretched move may be vulnerable to a pause or pullback.' },
+  { name:'Three black crows', type:'Three-candle bearish sequence', body:'Three consecutive strong bearish candles with progressively lower closes.', context:'Can show sustained selling pressure. Consider support zones and whether the move is already extended.' }
 ]
 
 const sampleBars = (count=90, seed=0) => {
