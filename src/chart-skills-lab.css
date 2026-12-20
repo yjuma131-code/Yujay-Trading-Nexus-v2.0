@@ -36,3 +36,9 @@
 .nx-csl-disclaimer{display:flex;align-items:flex-start;gap:8px;color:#9fb1c2;font-size:10px;line-height:1.6}
 .nx-csl-disclaimer svg{flex:none;margin-top:1px}
 @media(max-width:640px){.nx-csl-canvas-host{height:320px}.nx-csl-pattern-sliders{grid-template-columns:1fr}.nx-csl-playback label{margin-left:0}.nx-csl-chart-toolbar{align-items:flex-start}.nx-csl-chart-toolbar label{flex-wrap:wrap}}
+
+.nx-csl-strategy-toolbar{display:grid;grid-template-columns:auto minmax(190px,260px);align-items:center;gap:8px 12px;margin:0 0 13px;padding:12px 13px;border:1px solid #40566c;border-radius:9px;background:#0d1a27}
+.nx-csl-strategy-toolbar label{color:#e2ebf3;font-size:11px;font-weight:750}
+.nx-csl-strategy-toolbar select{width:100%;min-width:0;border:1px solid #526a80;border-radius:8px;background:#142436;color:#f3f7fc;padding:9px 11px;font:inherit;font-size:11px}
+.nx-csl-strategy-toolbar small{grid-column:1/-1;color:#aebfce;font-size:10px;line-height:1.55}
+@media(max-width:520px){.nx-csl-strategy-toolbar{grid-template-columns:1fr}.nx-csl-strategy-toolbar small{grid-column:1}}
