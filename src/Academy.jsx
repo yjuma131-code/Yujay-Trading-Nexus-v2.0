@@ -231,24 +231,81 @@ const chartPatterns = [
   {id:'bear-flag',name:'Bear flag',type:'Potential continuation',shape:'M55 40 L145 195 M145 175 L180 140 L215 160 L250 125 L285 145 L330 110',notes:'A sharp decline followed by a compact upward or sideways pause. A downside break can fail; define risk before interpreting it.'},
   {id:'rectangle',name:'Rectangle range',type:'Consolidation',shape:'M60 65 L330 65 M60 205 L330 205 M60 65 L60 205 M330 65 L330 205',notes:'Price repeatedly trades between broadly horizontal boundaries. Range trading and breakouts both carry false-move risk.'},
   {id:'inverse-head-shoulders',name:'Inverse head and shoulders',type:'Potential bullish reversal',shape:'M55 75 C80 85 82 165 110 165 C137 165 140 105 165 105 C190 105 195 205 225 205 C255 205 258 105 285 105 C310 105 315 165 345 165',notes:'A left shoulder, lower head and right shoulder form below a neckline. The structure requires confirmation and may fail.'}
+  ,{id:'triple-top',name:'Triple top',type:'Potential bearish reversal',shape:'M55 180 C85 175 95 65 125 65 C150 65 155 160 185 160 C215 160 220 65 250 65 C275 65 280 160 310 160 C335 160 340 80 365 80',notes:'Three tests near a similar resistance area can show repeated rejection. A break below the reaction lows is watched for confirmation; repeated tests can also precede a breakout.'}
+  ,{id:'triple-bottom',name:'Triple bottom',type:'Potential bullish reversal',shape:'M55 65 C85 70 95 180 125 180 C150 180 155 85 185 85 C215 85 220 180 250 180 C275 180 280 85 310 85 C335 85 340 170 365 170',notes:'Three tests near a similar support area can show repeated buying interest. A move above the reaction highs may confirm the idea, but support can still fail.'}
+  ,{id:'bull-pennant',name:'Bull pennant',type:'Potential continuation',shape:'M50 195 L135 45 M135 55 L330 105 M135 55 L330 15 M135 55 L330 105',notes:'A sharp upward impulse is followed by a small converging pause. A continuation break is one possible outcome, not a guarantee.'}
+  ,{id:'bear-pennant',name:'Bear pennant',type:'Potential continuation',shape:'M50 35 L135 205 M135 195 L330 145 M135 195 L330 235',notes:'A sharp downward impulse is followed by a compact converging pause. Watch for a confirmed break and define invalidation before considering a trade.'}
+  ,{id:'cup-handle',name:'Cup and handle',type:'Potential bullish continuation',shape:'M50 55 C80 55 90 180 155 190 C220 200 245 55 290 55 M290 55 C315 55 320 95 345 95',notes:'A rounded recovery forms the cup, followed by a smaller pullback called the handle. The pattern is subjective and only becomes actionable to some traders after a confirmed breakout.'}
+  ,{id:'rounding-bottom',name:'Rounding bottom',type:'Potential bullish reversal',shape:'M50 65 C95 70 100 190 200 195 C300 200 315 75 365 65',notes:'Price gradually transitions from a decline into a flatter base and recovery. It develops over time and does not provide a precise entry by itself.'}
+  ,{id:'broadening-top',name:'Broadening formation',type:'Expanding volatility',shape:'M55 115 L110 45 L165 165 L220 25 L275 195 L350 10',notes:'Swing highs and lows expand outward, reflecting increasing volatility and disagreement. Direction is uncertain; avoid assuming a predictable breakout.'}
+  ,{id:'ascending-channel',name:'Ascending channel',type:'Rising market structure',shape:'M55 185 L350 75 M55 115 L350 5 M55 185 L95 145 L135 155 L175 105 L215 125 L255 75 L295 95 L350 45',notes:'Price makes rising swings between roughly parallel boundaries. The lower line can act as dynamic support and the upper line as resistance, but neither is exact.'}
 ]
 function PatternLab() {
-  const [selected,setSelected]=useState('double-top')
-  const pattern=chartPatterns.find(p=>p.id===selected)||chartPatterns[0]
-  return <div className="nx-pattern-lab">
-    <div className="nx-pattern-buttons">{chartPatterns.map(p=><button key={p.id} className={selected===p.id?'active':''} onClick={()=>setSelected(p.id)}>{p.name}</button>)}</div>
-    <div className="nx-pattern-stage">
-      <svg viewBox="0 0 400 250" role="img" aria-label={pattern.name+' illustrative chart pattern'}>
-        <path d="M35 30V215H375" stroke="#50667b" strokeWidth="1.2" fill="none"/>
-        {[65,105,145,185].map(y=><path key={y} d={'M35 '+y+'H375'} stroke="#52687b" opacity=".18" strokeDasharray="3 5"/>)}
-        <path d={pattern.shape} fill="none" stroke="#83c8ff" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"/>
-        <path d="M70 225H345" stroke="#83c8ff" opacity=".18" strokeDasharray="4 5"/>
-      </svg>
-      <div className="nx-pattern-description"><span className="nx-kicker">{pattern.type}</span><h4>{pattern.name}</h4><p>{pattern.notes}</p><small>Illustrative geometry only · Not a trade signal</small></div>
+  const [index,setIndex]=useState(0)
+  const [stage,setStage]=useState(0)
+  const [playing,setPlaying]=useState(false)
+  const pattern=chartPatterns[index]||chartPatterns[0]
+  const total=chartPatterns.length
+  useEffect(()=>{
+    if(!playing)return
+    const timer=window.setInterval(()=>setStage(v=>{
+      if(v>=4){setPlaying(false);return 4}
+      return v+1
+    }),1050)
+    return ()=>window.clearInterval(timer)
+  },[playing,index])
+  const select=(next)=>{setIndex((next+total)%total);setStage(0);setPlaying(false)}
+  const play=()=>{if(stage>=4)setStage(0);setPlaying(v=>!v)}
+  const progress=stage/4*100
+  return <div className="nx-pattern-course">
+    <div className="nx-pattern-course-top">
+      <div><span className="nx-kicker">GUIDED CHART READING</span><h3>{pattern.name}</h3><p>{pattern.type}</p></div>
+      <span className="nx-pattern-count">{index+1} / {total}</span>
     </div>
+    <div className="nx-pattern-canvas">
+      <div className="nx-pattern-chart-labels"><span>EUR / USD · EXAMPLE</span><span>ILLUSTRATIVE PRICE ACTION</span></div>
+      <svg viewBox="0 0 400 250" role="img" aria-label={pattern.name+' pre-analysed candlestick chart'}>
+        {[45,85,125,165,205].map(y=><path key={y} d={'M34 '+y+'H380'} stroke="#6d8297" opacity=".18" strokeDasharray="3 6"/>)}
+        <path d="M34 20V220H380" stroke="#63788c" opacity=".55" fill="none"/>
+        {Array.from({length:32},(_,i)=>{
+          const x=45+i*10.1
+          const base=pattern.id.includes('bottom')||pattern.id.includes('inverse')?155:pattern.id.includes('top')||pattern.id.includes('head')?95:125
+          const wave=Math.sin(i*.48)*25+Math.cos(i*.19)*13
+          let close=base+wave
+          if(pattern.id.includes('triangle')) close=125+Math.sin(i*.8)*(55-i*1.15)
+          if(pattern.id.includes('flag')||pattern.id.includes('pennant')) close= i<9?190-i*13:75+Math.sin(i*.9)*10+i*.8
+          if(pattern.id.includes('wedge')) close=125+Math.sin(i*.65)*(60-i*.9)+(pattern.id.includes('falling')?i*.7:-i*.7)
+          const open=close+(Math.sin(i*2.4)*9)
+          const high=Math.min(215,Math.max(open,close)+5+Math.abs(Math.cos(i))*4)
+          const low=Math.max(28,Math.min(open,close)-5-Math.abs(Math.sin(i))*4)
+          const up=close<open
+          const color=up?'#36c99a':'#f06b78'
+          return <g key={i} opacity={i>8+stage*6?.95:.55}>
+            <path d={'M'+x+' '+high+'V'+low} stroke={color} strokeWidth="1.5"/>
+            <rect x={x-2.8} y={Math.min(open,close)} width="5.6" height={Math.max(3,Math.abs(open-close))} rx="1" fill={color}/>
+          </g>
+        })}
+        {stage>=1&&<g><path d={pattern.shape} fill="none" stroke="#e6b86f" strokeWidth="2.5" strokeDasharray="5 4" strokeLinecap="round" strokeLinejoin="round"/><text x="42" y="18" fill="#e6c58f" fontSize="10">KEY SWING POINTS</text></g>}
+        {stage>=2&&<g><path d="M55 76H355" stroke="#83c8ff" strokeWidth="2.2"/><path d="M55 184L355 110" stroke="#83c8ff" strokeWidth="2.2"/><text x="360" y="72" fill="#a9d9ff" fontSize="9" textAnchor="end">TREND / BOUNDARY</text></g>}
+        {stage>=3&&<g><rect x="45" y="70" width="310" height="12" rx="3" fill="#e6b86f" opacity=".16"/><path d="M45 76H355" stroke="#e6b86f" strokeWidth="2.2" strokeDasharray="6 4"/><text x="350" y="65" fill="#f0ce98" fontSize="10" textAnchor="end">RESISTANCE / NECKLINE</text><rect x="45" y="178" width="310" height="12" rx="3" fill="#83c8ff" opacity=".12"/></g>}
+        {stage>=4&&<g><path d="M345 72L375 35" stroke="#36c99a" strokeWidth="2.5" strokeLinecap="round"/><path d="M367 37L375 35L374 44" stroke="#36c99a" strokeWidth="2.5" fill="none"/><rect x="235" y="20" width="135" height="22" rx="5" fill="#173b32"/><text x="302" y="35" fill="#8fe3c2" fontSize="9" textAnchor="middle">POSSIBLE BREAKOUT</text></g>}
+      </svg>
+    </div>
+    <div className="nx-pattern-progress"><div><span>ANALYSIS PLAYBACK</span><strong>{stage}/4</strong></div><div className="nx-pattern-progress-track"><i style={{width:progress+'%'}}/></div></div>
+    <div className="nx-pattern-player">
+      <button onClick={()=>select(index-1)} disabled={index===0}><ArrowLeft size={16}/> Previous</button>
+      <button className="nx-pattern-play" onClick={play}><Play size={15}/>{playing?'Pause':stage===4?'Replay analysis':'Play analysis'}</button>
+      <button onClick={()=>{setPlaying(false);setStage(0)}}><RotateCcw size={15}/> Reset</button>
+      <button onClick={()=>select(index+1)} disabled={index===total-1}>Next pattern <ArrowRight size={16}/></button>
+    </div>
+    <div className="nx-pattern-explanation">
+      <span className="nx-kicker">{['PRICE MOVEMENT','SWING POINTS','STRUCTURE LINES','KEY PRICE ZONES','POSSIBLE CONFIRMATION'][stage]}</span>
+      <p>{pattern.notes}</p>
+      <strong>{['First observe how price moves. No drawing knowledge is needed.','Notice where price repeatedly turns. Those turns help define the structure.','The guide lines connect meaningful swings and show the pattern boundaries.','The highlighted area marks a zone traders may monitor, not an exact price wall.','A breakout is only one possible outcome. Wait for confirmation and always define invalidation.'][stage]}</strong>
+    </div>
+    <div className="nx-pattern-foot"><span>One pattern at a time · No manual drawing required</span><span>{total} patterns in this lesson</span></div>
   </div>
 }
-
 function ChartSimulationStudio() {
   const scenarios = [
     {id:'support',name:'Support break',level:112,description:'Price tests a support zone several times. Watch for a decisive close beneath it, then observe whether the move continues or returns.'},
