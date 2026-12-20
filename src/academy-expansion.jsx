@@ -105,7 +105,7 @@ export function StructureLab() {
   </div>
 }
 
-export function StudyTools() {
+export function StudyTools({curriculum}) {
   const [tab,setTab]=useState('glossary')
   const [search,setSearch]=useState('')
   const [card,setCard]=useState(0)
@@ -115,9 +115,10 @@ export function StudyTools() {
   const tasks=['Read one lesson and write a five-line summary.','Identify the concept on three historical chart examples.','Complete a practice exercise without looking at the answer.','Record one mistake or uncertainty in your journal.','Review the topic again after 1, 3 and 7 days.']
   const toggle=(i)=>setPlan(v=>{const next={...v,[i]:!v[i]};localStorage.setItem('nx-study-plan-v1',JSON.stringify(next));return next})
   return <main className="nx-academy-content"><div className="nx-section-heading"><div><span className="nx-kicker">PERSONAL LEARNING TOOLKIT</span><h2>Study, remember and revise.</h2><p>A glossary, active-recall cards and a repeatable study routine.</p></div></div>
-    <div className="nx-study-tabs">{[['glossary','Glossary'],['flashcards','Flashcards'],['planner','Study plan']].map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</button>)}</div>
+    <div className="nx-study-tabs">{[['glossary','Glossary'],['flashcards','Flashcards'],['planner','Study plan'],['review','Revision queue']].map(([id,label])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}>{label}</button>)}</div>
     {tab==='glossary'&&<><div className="nx-search-box"><Search size={17}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search a trading term..."/>{search&&<button onClick={()=>setSearch('')}><X size={14}/></button>}</div><div className="nx-glossary-grid">{visible.map(([term,def])=><article key={term}><strong>{term}</strong><p>{def}</p></article>)}{!visible.length&&<p>No matching term. Try a shorter search.</p>}</div></>}
     {tab==='flashcards'&&<div className="nx-flashcard"><span className="nx-kicker">ACTIVE RECALL / CARD {card+1} OF {cards.length}</span><h3>{cards[card][0]}</h3>{revealed?<p>{cards[card][1]}</p>:<p className="nx-flashcard-hidden">Think of your answer, then reveal the explanation.</p>}<button className="nx-primary" onClick={()=>setRevealed(v=>!v)}>{revealed?'Hide answer':'Reveal answer'}</button><div className="nx-flashcard-controls"><button onClick={()=>{setCard(v=>(v+cards.length-1)%cards.length);setRevealed(false)}}><ChevronLeft size={15}/> Previous</button><button onClick={()=>{setCard(v=>(v+1)%cards.length);setRevealed(false)}}>Next card <ChevronRight size={15}/></button></div></div>}
+    {tab==='review'&&<ReviewPlanner curriculum={curriculum}/>}
     {tab==='planner'&&<div className="nx-study-plan"><div className="nx-plan-progress"><strong>{tasks.filter((_,i)=>plan[i]).length}/{tasks.length}</strong><span>STUDY ROUTINE COMPLETE</span></div>{tasks.map((task,i)=><label key={i}><input type="checkbox" checked={!!plan[i]} onChange={()=>toggle(i)}/><span>{task}</span></label>)}<button className="nx-secondary" onClick={()=>{setPlan({});localStorage.removeItem('nx-study-plan-v1')}}><RotateCcw size={14}/> Reset routine</button></div>}
   </main>
 }
