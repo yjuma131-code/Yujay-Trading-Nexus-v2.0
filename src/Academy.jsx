@@ -141,7 +141,7 @@ function LearningChart({ compact=false, replay=false }) {
     const observer = new ResizeObserver(resize)
     observer.observe(host.current)
     return () => { observer.disconnect(); instance.remove(); chart.current=null; series.current=null }
-  }, [displayBars, compact])
+  }, [compact])
   useEffect(() => { if (series.current) { series.current.setData(displayBars); chart.current?.timeScale().fitContent() } }, [displayBars])
   useEffect(() => {
     if (!playing) return
@@ -300,7 +300,8 @@ export default function Academy() {
   const course=curriculum.find(c=>c.id===activeCourse)||curriculum[0]
   const lesson=course.lessons[activeLesson]||course.lessons[0]
   const totalLessons=curriculum.reduce((n,c)=>n+c.lessons.length,0)
-  const progress=Math.round(completed.length/totalLessons*100)
+  const validCompleted=completed.filter(key=>curriculum.some(c=>c.lessons.some((_,i)=>key===c.id+':'+i)))
+  const progress=Math.round(validCompleted.length/totalLessons*100)
   const filtered=curriculum.flatMap(c=>c.lessons.map((l,i)=>({course:c,lesson:l,index:i}))).filter(x=>(x.lesson[0]+' '+x.lesson[1]+' '+x.course.title).toLowerCase().includes(query.toLowerCase()))
   useEffect(()=>{localStorage.setItem('nx-academy-progress-v1',JSON.stringify(completed))},[completed])
   const lessonKey=course.id+':'+activeLesson
@@ -337,7 +338,7 @@ export default function Academy() {
       </div>
       <div className="nx-section-heading nx-track-heading"><div><span className="nx-kicker">LEARNING PATHWAYS</span><h2>Choose your next subject.</h2></div><button className="nx-text-button" onClick={()=>setSection('curriculum')}>Full curriculum <ArrowRight size={15}/></button></div>
       <div className="nx-track-grid">{curriculum.map((c,i)=><button className="nx-track-card" key={c.id} onClick={()=>{setActiveCourse(c.id);setSection('curriculum')}}><span className="nx-track-number">{String(i+1).padStart(2,'0')}</span><span className="nx-track-level">{c.level}</span><strong>{c.title}</strong><small>{c.lessons.length} lessons <ChevronRight size={13}/></small></button>)}</div>
-      <section className="nx-achievement-panel"><div className="nx-achievement-heading"><div><span className="nx-kicker">STUDENT DEVELOPMENT</span><h3>Your learning milestones.</h3><p>{completed.length} of {totalLessons} lessons completed · Best exam score {bestExamScore*10}%</p></div><Trophy size={25}/></div><div className="nx-achievement-grid">{[['First Steps',completed.length>=1,'Complete your first lesson'],['Knowledge Explorer',completed.length>=10,'Complete 10 lessons'],['Market Practitioner',completed.length>=30,'Complete 30 lessons'],['Nexus Scholar',completed.length>=totalLessons&&bestExamScore>=8,'Complete every lesson and score at least 80%']].map(([name,unlocked,desc])=><article key={name} className={unlocked?'unlocked':''}><span>{unlocked?'UNLOCKED':'LOCKED'}</span><strong>{name}</strong><small>{desc}</small></article>)}</div>{completed.length>=totalLessons&&bestExamScore>=8?<div className="nx-certificate-ready"><Check size={16}/> Academy completion certificate criteria achieved. This is an in-platform learning milestone, not an accredited qualification.</div>:<p className="nx-certificate-hint">Complete all learning topics and achieve at least 80% in the knowledge exam to unlock the Academy completion milestone.</p>}</section>
+      <section className="nx-achievement-panel"><div className="nx-achievement-heading"><div><span className="nx-kicker">STUDENT DEVELOPMENT</span><h3>Your learning milestones.</h3><p>{validCompleted.length} of {totalLessons} lessons completed · Best exam score {bestExamScore*10}%</p></div><Trophy size={25}/></div><div className="nx-achievement-grid">{[['First Steps',validCompleted.length>=1,'Complete your first lesson'],['Knowledge Explorer',validCompleted.length>=10,'Complete 10 lessons'],['Market Practitioner',validCompleted.length>=30,'Complete 30 lessons'],['Nexus Scholar',validCompleted.length>=totalLessons&&bestExamScore>=8,'Complete every lesson and score at least 80%']].map(([name,unlocked,desc])=><article key={name} className={unlocked?'unlocked':''}><span>{unlocked?'UNLOCKED':'LOCKED'}</span><strong>{name}</strong><small>{desc}</small></article>)}</div>{completed.length>=totalLessons&&bestExamScore>=8?<div className="nx-certificate-ready"><Check size={16}/> Academy completion certificate criteria achieved. This is an in-platform learning milestone, not an accredited qualification.</div>:<p className="nx-certificate-hint">Complete all learning topics and achieve at least 80% in the knowledge exam to unlock the Academy completion milestone.</p>}</section>
       <div className="nx-disclaimer"><ShieldCheck size={17}/><span><strong>Education, not financial advice.</strong> All chart data and simulated outcomes in this Academy are illustrative. Trading involves substantial risk, and no pattern or strategy guarantees results.</span></div>
     </main>}
     {section==='curriculum'&&<main className="nx-academy-content">
