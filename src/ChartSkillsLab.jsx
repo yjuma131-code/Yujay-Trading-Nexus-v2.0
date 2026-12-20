@@ -119,7 +119,7 @@ function TechnicalChart() {
         const id=Date.now()+Math.random()
         const color=activeTool==='support'?'#39c99b':'#f0bd68'
         const line=candles.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title:activeTool==='support'?'Support':'Resistance'})
-        setLevels(v=>[...v,{id,tool,price,line}])
+        setLevels(v=>[...v,{id,tool:activeTool,price,line}])
         setSelectedInfo((activeTool==='support'?'Support':'Resistance')+' marked at '+price.toFixed(5)+'. Watch how price reacts when it revisits this level.')
       }else if(activeTool==='trendline'){
         setTrendPoints(v=>{
