@@ -207,3 +207,15 @@
  .nx-topic-visual svg{min-height:160px}
  .nx-lesson-pager button{padding:8px 9px;font-size:9px}
 }
+
+
+/* Readability and optional high-contrast mode */
+.nx-academy-top-actions{display:flex;align-items:center;gap:15px}
+.nx-contrast-toggle{display:flex;align-items:center;gap:7px;border:1px solid #71869a;border-radius:8px;background:#172638;color:#f1f6fb;padding:8px 10px;font-size:10px;font-weight:700}
+.nx-contrast-toggle:hover,.nx-contrast-toggle:focus-visible{border-color:#a9d8ff;background:#203b54;outline:2px solid #8bcaff;outline-offset:2px}
+.nx-academy.nx-high-contrast{--nx-bg:#03070c;--nx-panel:#101b28;--nx-panel2:#17283a;--nx-line:rgba(225,239,250,.42);--nx-text:#fff;--nx-muted:#e0e9f1}
+.nx-academy.nx-high-contrast .nx-academy-nav button{color:#e4edf6}
+.nx-academy.nx-high-contrast .nx-academy-nav button.active{background:#234766;border-color:#a4d8ff;color:#fff}
+.nx-academy.nx-high-contrast .nx-section-heading p,.nx-academy.nx-high-contrast .nx-course-info p,.nx-academy.nx-high-contrast .nx-lesson-body article p,.nx-academy.nx-high-contrast .nx-lesson-body li,.nx-academy.nx-high-contrast .nx-lesson-list small,.nx-academy.nx-high-contrast .nx-search-results button small{color:#e0e9f1}
+.nx-academy.nx-high-contrast button:focus-visible,.nx-academy.nx-high-contrast input:focus-visible,.nx-academy.nx-high-contrast select:focus-visible{outline:3px solid #a9dcff;outline-offset:3px}
+@media(max-width:640px){.nx-academy-top-actions{gap:8px;flex-wrap:wrap;justify-content:flex-end}.nx-contrast-toggle{font-size:9px;padding:7px 8px}.nx-academy-status small{font-size:8px}}
