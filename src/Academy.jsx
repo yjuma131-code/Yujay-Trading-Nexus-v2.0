@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import './academy.css'
 import './academy-expansion.css'
-import { extraCurriculum, StudyTools, KnowledgeExam, PaperTradingLab, StructureLab, LessonGuide } from './academy-expansion.jsx'
+import { extraCurriculum, StudyTools, KnowledgeExam, PaperTradingLab, StructureLab, LessonGuide, ReviewPlanner } from './academy-expansion.jsx'
 
 const curriculum = [
   { id:'foundations', title:'Trading foundations', level:'FOUNDATION', lessons:[
@@ -296,8 +296,10 @@ export default function Academy() {
   useEffect(()=>{localStorage.setItem('nx-academy-progress-v1',JSON.stringify(completed))},[completed])
   const lessonKey=course.id+':'+activeLesson
   const markComplete=()=>{
+    const now=new Date().toISOString()
+    try { const dates=JSON.parse(localStorage.getItem('nx-academy-review-dates-v1')||'{}'); if(!dates[lessonKey]){dates[lessonKey]={completedAt:now,interval:0};localStorage.setItem('nx-academy-review-dates-v1',JSON.stringify(dates))} } catch {}
     setCompleted(v=>v.includes(lessonKey)?v:[...v,lessonKey])
-    setNotice('Lesson marked complete. Keep practising the concept.')
+    setNotice('Lesson marked complete. Your 1, 3, 7 and 14-day revision cycle is ready.')
   }
   const openLesson=(c,i)=>{setActiveCourse(c.id);setActiveLesson(i);setSection('lesson');setAnswer('');setQuizChecked(false);setNotice('')}
   const executePaperTrade=()=>{
@@ -336,7 +338,7 @@ export default function Academy() {
     {section==='lesson'&&<main className="nx-academy-content nx-lesson-view"><button className="nx-back-button" onClick={()=>setSection('curriculum')}><ArrowLeft size={15}/> Back to curriculum</button><div className="nx-lesson-header"><span className="nx-kicker">{course.level} / {course.title}</span><h2>{lesson[0]}</h2><p>{lesson[1]}</p></div><div className="nx-lesson-body nx-deep-lesson"><LearningChart compact/><div className="nx-lesson-header nx-lesson-outcome"><span className="nx-kicker">LESSON CHECKPOINT</span><h3>Observe before you interpret.</h3><p>Use the chart as a visual prompt. The example data is simulated and should not be treated as a market forecast.</p></div></div><LessonGuide course={course} lesson={lesson} onComplete={markComplete} completed={completed.includes(lessonKey)}/><div className="nx-lesson-switch"><button disabled={activeLesson===0} onClick={()=>openLesson(course,activeLesson-1)}><ArrowLeft size={15}/> Previous lesson</button><button disabled={activeLesson===course.lessons.length-1} onClick={()=>openLesson(course,activeLesson+1)}>Next lesson <ArrowRight size={15}/></button></div></main>}
     {section==='laboratory'&&<main className="nx-academy-content"><div className="nx-section-heading"><div><span className="nx-kicker">HANDS-ON EXPLORATION</span><h2>Interactive laboratories.</h2><p>Explore the mechanics behind common chart concepts. All examples are illustrative, not live market feeds.</p></div></div><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">01 / CANDLESTICK LAB</span><h3>Explore candle anatomy and formations.</h3></div><span className="nx-live-tag">INTERACTIVE MODEL</span></div><CandleAnatomy/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">02 / CHART PATTERN LAB</span><h3>Explore common chart formations.</h3></div></div><PatternLab/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">03 / PRICE ACTION LAB</span><h3>Watch price develop over time.</h3></div></div><LearningChart replay/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">04 / MARKET STRUCTURE LAB</span><h3>Explore trends, ranges and breakouts.</h3></div></div><StructureLab/></section><section className="nx-lab-section"><div className="nx-lab-title"><div><span className="nx-kicker">05 / RISK LAB</span><h3>Understand the mathematics of risk.</h3></div></div><RiskLab/></section></main>}
     {section==='simulator'&&<PaperTradingLab/>}
-    {section==='study'&&<StudyTools/>}
+    {section==='study'&&<StudyTools curriculum={curriculum}/ >}
     {section==='assessment'&&<KnowledgeExam/>}
     <footer className="nx-academy-footer"><div><strong>NEXUS ACADEMY</strong><span>LEARN WITH CURIOSITY. PRACTISE WITH DISCIPLINE.</span></div><small>Illustrative educational environment · Not investment advice</small></footer>
   </div>
