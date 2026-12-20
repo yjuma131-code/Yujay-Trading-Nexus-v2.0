@@ -49,12 +49,11 @@ const curriculum = [
     ['MACD and volatility tools','Signal lines, histogram, ATR and Bollinger Bands.'],
     ['Fibonacci tools','Swing selection, retracement, extension and subjectivity.']
   ]},
-  { id:'fundamentals', title:'Fundamental & macro analysis', level:'ADVANCED', lessons:[
-    ['Interest rates and central banks','Policy rates, expectations, statements and repricing.'],
-    ['Inflation, employment and growth','CPI, PCE, labour data, GDP and market expectations.'],
-    ['Economic calendar and news risk','Event impact, spread expansion, slippage and no-trade windows.'],
-    ['Crypto market structure','Blockchain basics, token supply, exchanges, custody and market cycles.'],
-    ['Stocks, indices and commodities','Company fundamentals, index construction, gold and macro drivers.']
+  { id:'strategy', title:'Strategy development & testing', level:'PRO', lessons:[
+    ['Turn an idea into testable rules','Define conditions precisely enough for another person to reproduce.'],
+    ['Backtesting responsibly','Look-ahead bias, survivorship bias, overfitting and transaction costs.'],
+    ['Forward testing and demo practice','Out-of-sample validation, execution logs and rule discipline.'],
+    ['Build a complete playbook','Setup library, risk limits, review process and stop conditions.']
   ]},
   { id:'risk', title:'Risk & money management', level:'ESSENTIAL', lessons:[
     ['Risk before entry','Define invalidation, maximum loss and conditions to stand aside.'],
@@ -68,12 +67,14 @@ const curriculum = [
     ['Build a written trading plan','Setups, filters, entry rules, invalidation, sizing and review cadence.'],
     ['Journal and performance review','Process adherence, screenshots, statistics and meaningful samples.']
   ]},
-  { id:'strategy', title:'Strategy development & testing', level:'PRO', lessons:[
-    ['Turn an idea into testable rules','Define conditions precisely enough for another person to reproduce.'],
-    ['Backtesting responsibly','Look-ahead bias, survivorship bias, overfitting and transaction costs.'],
-    ['Forward testing and demo practice','Out-of-sample validation, execution logs and rule discipline.'],
-    ['Build a complete playbook','Setup library, risk limits, review process and stop conditions.']
+  { id:'fundamentals', title:'Fundamental & macro analysis', level:'ADVANCED', lessons:[
+    ['Interest rates and central banks','Policy rates, expectations, statements and repricing.'],
+    ['Inflation, employment and growth','CPI, PCE, labour data, GDP and market expectations.'],
+    ['Economic calendar and news risk','Event impact, spread expansion, slippage and no-trade windows.'],
+    ['Crypto market structure','Blockchain basics, token supply, exchanges, custody and market cycles.'],
+    ['Stocks, indices and commodities','Company fundamentals, index construction, gold and macro drivers.']
   ]}
+
 ]
 
 curriculum.push(...extraCurriculum)
@@ -279,13 +280,13 @@ function ChartSimulationStudio() {
   useEffect(()=>{if(!playing)return;const id=window.setInterval(()=>setProgress(v=>{if(v>=points.length){setPlaying(false);return points.length}return v+1}),Math.max(65,360/speed));return()=>window.clearInterval(id)},[playing,points.length,speed])
   const reset=()=>{setPlaying(false);setProgress(18)}
   return <div className="nx-chart-cinema">
-    <div className="nx-cinema-toolbar"><div><span className="nx-kicker">MARKET REPLAY · SIMULATED PRICE ACTION</span><strong>{active.name}</strong></div><div className="nx-cinema-toggles"><button className={chartType==='candles'?'active':''} onClick={()=>setChartType('candles')}>Candles</button><button className={chartType==='line'?'active':''} onClick={()=>setChartType('line')}>Line</button></div></div>
+    <div className="nx-cinema-toolbar"><div><span className="nx-kicker">MARKET REPLAY · SIMULATED PRICE ACTION</span><strong>{active.name}</strong></div><div className="nx-cinema-toggles"><button className={chartType==='candles'?'active':''} onClick={()=>setChartType('candles')}>Candles</button><button className={chartType==='bars'?'active':''} onClick={()=>setChartType('bars')}>Bars</button><button className={chartType==='line'?'active':''} onClick={()=>setChartType('line')}>Line</button><button className={chartType==='area'?'active':''} onClick={()=>setChartType('area')}>Area</button></div></div>
     <div className="nx-cinema-screen">
       <div className="nx-cinema-screen-top"><span>EUR / USD · DEMONSTRATION</span><span>1H · SIMULATED</span></div>
       <svg viewBox="0 0 390 250" role="img" aria-label={active.name+' animated simulated chart'}>
         {[55,95,135,175,215].map(v=><path key={v} d={'M34 '+v+'H374'} stroke="#71869a" opacity=".15" strokeDasharray="3 5"/>)}
         {scenario==='trendline'?<path d="M38 112L365 190" stroke="#e7b66c" strokeWidth="1.6" strokeDasharray="6 5"/>:scenario==='triangle'?<><path d="M38 65L365 112" stroke="#e7b66c" strokeWidth="1.6" strokeDasharray="6 5"/><path d="M38 210L365 112" stroke="#e7b66c" strokeWidth="1.6" strokeDasharray="6 5"/></>:<path d={'M34 '+y(active.level||112)+'H374'} stroke="#e7b66c" strokeWidth="1.5" strokeDasharray="6 5"/>}
-        {chartType==='line'?<path d={path} fill="none" stroke="#83c8ff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>:shown.map((v,i)=>{const prev=shown[Math.max(0,i-1)],open=y(prev),close=y(v),top=Math.min(open,close),height=Math.max(3,Math.abs(close-open)),color=v>=prev?'#36c99a':'#f06b78';return <g key={i}><path d={'M'+(42+i*5.1)+' '+(y(v)-4)+'V'+(y(v)+4)} stroke={color} strokeWidth="1.2"/><rect x={39+i*5.1} y={top} width="6" height={height} rx="1" fill={color}/></g>})}
+        {chartType==='line'?<path d={path} fill="none" stroke="#83c8ff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/>:chartType==='area'?<><path d={path+' L'+(42+(shown.length-1)*5.1)+' 225 L42 225 Z'} fill="#83c8ff" opacity=".16"/><path d={path} fill="none" stroke="#83c8ff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"/></>:shown.map((v,i)=>{const prev=shown[Math.max(0,i-1)],open=y(prev),close=y(v),top=Math.min(open,close),height=Math.max(3,Math.abs(close-open)),color=v>=prev?'#36c99a':'#f06b78',x=42+i*5.1;return <g key={i}><path d={chartType==='bars'?'M'+x+' '+(y(v)-5)+'V'+(y(v)+5)+' M'+(x-3)+' '+open+'H'+x+' M'+x+' '+close+'H'+(x+3):'M'+x+' '+(y(v)-4)+'V'+(y(v)+4)} stroke={color} strokeWidth="1.4"/>{chartType==='candles'&&<rect x={x-3} y={top} width="6" height={height} rx="1" fill={color}/>}</g>})}
         {crossed&&<g><path d={'M'+(42+eventAt*5.1)+' 25V225'} stroke="#f0c27b" strokeDasharray="3 4" opacity=".8"/><rect x="230" y="18" width="135" height="24" rx="6" fill="#263a4b"/><text x="297" y="34" fill="#f4d6a4" textAnchor="middle" fontSize="9">{scenario==='false'?'FALSE BREAKOUT':'LEVEL CROSSED'}</text></g>}
       </svg>
       <div className="nx-cinema-caption"><span className={crossed?'crossed':''}>{crossed?(scenario==='false'?'Price returned inside the range':'Price crossed the marked boundary'):'Watch price approach the marked boundary'}</span><small>{Math.round(progress/points.length*100)}% played</small></div>
