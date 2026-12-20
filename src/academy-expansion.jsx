@@ -371,7 +371,7 @@ export function LessonGuide({course,lesson,onComplete,completed}) {
     {page===1&&<div className="nx-lesson-step-copy"><p>{explain}</p><p className="nx-guide-summary">{summary}</p></div>}
     {page===2&&<div className="nx-lesson-step-copy"><ol>{steps.map((item,i)=><li key={i}><span>{i+1}</span>{item}</li>)}</ol></div>}
     {page===3&&<div className="nx-lesson-step-copy"><ul>{pitfalls.map((item,i)=><li key={i}>{item}</li>)}</ul></div>}
-    {page===4&&<div className="nx-lesson-step-copy"><p>{drill}</p><div className="nx-note"><ShieldCheck size={16}/> This exercise is educational. It does not create a trade recommendation or guarantee a market outcome.</div><button className="nx-primary nx-complete-lesson" onClick={onComplete}>{completed?'Lesson completed':'Mark lesson complete'} <Check size={16}/></button></div>}
+    {page===4&&<div className="nx-lesson-step-copy"><p>{drill}</p><div className="nx-note"><ShieldCheck size={16}/> This exercise is educational. It does not create a trade recommendation or guarantee a market outcome.</div><p className="nx-guide-summary">When you are ready, finish this lesson to save your progress.</p></div>}
     <div className="nx-lesson-pager"><button disabled={page===0} onClick={()=>setPage(v=>Math.max(0,v-1))}><ChevronLeft size={15}/> Previous</button><span>{page+1} of {pages.length}</span>{page<pages.length-1?<button className="nx-primary" onClick={()=>setPage(v=>Math.min(pages.length-1,v+1))}>Next step <ChevronRight size={15}/></button>:<button className="nx-primary" onClick={onComplete}>{completed?'Completed':'Finish lesson'} <Check size={15}/></button>}</div>
   </div>
 }
