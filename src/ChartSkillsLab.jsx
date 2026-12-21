@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Play, Pause, RotateCcw, ChevronLeft, ChevronRight, Info, MoveVertical } from 'lucide-react'
 import './chart-skills-lab.css'
+import ChartPatternTheatre from './ChartPatternTheatre.jsx'
 
 const STAGES = [
   { title: 'Candles', caption: 'Start with the raw candles. Compare each open, high, low and close. Notice where price is moving before adding interpretation.' },
@@ -281,9 +282,11 @@ export default function ChartSkillsLab() {
   return <main className="nx-chart-skills">
     <header className="nx-csl-intro"><span>YUJAY NEXUS · CHART</span><h2>Chart & Technical Analysis</h2><p>Explore annotated market examples, practise editing price action and learn how candle shapes communicate buyer and seller behaviour.</p></header>
     <nav className="nx-chart-tabs" role="tablist" aria-label="Chart workspace">
-      {[['examples','Analysed Examples'],['interactive','Interactive Chart'],['patterns','Candlestick Patterns']].map(([id,label])=><button key={id} role="tab" aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>{setTab(id);setPlaying(false);setDrag(null)}}>{label}</button>)}
+      {[['examples','Chart Pattern Lessons'],['interactive','Interactive Chart'],['patterns','Candlestick Patterns']].map(([id,label])=><button key={id} role="tab" aria-selected={tab===id} className={tab===id?'active':''} onClick={()=>{setTab(id);setPlaying(false);setDrag(null)}}>{label}</button>)}
     </nav>
     <section className="nx-csl-panel">
+      {tab==='examples'&&<ChartPatternTheatre/>}
+      {tab!=='examples'&&<>
       {tab==='examples'&&<>
         <div className="nx-csl-panel-title"><div><span>01 · GUIDED MARKET READ</span><h3>{activeSetup[0]}</h3><p>{activeSetup[2]}</p></div></div>
         <div className="nx-csl-chart-toolbar"><label>Chart pattern<select value={exampleIndex} onChange={e=>selectExample(e.target.value)}>{SETUPS.slice(0,showMorePatterns?SETUPS.length:6).map((s,i)=><option key={s[0]} value={i}>{String(i+1).padStart(2,'0')} · {s[0]}</option>)}</select></label><button type="button" className="nx-csl-more-patterns" aria-expanded={showMorePatterns} onClick={()=>setShowMorePatterns(v=>!v)}>{showMorePatterns?'Show fewer patterns':'See more chart patterns'} <ChevronRight size={15}/></button><span className="nx-csl-stage-count">STAGE {stageIndex+1} / 7</span></div>
@@ -330,6 +333,7 @@ export default function ChartSkillsLab() {
       {tab==='patterns'&&<>
         <div className="nx-csl-pattern-sliders">{[['Body Size',bodySize,setBodySize],['Upper Wick',upperWick,setUpperWick],['Lower Wick',lowerWick,setLowerWick]].map(([label,value,setter])=><label key={label}>{label}<input type="range" min="2" max="90" value={value} onChange={e=>setter(Number(e.target.value))}/><b>{Math.round(value)}</b></label>)}</div>
         <div className="nx-csl-live-readout"><h4>{patternClass.name}</h4><p>{pattern.note} {patternClass.explanation}</p><div className="nx-csl-pattern-checks"><b>Formation checklist</b><span>✓ Body direction: {patternClass.bullish?'Bullish':'Bearish'}</span><span>✓ Body size: {patternClass.body.toFixed(1)} relative units</span><span>✓ Upper wick: {patternClass.upper.toFixed(1)} · Lower wick: {patternClass.lower.toFixed(1)}</span><span>✓ Context and confirmation still need to be checked.</span></div></div>
+      </>}
       </>}
     </section>
     <p className="nx-csl-disclaimer"><Info size={14}/> Examples use simulated training prices. They are educational illustrations, not live data or guaranteed signals.</p>
