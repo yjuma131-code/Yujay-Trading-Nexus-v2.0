@@ -76,3 +76,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--nx-violet)!important;
 .nexus-settings-save small{color:#a99bd4;font-size:11px}
 @media(max-width:760px){.nexus-settings-grid{grid-template-columns:1fr}.nexus-setting{padding:11px}.panel{padding:17px!important}.page-content{padding:20px 14px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+html[data-nexus-density="compact"] .page-content{padding-top:22px;padding-bottom:22px}
+html[data-nexus-density="compact"] .panel{padding:17px!important}
+html[data-nexus-density="compact"] .stats-grid,html[data-nexus-density="compact"] .quick-grid{gap:10px}
+html[data-nexus-motion="reduced"] *,html[data-nexus-motion="reduced"] *:before,html[data-nexus-motion="reduced"] *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
