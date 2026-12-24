@@ -262,3 +262,135 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .page-content a:not(.nav-item){color:var(--nx-user-accent)!important}
 .page-content .count-pill{background:var(--nx-user-accent-soft)!important;color:var(--nx-user-accent)!important}
 .page-content .nexus-accent-preview{box-shadow:0 0 18px var(--nx-user-accent-soft)!important}
+
+
+/* Bring independently styled workspaces into the shared dark glass system. */
+.page-content .nx-academy{
+  --nx-bg:#090812;--nx-panel:rgba(24,20,42,.88);--nx-panel2:rgba(29,24,51,.94);
+  --nx-line:rgba(174,151,255,.16);--nx-text:#f2efff;--nx-muted:#aaa3c4;
+  --nx-accent:var(--nx-user-accent);
+  color:var(--nx-text)!important;
+  background:radial-gradient(ellipse at 75% 0%,rgba(105,76,180,.13),transparent 35%),#090812!important;
+  border:1px solid var(--nx-line)!important;border-radius:20px!important;
+}
+.page-content .nx-academy .nx-kicker,
+.page-content .nx-academy .nx-hero-copy h1 em,
+.page-content .nx-academy .nx-simple-hero h1 em,
+.page-content .nx-academy .nx-section-heading>span,
+.page-content .nx-academy .nx-study-tabs button.active,
+.page-content .nx-academy .nx-glossary-grid strong,
+.page-content .nx-academy .nx-plan-progress strong,
+.page-content .nx-academy .nx-exam-results>svg,
+.page-content .nx-academy .nx-lesson-step-head>strong,
+.page-content .nx-academy .nx-lesson-step-copy ol li>span,
+.page-content .nx-academy .nx-lesson-step-copy ul li:before{color:var(--nx-user-accent)!important}
+.page-content .nx-academy .nx-primary,
+.page-content .nx-academy .nx-academy-nav button.active,
+.page-content .nx-academy .nx-study-tabs button.active,
+.page-content .nx-academy .nx-chart-actions button.active,
+.page-content .nx-academy .nx-course-toggle[aria-expanded="true"],
+.page-content .nx-academy .nx-lesson-list button.active,
+.page-content .nx-academy .nx-lesson-pager button:hover,
+.page-content .nx-academy .nx-pattern-buttons button.active{
+  background:var(--nx-user-accent-soft)!important;
+  border-color:var(--nx-user-accent-border)!important;
+  color:var(--nx-text)!important;
+}
+.page-content .nx-academy .nx-primary{background:var(--nx-user-accent)!important;color:#100d1b!important}
+.page-content .nx-academy .nx-hero-visual,
+.page-content .nx-academy .nx-resume-card,
+.page-content .nx-academy .nx-course-info,
+.page-content .nx-academy .nx-flashcard,
+.page-content .nx-academy .nx-study-plan,
+.page-content .nx-academy .nx-exam-results,
+.page-content .nx-academy .nx-lesson-step-copy,
+.page-content .nx-academy .nx-topic-visual,
+.page-content .nx-academy .nx-glossary-grid article{
+  background:linear-gradient(145deg,rgba(30,25,51,.88),rgba(16,14,29,.94))!important;
+  border-color:var(--nx-line)!important;border-radius:14px!important;
+}
+.page-content .nx-academy .nx-academy-nav button:hover,
+.page-content .nx-academy .nx-lesson-list button:hover,
+.page-content .nx-academy .nx-course-info:hover{background:var(--nx-user-accent-soft)!important}
+.page-content .nx-academy input[type=checkbox],
+.page-content .nx-academy input[type=range]{accent-color:var(--nx-user-accent)!important}
+
+.page-content .nx-chart-skills{color:var(--nx-text)!important}
+.page-content .nx-chart-skills .nx-csl-intro>span,
+.page-content .nx-chart-skills .nx-csl-panel-title>div>span,
+.page-content .nx-chart-skills .nx-csl-stage-copy>span,
+.page-content .nx-chart-skills .nx-csl-drag-hint,
+.page-content .nx-chart-skills .nx-csl-pattern-checks b{color:var(--nx-user-accent)!important}
+.page-content .nx-chart-skills .nx-csl-panel,
+.page-content .nx-chart-skills .nx-csl-candle-stage,
+.page-content .nx-chart-skills .nx-csl-candle-explanation,
+.page-content .nx-chart-skills .nx-csl-stage-copy,
+.page-content .nx-chart-skills .nx-csl-live-readout,
+.page-content .nx-chart-skills .nx-csl-instruction,
+.page-content .nx-chart-skills .nx-csl-analysis-note,
+.page-content .nx-chart-skills .nx-csl-strategy-toolbar{
+  background:linear-gradient(145deg,rgba(30,25,51,.88),rgba(16,14,29,.94))!important;
+  border-color:var(--nx-line)!important;border-radius:15px!important;
+}
+.page-content .nx-chart-skills .nx-chart-tabs button.active,
+.page-content .nx-chart-skills .nx-csl-chart-toolbar button.active,
+.page-content .nx-chart-skills .nx-csl-playback button:nth-child(2){
+  background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important;color:var(--nx-text)!important;
+}
+.page-content .nx-chart-skills input[type=range],
+.page-content .nx-chart-skills input[type=checkbox]{accent-color:var(--nx-user-accent)!important}
+
+.page-content .pulse-shell{
+  --pulse-bg:rgba(12,10,23,.94);
+  --pulse-panel:rgba(24,20,42,.88);
+  --pulse-line:var(--nx-line);
+  --pulse-text:var(--nx-text);
+  --pulse-muted:var(--nx-muted);
+  --pulse-accent:var(--nx-user-accent);
+  background:linear-gradient(145deg,rgba(24,20,42,.94),rgba(12,10,23,.98))!important;
+  border-color:var(--nx-line)!important;border-radius:18px!important;
+  color:var(--nx-text)!important;
+}
+.page-content .pulse-header{background:rgba(12,10,23,.94)!important;border-color:var(--nx-line)!important}
+.page-content .pulse-post,.page-content .pulse-create-group,
+.page-content .pulse-person-card,.page-content .pulse-group-card,
+.page-content .pulse-chat-row,.page-content .pulse-notification-panel,
+.page-content .pulse-edit-dialog{
+  background:rgba(24,20,42,.78)!important;border-color:var(--nx-line)!important;
+}
+.page-content .pulse-tabs button.active,
+.page-content .pulse-mobile-nav button.active,
+.page-content .pulse-channel-tabs button.active,
+.page-content .pulse-feed-modes button.active{
+  background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important;color:var(--nx-user-accent)!important;
+}
+.page-content .pulse-mark,.page-content .pulse-pinned-tag{border-color:var(--nx-user-accent-border)!important;color:var(--nx-user-accent)!important}
+.page-content .pulse-shell button:focus-visible,
+.page-content .pulse-shell input:focus-visible,
+.page-content .pulse-shell textarea:focus-visible,
+.page-content .pulse-shell select:focus-visible{outline-color:var(--nx-user-accent)!important}
+.page-content .pulse-shell input[type=checkbox]{accent-color:var(--nx-user-accent)!important}
+
+/* AI Traders: preserve warning/success semantics while replacing legacy blue accents. */
+.page-content .nax-hero,.page-content .nax-card,.page-content .nax-panel,
+.page-content .nax-session,.page-content .nax-code,.page-content .nax-metric,
+.page-content .nax-aside-card,.page-content .nax-aside-metric{
+  background:linear-gradient(145deg,rgba(30,25,51,.88),rgba(16,14,29,.94))!important;
+  border-color:var(--nx-line)!important;border-radius:15px!important;color:var(--nx-text)!important;
+}
+.page-content .nax-card:hover,.page-content .nax-agent-switcher button.active,
+.page-content .nax-aside-toggle{
+  background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important;color:var(--nx-text)!important;
+}
+.page-content .nax-icon,.page-content .nax-card .top,
+.page-content .nax-back,.page-content .nax-tag{color:var(--nx-user-accent)!important}
+.page-content .nax-primary{
+  background:var(--nx-user-accent)!important;border-color:var(--nx-user-accent-border)!important;
+  color:#100d1b!important;
+}
+.page-content .nax select,.page-content .nax input{
+  background:rgba(9,8,18,.82)!important;border-color:var(--nx-line-strong)!important;color:var(--nx-text)!important;
+}
+.page-content .nax input[type=checkbox],.page-content .nax input[type=range]{accent-color:var(--nx-user-accent)!important}
+.page-content .nax-state-pill,.page-content .nax-toggle{border-color:var(--nx-user-accent-border)!important}
+.page-content .nax-agent-switcher button.active{color:var(--nx-user-accent)!important}
