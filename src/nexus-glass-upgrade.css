@@ -6,6 +6,7 @@
   --nx-theme-accent-2:#2563eb;
   --nx-theme-glow:.42;
   --nx-theme-blur:22px;
+  --nx-glass-opacity:.52;
   --nx-glass-line:rgba(190,210,235,.14);
   --nx-glass-edge:rgba(225,240,255,.19);
   --nx-glass-panel:rgba(12,18,30,.52);
@@ -34,14 +35,14 @@ html[data-nexus-hue-shift="on"] body::before{animation:nxGlassHueShift 24s linea
 html[data-nexus-motion="reduced"] body::before{animation:none!important}
 .app-shell,.main-area,.page-content{background:transparent!important}
 .sidebar{
-  background:rgba(8,11,20,.62)!important;
+  background:rgb(8 11 20 / calc(var(--nx-glass-opacity,.52) + .10))!important;
   border-right:1px solid var(--nx-glass-line)!important;
   backdrop-filter:blur(var(--nx-theme-blur)) saturate(145%)!important;
   -webkit-backdrop-filter:blur(var(--nx-theme-blur)) saturate(145%)!important;
   box-shadow:16px 0 50px rgba(0,0,0,.20)!important;
 }
 .topbar{
-  background:rgba(8,12,22,.48)!important;
+  background:rgb(8 12 22 / var(--nx-glass-opacity,.52))!important;
   border-bottom:1px solid var(--nx-glass-line)!important;
   backdrop-filter:blur(var(--nx-theme-blur)) saturate(145%)!important;
   -webkit-backdrop-filter:blur(var(--nx-theme-blur)) saturate(145%)!important;
@@ -51,7 +52,7 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
 .nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
 .nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
 .legal-topic,.community-post,.community-compose,.community-guidelines){
-  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025)),var(--nx-glass-panel)!important;
+  background:linear-gradient(145deg,rgba(255,255,255,.075),rgba(255,255,255,.025)),rgb(12 18 30 / var(--nx-glass-opacity,.52))!important;
   border:1px solid var(--nx-glass-line)!important;
   border-top-color:var(--nx-glass-edge)!important;
   box-shadow:0 20px 55px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.045)!important;
@@ -70,7 +71,7 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
   backdrop-filter:blur(var(--nx-theme-blur)) saturate(150%)!important;
 }
 .page-content .nexus-settings-group{
-  background:rgba(7,12,22,.42)!important;
+  background:rgb(7 12 22 / calc(var(--nx-glass-opacity,.52) - .10))!important;
   border-radius:19px!important;
 }
 .sidebar .nav-item{
