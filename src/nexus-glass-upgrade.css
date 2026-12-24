@@ -6,7 +6,8 @@
   --nx-theme-accent-2:#2563eb;
   --nx-theme-glow:.42;
   --nx-theme-blur:22px;
-  --nx-glass-opacity:.52;
+  --nx-glass-opacity:.34;
+  --nx-animation-speed:14s;
   --nx-glass-line:rgba(190,210,235,.14);
   --nx-glass-edge:rgba(225,240,255,.19);
   --nx-glass-panel:rgba(12,18,30,.52);
@@ -30,7 +31,7 @@ body::before{
     radial-gradient(ellipse at 82% 72%,color-mix(in srgb,var(--nx-theme-accent-2) 55%,transparent),transparent 34%),
     radial-gradient(ellipse at 52% 48%,color-mix(in srgb,var(--nx-theme-accent-1) 20%,transparent),transparent 45%)!important;
 }
-html[data-nexus-hue-shift="on"] body::before{animation:nxGlassHueShift 24s linear infinite!important}
+html[data-nexus-hue-shift="on"] body::before{animation:nxGlassHueShift var(--nx-animation-speed,14s) linear infinite!important}
 @keyframes nxGlassHueShift{to{filter:blur(42px) hue-rotate(360deg)}}
 html[data-nexus-motion="reduced"] body::before{animation:none!important}
 .app-shell,.main-area,.page-content{background:transparent!important}
