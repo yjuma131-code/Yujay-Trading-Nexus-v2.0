@@ -467,3 +467,24 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .page-content .nexus-live-voice-button:hover{box-shadow:0 0 0 6px var(--nx-user-accent-soft),0 14px 38px var(--nx-user-accent-soft)!important}
 .page-content .nexus-live-voice-core{border-color:var(--nx-user-accent-border)!important}
 .page-content .nexus-live-voice-aura,.page-content .nexus-live-voice-rings{border-color:var(--nx-user-accent-border)!important}
+
+
+/* Brand and first-load experience use the same restrained violet accent. */
+.brand-symbol{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--nx-user-accent) 86%,white),color-mix(in srgb,var(--nx-user-accent) 58%,#171126))!important;
+  color:#100d1b!important;box-shadow:0 0 22px var(--nx-user-accent-soft)!important;
+}
+.nexus-welcome{
+  background:radial-gradient(ellipse at 50% 42%,var(--nx-user-accent-soft),transparent 42%),#090812!important;
+}
+.nexus-welcome-glow{
+  background:radial-gradient(circle,var(--nx-user-accent-soft),color-mix(in srgb,var(--nx-user-accent) 5%,transparent) 44%,transparent 72%)!important;
+}
+.nexus-welcome-kicker,.nexus-welcome>strong em,.nexus-welcome-tagline{color:var(--nx-user-accent)!important}
+.nexus-welcome-progress{background:rgba(174,151,255,.16)!important}
+.nexus-welcome-progress i{background:linear-gradient(90deg,var(--nx-user-accent),color-mix(in srgb,var(--nx-user-accent) 35%,white))!important}
+.nexus-laptop-screen,.nexus-float-card{
+  border-color:var(--nx-user-accent-border)!important;
+  box-shadow:0 12px 36px rgba(0,0,0,.28),0 0 24px var(--nx-user-accent-soft)!important;
+}
+.nexus-chart-line,.nexus-chart-point{stroke:var(--nx-user-accent)!important;fill:var(--nx-user-accent)!important}
