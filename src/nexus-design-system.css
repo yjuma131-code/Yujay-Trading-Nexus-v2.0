@@ -792,3 +792,14 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
   .sidebar{background:rgba(6,13,22,.91)!important}
   .page-content :is(.panel,.stat-card,.quick-card,.settings-card,.nax-card,.tt-card,.planner-plan){border-radius:17px!important}
 }
+
+/* Keep the fixed navigation in the same ocean-blue accent system. */
+.sidebar .nav-item.active{
+  color:#B9E2FA!important;
+  background:linear-gradient(100deg,rgba(20,90,141,.32),rgba(20,90,141,.08))!important;
+  border-color:rgba(81,157,205,.28)!important;
+  box-shadow:inset 2px 0 #3D91C7,0 0 22px rgba(20,90,141,.10)!important;
+}
+.sidebar .nav-item.active svg,.sidebar .nav-item:hover svg{color:#78B9E2!important}
+.sidebar .nav-item:hover{background:rgba(20,90,141,.13)!important;border-color:rgba(81,157,205,.22)!important}
+body::before{z-index:0}
