@@ -430,7 +430,7 @@ const DEFAULT_NEXUS_PREFS = {
   confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
   browserAlerts: false, weeklySummary: true, reduceMotion: false,
   accentColor: '#7C3AED', accentColor2: '#2563EB',
-  glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: false
+  glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true
 }
 function readNexusPreferences() {
   try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
@@ -500,7 +500,7 @@ function NexusPreferences() {
         <label className="nexus-glass-range"><span><b>Glass blur</b><output>{prefs.glassBlur}px</output></span><input type="range" min="6" max="42" value={prefs.glassBlur} onChange={e=>change('glassBlur',Number(e.target.value))}/></label>
         <label className="nexus-glass-range"><span><b>Glass opacity</b><output>{prefs.glassOpacity}%</output></span><input aria-label="Glass opacity" type="range" min="12" max="75" step="1" value={prefs.glassOpacity} onChange={e=>change('glassOpacity',Number(e.target.value))}/></label>
         <label className="nexus-glass-range"><span><b>Animation speed</b><output>{prefs.animationSpeed}s</output></span><input aria-label="Animation speed" type="range" min="5" max="30" step="1" value={prefs.animationSpeed} onChange={e=>change('animationSpeed',Number(e.target.value))}/></label>
-        <label className="nexus-glass-shift"><span><b>Auto-shift colours</b><small>Slowly rotate the ambient hue. This affects appearance only.</small></span><input type="checkbox" checked={!!prefs.autoShiftColors} onChange={e=>change('autoShiftColors',e.target.checked)}/></label>
+        <label className="nexus-glass-shift"><span><b>Auto-shift colours</b><small>Flow moving aurora colours across the workspace. This affects appearance only.</small></span><input type="checkbox" checked={!!prefs.autoShiftColors} onChange={e=>change('autoShiftColors',e.target.checked)}/></label>
         <div className="nexus-glass-presets" aria-label="Colour presets">
           <span>Quick presets</span>
           <button type="button" aria-label="Violet and blue preset" onClick={()=>applyPreset('#7C3AED','#2563EB')}><i style={{background:'linear-gradient(135deg,#7C3AED,#2563EB)'}}/></button>

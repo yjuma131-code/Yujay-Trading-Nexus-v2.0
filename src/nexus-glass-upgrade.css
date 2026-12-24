@@ -142,3 +142,137 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* NEXUS AURORA GLASS FINISH — animated light + softly bevelled glass */
+:root{
+  --nx-glass-radius:26px;
+  --nx-glass-rim:rgba(202,224,255,.30);
+  --nx-glass-highlight:rgba(255,255,255,.13);
+  --nx-glass-depth:0 24px 64px rgba(0,0,0,.38),0 5px 18px rgba(0,0,0,.22),inset 0 1.5px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(255,255,255,.035);
+}
+
+/* Two broad, soft light fields travel across the full background.
+   Hue rotation is part of the movement, not a separate static colour switch. */
+html[data-nexus-hue-shift] body::before{
+  inset:-24%!important;
+  opacity:calc(var(--nx-theme-glow,.42) + .12)!important;
+  filter:blur(54px) saturate(145%)!important;
+  background:
+    radial-gradient(ellipse at 18% 28%,color-mix(in srgb,var(--nx-theme-accent-1) 74%,#9b5cff 26%),transparent 31%),
+    radial-gradient(ellipse at 78% 22%,color-mix(in srgb,var(--nx-theme-accent-2) 72%,#22d3ee 28%),transparent 33%),
+    radial-gradient(ellipse at 72% 78%,rgba(153,91,255,.40),transparent 34%),
+    radial-gradient(ellipse at 24% 82%,rgba(26,170,220,.26),transparent 31%)!important;
+  background-size:145% 145%,155% 155%,150% 150%,160% 160%!important;
+  animation:nxAuroraFlow var(--nx-animation-speed,14s) ease-in-out infinite alternate!important;
+  will-change:transform,filter,background-position;
+}
+html[data-nexus-hue-shift] body::after{
+  content:"";
+  position:fixed;
+  inset:-30%;
+  z-index:0;
+  pointer-events:none;
+  opacity:calc(var(--nx-theme-glow,.42) * .62);
+  filter:blur(72px) saturate(150%);
+  background:
+    radial-gradient(ellipse at 30% 35%,rgba(116,72,255,.30),transparent 35%),
+    radial-gradient(ellipse at 68% 66%,rgba(0,190,220,.25),transparent 38%),
+    radial-gradient(ellipse at 82% 18%,rgba(226,76,190,.16),transparent 30%);
+  animation:nxAuroraCounterflow calc(var(--nx-animation-speed,14s) * 1.35) ease-in-out infinite alternate;
+  will-change:transform,filter;
+}
+@keyframes nxAuroraFlow{
+  0%{transform:translate3d(-5%,-3%,0) rotate(-7deg) scale(1);filter:blur(54px) hue-rotate(0deg) saturate(145%)}
+  35%{transform:translate3d(3%,2%,0) rotate(3deg) scale(1.07);filter:blur(58px) hue-rotate(65deg) saturate(160%)}
+  70%{transform:translate3d(5%,-2%,0) rotate(8deg) scale(1.03);filter:blur(52px) hue-rotate(155deg) saturate(150%)}
+  100%{transform:translate3d(-2%,5%,0) rotate(-4deg) scale(1.09);filter:blur(60px) hue-rotate(235deg) saturate(165%)}
+}
+@keyframes nxAuroraCounterflow{
+  0%{transform:translate3d(5%,3%,0) rotate(9deg) scale(1.02);filter:blur(72px) hue-rotate(0deg)}
+  50%{transform:translate3d(-4%,-2%,0) rotate(-5deg) scale(1.1);filter:blur(78px) hue-rotate(115deg)}
+  100%{transform:translate3d(2%,-5%,0) rotate(4deg) scale(1.04);filter:blur(70px) hue-rotate(225deg)}
+}
+.app-shell,.main-area,.page-content{position:relative;z-index:1}
+body::after{z-index:0}
+
+/* Rounded bevels and a soft glass rim, rather than flat bordered cards. */
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
+.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
+.legal-topic,.community-post,.community-compose,.community-guidelines,.auth-card){
+  position:relative;
+  isolation:isolate;
+  border-radius:var(--nx-glass-radius)!important;
+  border:1px solid rgba(193,218,242,.20)!important;
+  border-top-color:rgba(255,255,255,.27)!important;
+  box-shadow:var(--nx-glass-depth)!important;
+  transform-style:preserve-3d;
+}
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
+.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
+.legal-topic,.community-post,.community-compose,.community-guidelines,.auth-card)::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  padding:1px;
+  pointer-events:none;
+  background:linear-gradient(145deg,
+    rgba(255,255,255,.34) 0%,
+    color-mix(in srgb,var(--nx-theme-accent-1) 42%,transparent) 24%,
+    transparent 48%,
+    color-mix(in srgb,var(--nx-theme-accent-2) 48%,transparent) 76%,
+    rgba(255,255,255,.12) 100%);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
+  -webkit-mask-composite:xor;
+  mask-composite:exclude;
+  opacity:.72;
+  transition:opacity .35s ease,filter .35s ease;
+}
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
+.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
+.legal-topic,.community-post,.community-compose,.community-guidelines):hover::after{
+  opacity:1;
+  filter:drop-shadow(0 0 7px color-mix(in srgb,var(--nx-theme-accent-1) 24%,transparent));
+}
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
+.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
+.legal-topic,.community-post,.community-compose,.community-guidelines){
+  background-color:rgba(8,15,26,var(--nx-glass-opacity,.34))!important;
+  backdrop-filter:blur(var(--nx-theme-blur,24px)) saturate(155%)!important;
+  -webkit-backdrop-filter:blur(var(--nx-theme-blur,24px)) saturate(155%)!important;
+}
+.page-content .panel{border-radius:28px!important}
+.page-content :is(.stat-card,.quick-card,.nax-card,.pulse-post,.tt-card,.planner-plan){border-radius:23px!important}
+
+/* The edge light follows the same moving colour cycle as the background. */
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase){
+  transition:box-shadow .35s ease,border-color .35s ease,transform .35s cubic-bezier(.2,.75,.25,1)!important;
+}
+.page-content :is(.quick-card,.stat-card,.nax-card,.tt-card):hover{
+  transform:translateY(-2px)!important;
+  box-shadow:0 28px 70px rgba(0,0,0,.40),0 0 26px color-mix(in srgb,var(--nx-theme-accent-1) 12%,transparent),inset 0 1.5px 0 rgba(255,255,255,.14)!important;
+}
+.sidebar,.topbar{
+  border-color:rgba(193,218,242,.17)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 48px rgba(0,0,0,.20)!important;
+}
+@media(max-width:760px){
+  :root{--nx-glass-radius:21px}
+  .page-content :is(.panel,.stat-card,.quick-card,.settings-card,.nax-card,.tt-card,.planner-plan){border-radius:20px!important}
+  body::before{filter:blur(44px)!important}
+  body::after{filter:blur(58px)}
+}
+@media(prefers-reduced-motion:reduce){
+  html[data-nexus-hue-shift] body::before,html[data-nexus-hue-shift] body::after{animation:none!important}
+}
+html[data-nexus-motion="reduced"] body::before,html[data-nexus-motion="reduced"] body::after{animation:none!important}
