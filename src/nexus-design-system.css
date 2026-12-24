@@ -645,3 +645,150 @@ body{background-color:var(--nx-bg)!important}
   .auth-page{padding:14px!important}
   .auth-card{padding:24px 18px!important}
 }
+
+
+/* NEXUS OCEAN GLASS — deep charcoal foundation, restrained blue light and true translucent surfaces */
+:root{
+  --nx-bg:#050a11;
+  --nx-surface:rgba(11,20,32,.60);
+  --nx-surface-2:rgba(8,15,25,.72);
+  --nx-line:rgba(112,160,198,.17);
+  --nx-line-strong:rgba(112,160,198,.30);
+  --nx-accent:#145A8D;
+  --nx-accent-strong:#3D91C7;
+  --nx-violet:#3D91C7;
+  --nx-violet-bright:#8CC8EF;
+  --nx-text:#EAF3FA;
+  --nx-muted:#9AAFC0;
+  --nx-shadow:0 18px 55px rgba(0,0,0,.34);
+  --nx-user-accent:#145A8D;
+  --nx-user-accent-soft:rgba(20,90,141,.22);
+  --nx-user-accent-border:rgba(61,145,199,.40);
+}
+html,body,#root{background:#050a11!important}
+body{
+  position:relative;
+  isolation:isolate;
+  color:var(--nx-text)!important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(16,49,76,.20),transparent 48%),
+    #050a11!important;
+}
+body::before{
+  content:"";
+  position:fixed;
+  inset:-18%;
+  z-index:-1;
+  pointer-events:none;
+  background:
+    radial-gradient(ellipse at 16% 24%,rgba(20,90,141,.24),transparent 28%),
+    radial-gradient(ellipse at 78% 18%,rgba(30,105,154,.16),transparent 27%),
+    radial-gradient(ellipse at 72% 78%,rgba(17,64,103,.18),transparent 32%),
+    radial-gradient(ellipse at 25% 84%,rgba(9,42,72,.16),transparent 30%);
+  filter:blur(38px);
+  opacity:.9;
+  transform:translate3d(0,0,0) scale(1);
+  animation:nxAmbientDrift 30s ease-in-out infinite alternate;
+}
+@keyframes nxAmbientDrift{
+  0%{transform:translate3d(-1.2%, -1%, 0) scale(1)}
+  50%{transform:translate3d(1.1%, .8%, 0) scale(1.035)}
+  100%{transform:translate3d(-.4%, 1.4%, 0) scale(1.015)}
+}
+@media(prefers-reduced-motion:reduce){
+  body::before{animation:none!important}
+}
+html[data-nexus-motion="reduced"] body::before{animation:none!important}
+.app-shell,.main-area,.page-content{background:transparent!important;position:relative;z-index:1}
+.sidebar{
+  background:rgba(6,13,22,.72)!important;
+  border-right:1px solid rgba(112,160,198,.17)!important;
+  backdrop-filter:blur(28px) saturate(135%)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(135%)!important;
+}
+.topbar{
+  background:rgba(7,15,25,.62)!important;
+  border-bottom:1px solid rgba(112,160,198,.16)!important;
+  backdrop-filter:blur(26px) saturate(140%)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(140%)!important;
+}
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
+.nexus-slide-visual,.auth-card,.module-note,.nexus-settings-save){
+  background:linear-gradient(138deg,rgba(20,34,49,.66),rgba(7,14,23,.58))!important;
+  border:1px solid rgba(130,171,202,.17)!important;
+  border-radius:22px!important;
+  box-shadow:0 18px 55px rgba(0,0,0,.28),inset 0 1px 0 rgba(220,240,255,.055)!important;
+  backdrop-filter:blur(24px) saturate(138%)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(138%)!important;
+}
+.page-content .panel{border-radius:25px!important}
+.page-content :is(.stat-card,.quick-card,.nax-card,.pulse-post,.tt-card,.planner-plan){border-radius:20px!important}
+.page-content .welcome,.page-content .nexus-home-slider{
+  background:
+    radial-gradient(ellipse at 78% 12%,rgba(25,103,155,.20),transparent 45%),
+    linear-gradient(135deg,rgba(13,27,41,.78),rgba(5,12,20,.70))!important;
+  border:1px solid rgba(91,151,192,.23)!important;
+  border-radius:27px!important;
+  backdrop-filter:blur(24px) saturate(140%)!important;
+}
+.page-content .nexus-home-slider-glow{
+  background:radial-gradient(ellipse,rgba(34,117,171,.18),transparent 70%)!important;
+}
+.page-content .nexus-slide-icon-wrap{
+  background:linear-gradient(145deg,rgba(31,91,132,.70),rgba(8,22,36,.76))!important;
+  border:1px solid rgba(106,171,213,.28)!important;
+  box-shadow:0 0 55px rgba(20,90,141,.20)!important;
+}
+.page-content .nexus-settings-group{
+  background:rgba(7,16,27,.48)!important;
+  border-color:rgba(112,160,198,.18)!important;
+  border-radius:21px!important;
+}
+.page-content .nexus-setting,.page-content .nexus-theme-control{
+  background:rgba(145,190,220,.045)!important;
+  border-color:rgba(112,160,198,.16)!important;
+  border-radius:16px!important;
+}
+.page-content .nexus-accent-preview{
+  box-shadow:0 0 18px var(--nx-user-accent-soft),0 0 34px color-mix(in srgb,var(--nx-user-accent) 20%,transparent)!important;
+}
+.page-content .nav-item.active{
+  color:#B9E2FA!important;
+  background:linear-gradient(100deg,rgba(20,90,141,.32),rgba(20,90,141,.08))!important;
+  border-color:rgba(81,157,205,.28)!important;
+  box-shadow:inset 2px 0 #3D91C7,0 0 22px rgba(20,90,141,.10)!important;
+}
+.page-content .nav-item:hover{background:rgba(20,90,141,.13)!important}
+.page-content :is(.eyebrow,.text-button,.positive,.stat-icon,.quick-icon,.nexus-settings-group>header){color:#78B9E2!important}
+.page-content .quick-icon{background:rgba(20,90,141,.20)!important}
+.page-content :is(input,select,textarea){
+  background:rgba(4,11,19,.62)!important;
+  border-color:rgba(112,160,198,.25)!important;
+  border-radius:13px!important;
+}
+.page-content :is(.primary-button,.nexus-primary-cta,.nx-primary,.nax-primary){
+  background:linear-gradient(120deg,#1B6B9F,#10466F)!important;
+  color:#F0F8FD!important;
+  border:1px solid rgba(120,185,226,.32)!important;
+  border-radius:14px!important;
+  box-shadow:0 8px 26px rgba(10,61,98,.24)!important;
+}
+.page-content .nexus-reset-appearance{
+  padding:10px 14px;
+  border:1px solid rgba(112,160,198,.28);
+  border-radius:13px;
+  color:#B8D7EA;
+  background:rgba(20,54,78,.35);
+  font-size:11px;
+}
+.page-content .nexus-reset-appearance:hover{
+  background:rgba(20,90,141,.24);
+  border-color:rgba(120,185,226,.42);
+}
+.page-content .nexus-theme-control{border-radius:17px!important}
+@media(max-width:760px){
+  .sidebar{background:rgba(6,13,22,.91)!important}
+  .page-content :is(.panel,.stat-card,.quick-card,.settings-card,.nax-card,.tt-card,.planner-plan){border-radius:17px!important}
+}
