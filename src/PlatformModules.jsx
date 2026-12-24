@@ -428,7 +428,8 @@ export const NEXUS_PREFS_KEY = 'yujay-nexus-preferences-v1'
 const DEFAULT_NEXUS_PREFS = {
   density: 'comfortable', defaultTimeframe: '1H', chartStyle: 'candles',
   confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
-  browserAlerts: false, weeklySummary: true, reduceMotion: false
+  browserAlerts: false, weeklySummary: true, reduceMotion: false,
+  accentColor: '#A78BFA'
 }
 function readNexusPreferences() {
   try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
@@ -450,12 +451,19 @@ function NexusPreferences() {
     document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
     document.documentElement.dataset.nexusDensity = prefs.density
   }, [prefs.reduceMotion, prefs.density])
+  useEffect(() => {
+    const accent = /^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '') ? prefs.accentColor : '#A78BFA'
+    document.documentElement.style.setProperty('--nx-user-accent', accent)
+    document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
+    document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
+  }, [prefs.accentColor])
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
   return <div className="nexus-preferences">
     <section className="nexus-settings-group"><header><Activity size={18}/><span><b>Workspace &amp; appearance</b><small>Control how the Nexus interface feels and behaves.</small></span></header><div className="nexus-settings-grid">
       {choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}
-      {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}</div></section>
+      {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}
+      <label className="nexus-theme-control"><span><b>Accent colour</b><small>Changes highlights, active navigation, selected controls and accent glow only. Backgrounds and glass panels stay dark.</small></span><div className="nexus-theme-pickers"><input aria-label="Choose accent colour" type="color" value={/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '') ? prefs.accentColor : '#A78BFA'} onChange={e=>change('accentColor',e.target.value.toUpperCase())}/><input aria-label="Accent colour HEX value" type="text" value={prefs.accentColor || '#A78BFA'} maxLength={7} spellCheck="false" onChange={e=>change('accentColor',e.target.value)} onBlur={()=>{if(!/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || ''))change('accentColor','#A78BFA')}}/><span className="nexus-accent-preview" style={{background:/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '')?prefs.accentColor:'#A78BFA'}}/></div></label></div></section>
     <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
       {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
       {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
