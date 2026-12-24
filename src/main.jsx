@@ -5,6 +5,7 @@ import './index.css'
 import './branding.css'
 import './community.css'
 import './nexus-design-system.css'
+import './nexus-interaction-polish.css'
 
 // Restore the user's saved accent before the first React paint so every page uses it.
 try {
