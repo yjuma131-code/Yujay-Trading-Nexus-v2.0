@@ -438,7 +438,16 @@ function readNexusPreferences() {
 function NexusPreferences() {
   const [prefs, setPrefs] = useState(readNexusPreferences)
   const [saved, setSaved] = useState(false)
-  function change(key, value) { setPrefs(current => ({ ...current, [key]: value })); setSaved(false) }
+  function change(key, value) {
+    setPrefs(current => ({ ...current, [key]: value }))
+    if (key === 'accentColor' && /^#[0-9a-fA-F]{6}$/.test(value || '')) {
+      try {
+        const existing = readNexusPreferences()
+        localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify({ ...existing, accentColor: value.toUpperCase() }))
+        setSaved(true)
+      } catch { setSaved(false) }
+    } else setSaved(false)
+  }
   function save() {
     try {
       localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(prefs))
@@ -452,7 +461,7 @@ function NexusPreferences() {
     document.documentElement.dataset.nexusDensity = prefs.density
   }, [prefs.reduceMotion, prefs.density])
   useEffect(() => {
-    const accent = /^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '') ? prefs.accentColor : '#A78BFA'
+    const accent = /^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '') ? prefs.accentColor.toUpperCase() : '#A78BFA'
     document.documentElement.style.setProperty('--nx-user-accent', accent)
     document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
     document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
@@ -463,7 +472,7 @@ function NexusPreferences() {
     <section className="nexus-settings-group"><header><Activity size={18}/><span><b>Workspace &amp; appearance</b><small>Control how the Nexus interface feels and behaves.</small></span></header><div className="nexus-settings-grid">
       {choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}
       {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}
-      <label className="nexus-theme-control"><span><b>Accent colour</b><small>Changes highlights, active navigation, selected controls and accent glow only. Backgrounds and glass panels stay dark.</small></span><div className="nexus-theme-pickers"><input aria-label="Choose accent colour" type="color" value={/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '') ? prefs.accentColor : '#A78BFA'} onChange={e=>change('accentColor',e.target.value.toUpperCase())}/><input aria-label="Accent colour HEX value" type="text" value={prefs.accentColor || '#A78BFA'} maxLength={7} spellCheck="false" onChange={e=>change('accentColor',e.target.value)} onBlur={()=>{if(!/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || ''))change('accentColor','#A78BFA')}}/><span className="nexus-accent-preview" style={{background:/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '')?prefs.accentColor:'#A78BFA'}}/></div></label></div></section>
+      <label className="nexus-theme-control"><span><b>Accent colour</b><small>Changes highlights, active navigation, selected controls and accent glow only. Backgrounds and glass panels stay dark.</small></span><div className="nexus-theme-pickers"><input aria-label="Choose accent colour" type="color" value={/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '') ? prefs.accentColor : '#A78BFA'} onChange={e=>change('accentColor',e.target.value.toUpperCase())}/><input aria-label="Accent colour HEX value" type="text" inputMode="text" autoCapitalize="characters" value={prefs.accentColor || '#A78BFA'} maxLength={7} spellCheck="false" onChange={e=>change('accentColor',e.target.value.toUpperCase())} onBlur={()=>{if(!/^#[0-9A-F]{6}$/.test(prefs.accentColor || ''))change('accentColor','#A78BFA')}}/><span className="nexus-accent-preview" style={{background:/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '')?prefs.accentColor:'#A78BFA'}}/></div></label></div></section>
     <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
       {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
       {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
@@ -473,7 +482,7 @@ function NexusPreferences() {
       {toggle('browserAlerts','Browser notifications','Allow supported browser notifications when permission is granted.')}
       {toggle('soundAlerts','Sound alerts','Enable optional in-app alert sounds when supported.')}
       {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div></section>
-    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button>{saved && <small role="status">Preferences saved on this device.</small>}</div>
+    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button>{saved && <small role="status">Preferences saved on this device. Accent colour is saved automatically.</small>}</div>
   </div>
 }
 

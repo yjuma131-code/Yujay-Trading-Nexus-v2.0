@@ -210,3 +210,281 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nexus-theme-pickers input[type=text]{width:100px;padding:9px 10px;font:12px ui-monospace,monospace;text-transform:uppercase}
 .nexus-accent-preview{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.5);box-shadow:0 0 18px var(--nx-user-accent-soft)}
 @media(max-width:560px){.nexus-theme-control{align-items:flex-start;flex-direction:column}.nexus-theme-pickers{width:100%}.nexus-theme-pickers input[type=text]{flex:1}}
+
+
+/* Final accent layer — overrides legacy blue/violet hard-coded accents without tinting surfaces. */
+:root{
+  --nx-user-accent:#A78BFA;
+  --nx-user-accent-soft:color-mix(in srgb,var(--nx-user-accent) 22%,transparent);
+  --nx-user-accent-border:color-mix(in srgb,var(--nx-user-accent) 44%,transparent);
+}
+.sidebar .nav-item.active{
+  color:var(--nx-user-accent)!important;
+  background:linear-gradient(100deg,var(--nx-user-accent-soft),rgba(139,92,246,.045))!important;
+  border-color:var(--nx-user-accent-border)!important;
+  box-shadow:inset 2px 0 var(--nx-user-accent),0 0 22px var(--nx-user-accent-soft)!important;
+}
+.sidebar .nav-item.active svg,.sidebar .nav-item:hover svg{color:var(--nx-user-accent)!important}
+.sidebar .nav-item:hover{border-color:var(--nx-user-accent-border)!important}
+.page-content .eyebrow,.page-content .text-button,.page-content .stat-icon,
+.page-content .quick-icon,.page-content .section-heading .eyebrow,
+.page-content .module-section-title span{color:var(--nx-user-accent)!important}
+.page-content .quick-icon{background:var(--nx-user-accent-soft)!important}
+.page-content .primary-button,.page-content .nexus-primary-cta,
+.page-content .assistant-compose .primary-button{
+  background:linear-gradient(120deg,color-mix(in srgb,var(--nx-user-accent) 88%,white),color-mix(in srgb,var(--nx-user-accent) 68%,#171126))!important;
+  border:1px solid var(--nx-user-accent-border)!important;
+  box-shadow:0 8px 24px var(--nx-user-accent-soft)!important;
+  color:#fff!important;
+}
+.page-content .primary-button:hover,.page-content .nexus-primary-cta:hover{filter:brightness(1.1)!important}
+.page-content button:focus-visible,.page-content input:focus-visible,
+.page-content select:focus-visible,.page-content textarea:focus-visible{
+  outline-color:var(--nx-user-accent)!important;
+  box-shadow:0 0 0 3px var(--nx-user-accent-soft)!important;
+}
+.page-content .market-tabs button.selected,
+.page-content .academy-level-tabs button.active,
+.page-content .academy-topic-nav>button.selected,
+.page-content .academy-course-grid button.active,
+.page-content .academy-lesson-switcher button.active,
+.page-content .nax-agent-switcher button.active,
+.page-content .assistant-tool-button.active{
+  background:var(--nx-user-accent-soft)!important;
+  border-color:var(--nx-user-accent-border)!important;
+  color:var(--nx-text)!important;
+}
+.page-content .nexus-settings-group>header,
+.page-content .nexus-settings-group>header svg{color:var(--nx-user-accent)!important}
+.page-content .nexus-setting input[type=checkbox]{accent-color:var(--nx-user-accent)!important}
+.page-content .nexus-setting:focus-within,
+.page-content .nexus-theme-control:focus-within{border-color:var(--nx-user-accent-border)!important}
+.page-content a:not(.nav-item){color:var(--nx-user-accent)!important}
+.page-content .count-pill{background:var(--nx-user-accent-soft)!important;color:var(--nx-user-accent)!important}
+.page-content .nexus-accent-preview{box-shadow:0 0 18px var(--nx-user-accent-soft)!important}
+
+
+/* Bring independently styled workspaces into the shared dark glass system. */
+.page-content .nx-academy{
+  --nx-bg:#090812;--nx-panel:rgba(24,20,42,.88);--nx-panel2:rgba(29,24,51,.94);
+  --nx-line:rgba(174,151,255,.16);--nx-text:#f2efff;--nx-muted:#aaa3c4;
+  --nx-accent:var(--nx-user-accent);
+  color:var(--nx-text)!important;
+  background:radial-gradient(ellipse at 75% 0%,rgba(105,76,180,.13),transparent 35%),#090812!important;
+  border:1px solid var(--nx-line)!important;border-radius:20px!important;
+}
+.page-content .nx-academy .nx-kicker,
+.page-content .nx-academy .nx-hero-copy h1 em,
+.page-content .nx-academy .nx-simple-hero h1 em,
+.page-content .nx-academy .nx-section-heading>span,
+.page-content .nx-academy .nx-study-tabs button.active,
+.page-content .nx-academy .nx-glossary-grid strong,
+.page-content .nx-academy .nx-plan-progress strong,
+.page-content .nx-academy .nx-exam-results>svg,
+.page-content .nx-academy .nx-lesson-step-head>strong,
+.page-content .nx-academy .nx-lesson-step-copy ol li>span,
+.page-content .nx-academy .nx-lesson-step-copy ul li:before{color:var(--nx-user-accent)!important}
+.page-content .nx-academy .nx-primary,
+.page-content .nx-academy .nx-academy-nav button.active,
+.page-content .nx-academy .nx-study-tabs button.active,
+.page-content .nx-academy .nx-chart-actions button.active,
+.page-content .nx-academy .nx-course-toggle[aria-expanded="true"],
+.page-content .nx-academy .nx-lesson-list button.active,
+.page-content .nx-academy .nx-lesson-pager button:hover,
+.page-content .nx-academy .nx-pattern-buttons button.active{
+  background:var(--nx-user-accent-soft)!important;
+  border-color:var(--nx-user-accent-border)!important;
+  color:var(--nx-text)!important;
+}
+.page-content .nx-academy .nx-primary{background:var(--nx-user-accent)!important;color:#100d1b!important}
+.page-content .nx-academy .nx-hero-visual,
+.page-content .nx-academy .nx-resume-card,
+.page-content .nx-academy .nx-course-info,
+.page-content .nx-academy .nx-flashcard,
+.page-content .nx-academy .nx-study-plan,
+.page-content .nx-academy .nx-exam-results,
+.page-content .nx-academy .nx-lesson-step-copy,
+.page-content .nx-academy .nx-topic-visual,
+.page-content .nx-academy .nx-glossary-grid article{
+  background:linear-gradient(145deg,rgba(30,25,51,.88),rgba(16,14,29,.94))!important;
+  border-color:var(--nx-line)!important;border-radius:14px!important;
+}
+.page-content .nx-academy .nx-academy-nav button:hover,
+.page-content .nx-academy .nx-lesson-list button:hover,
+.page-content .nx-academy .nx-course-info:hover{background:var(--nx-user-accent-soft)!important}
+.page-content .nx-academy input[type=checkbox],
+.page-content .nx-academy input[type=range]{accent-color:var(--nx-user-accent)!important}
+
+.page-content .nx-chart-skills{color:var(--nx-text)!important}
+.page-content .nx-chart-skills .nx-csl-intro>span,
+.page-content .nx-chart-skills .nx-csl-panel-title>div>span,
+.page-content .nx-chart-skills .nx-csl-stage-copy>span,
+.page-content .nx-chart-skills .nx-csl-drag-hint,
+.page-content .nx-chart-skills .nx-csl-pattern-checks b{color:var(--nx-user-accent)!important}
+.page-content .nx-chart-skills .nx-csl-panel,
+.page-content .nx-chart-skills .nx-csl-candle-stage,
+.page-content .nx-chart-skills .nx-csl-candle-explanation,
+.page-content .nx-chart-skills .nx-csl-stage-copy,
+.page-content .nx-chart-skills .nx-csl-live-readout,
+.page-content .nx-chart-skills .nx-csl-instruction,
+.page-content .nx-chart-skills .nx-csl-analysis-note,
+.page-content .nx-chart-skills .nx-csl-strategy-toolbar{
+  background:linear-gradient(145deg,rgba(30,25,51,.88),rgba(16,14,29,.94))!important;
+  border-color:var(--nx-line)!important;border-radius:15px!important;
+}
+.page-content .nx-chart-skills .nx-chart-tabs button.active,
+.page-content .nx-chart-skills .nx-csl-chart-toolbar button.active,
+.page-content .nx-chart-skills .nx-csl-playback button:nth-child(2){
+  background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important;color:var(--nx-text)!important;
+}
+.page-content .nx-chart-skills input[type=range],
+.page-content .nx-chart-skills input[type=checkbox]{accent-color:var(--nx-user-accent)!important}
+
+.page-content .pulse-shell{
+  --pulse-bg:rgba(12,10,23,.94);
+  --pulse-panel:rgba(24,20,42,.88);
+  --pulse-line:var(--nx-line);
+  --pulse-text:var(--nx-text);
+  --pulse-muted:var(--nx-muted);
+  --pulse-accent:var(--nx-user-accent);
+  background:linear-gradient(145deg,rgba(24,20,42,.94),rgba(12,10,23,.98))!important;
+  border-color:var(--nx-line)!important;border-radius:18px!important;
+  color:var(--nx-text)!important;
+}
+.page-content .pulse-header{background:rgba(12,10,23,.94)!important;border-color:var(--nx-line)!important}
+.page-content .pulse-post,.page-content .pulse-create-group,
+.page-content .pulse-person-card,.page-content .pulse-group-card,
+.page-content .pulse-chat-row,.page-content .pulse-notification-panel,
+.page-content .pulse-edit-dialog{
+  background:rgba(24,20,42,.78)!important;border-color:var(--nx-line)!important;
+}
+.page-content .pulse-tabs button.active,
+.page-content .pulse-mobile-nav button.active,
+.page-content .pulse-channel-tabs button.active,
+.page-content .pulse-feed-modes button.active{
+  background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important;color:var(--nx-user-accent)!important;
+}
+.page-content .pulse-mark,.page-content .pulse-pinned-tag{border-color:var(--nx-user-accent-border)!important;color:var(--nx-user-accent)!important}
+.page-content .pulse-shell button:focus-visible,
+.page-content .pulse-shell input:focus-visible,
+.page-content .pulse-shell textarea:focus-visible,
+.page-content .pulse-shell select:focus-visible{outline-color:var(--nx-user-accent)!important}
+.page-content .pulse-shell input[type=checkbox]{accent-color:var(--nx-user-accent)!important}
+
+/* AI Traders: preserve warning/success semantics while replacing legacy blue accents. */
+.page-content .nax-hero,.page-content .nax-card,.page-content .nax-panel,
+.page-content .nax-session,.page-content .nax-code,.page-content .nax-metric,
+.page-content .nax-aside-card,.page-content .nax-aside-metric{
+  background:linear-gradient(145deg,rgba(30,25,51,.88),rgba(16,14,29,.94))!important;
+  border-color:var(--nx-line)!important;border-radius:15px!important;color:var(--nx-text)!important;
+}
+.page-content .nax-card:hover,.page-content .nax-agent-switcher button.active,
+.page-content .nax-aside-toggle{
+  background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important;color:var(--nx-text)!important;
+}
+.page-content .nax-icon,.page-content .nax-card .top,
+.page-content .nax-back,.page-content .nax-tag{color:var(--nx-user-accent)!important}
+.page-content .nax-primary{
+  background:var(--nx-user-accent)!important;border-color:var(--nx-user-accent-border)!important;
+  color:#100d1b!important;
+}
+.page-content .nax select,.page-content .nax input{
+  background:rgba(9,8,18,.82)!important;border-color:var(--nx-line-strong)!important;color:var(--nx-text)!important;
+}
+.page-content .nax input[type=checkbox],.page-content .nax input[type=range]{accent-color:var(--nx-user-accent)!important}
+.page-content .nax-state-pill,.page-content .nax-toggle{border-color:var(--nx-user-accent-border)!important}
+.page-content .nax-agent-switcher button.active{color:var(--nx-user-accent)!important}
+
+
+/* Remaining routes: journal, planner, terminal, account access and voice assistant. */
+.page-content .tt-journal{
+  --tt-bg:rgba(12,10,23,.94);--tt-surface:rgba(24,20,42,.88);
+  --tt-border:var(--nx-line);--tt-muted:var(--nx-muted);--tt-text:var(--nx-text);
+  background:linear-gradient(145deg,rgba(24,20,42,.94),rgba(12,10,23,.98))!important;
+  border-color:var(--nx-line)!important;border-radius:18px!important;color:var(--nx-text)!important;
+}
+.page-content .tt-card,.page-content .tt-guard,
+.page-content .tt-calc-result,.page-content .tt-table-wrap,
+.page-content .tt-section-disclosure{
+  background:rgba(24,20,42,.78)!important;border-color:var(--nx-line)!important;
+  border-radius:14px!important;color:var(--nx-text)!important;
+}
+.page-content .tt-anchor-nav a:hover,
+.page-content .tt-toolbar .assistant-tool-button:hover,
+.page-content .tt-icon-btn:hover{border-color:var(--nx-user-accent-border)!important;color:var(--nx-user-accent)!important}
+.page-content .tt-journal input:focus,
+.page-content .tt-journal select:focus,
+.page-content .tt-journal textarea:focus{border-color:var(--nx-user-accent)!important}
+.page-content .tt-journal input[type=checkbox],
+.page-content .tt-journal input[type=range]{accent-color:var(--nx-user-accent)!important}
+.page-content .tt-section-title,.page-content .tt-card-title{color:var(--nx-text)!important}
+
+.page-content .trade-planner .planner-disclosure,
+.page-content .trade-planner .planner-plan,
+.page-content .trade-planner .planner-checklist,
+.page-content .trade-planner .planner-metrics,
+.page-content .trade-planner .planner-notice{
+  background:rgba(24,20,42,.78)!important;border-color:var(--nx-line)!important;
+  border-radius:14px!important;
+}
+.page-content .trade-planner .planner-checks input{accent-color:var(--nx-user-accent)!important}
+.page-content .trade-planner .planner-disclosure[open]>summary,
+.page-content .trade-planner .planner-saved{color:var(--nx-user-accent)!important}
+.page-content .trade-planner .planner-warning{border-color:rgba(234,179,8,.24)!important}
+
+.page-content .market-workspace .market-tabs button.selected{
+  background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important;
+  color:var(--nx-user-accent)!important;
+}
+.page-content .market-workspace .chart-shell,
+.page-content .market-workspace .market-focus-feed,
+.page-content .market-workspace .market-focus-instrument,
+.page-content .market-workspace .chart-fullscreen-toolbar{
+  background:rgba(12,10,23,.88)!important;border-color:var(--nx-line)!important;border-radius:14px!important;
+}
+.page-content .market-workspace .market-focus-controls button:focus-visible,
+.page-content .market-workspace .chart-expand-button:focus-visible{outline-color:var(--nx-user-accent)!important}
+.page-content .market-workspace .market-data-status{border-color:var(--nx-line)!important}
+
+.auth-page{
+  background:radial-gradient(ellipse at 78% 0%,rgba(105,76,180,.16),transparent 38%),#090812!important;
+}
+.auth-card{
+  background:linear-gradient(145deg,rgba(30,25,51,.94),rgba(16,14,29,.98))!important;
+  border-color:var(--nx-line)!important;border-radius:20px!important;color:var(--nx-text)!important;
+  box-shadow:var(--nx-shadow)!important;
+}
+.auth-brand>span{background:var(--nx-user-accent-soft)!important;color:var(--nx-user-accent)!important}
+.auth-form input:focus{border-color:var(--nx-user-accent)!important;box-shadow:0 0 0 3px var(--nx-user-accent-soft)!important}
+.auth-card .auth-submit{background:var(--nx-user-accent)!important;color:#100d1b!important}
+.auth-links button,.auth-links a{color:var(--nx-user-accent)!important}
+
+.page-content .nexus-live-voice-button{
+  border-color:var(--nx-user-accent-border)!important;
+  background:radial-gradient(circle at 34% 25%,color-mix(in srgb,var(--nx-user-accent) 82%,white),color-mix(in srgb,var(--nx-user-accent) 52%,#171126) 48%,#0b0916 100%)!important;
+  box-shadow:0 0 0 1px var(--nx-user-accent-soft),0 10px 32px rgba(0,0,0,.38),inset 0 2px 12px rgba(255,255,255,.18)!important;
+}
+.page-content .nexus-live-voice-button:hover{box-shadow:0 0 0 6px var(--nx-user-accent-soft),0 14px 38px var(--nx-user-accent-soft)!important}
+.page-content .nexus-live-voice-core{border-color:var(--nx-user-accent-border)!important}
+.page-content .nexus-live-voice-aura,.page-content .nexus-live-voice-rings{border-color:var(--nx-user-accent-border)!important}
+
+
+/* Brand and first-load experience use the same restrained violet accent. */
+.brand-symbol{
+  background:linear-gradient(135deg,color-mix(in srgb,var(--nx-user-accent) 86%,white),color-mix(in srgb,var(--nx-user-accent) 58%,#171126))!important;
+  color:#100d1b!important;box-shadow:0 0 22px var(--nx-user-accent-soft)!important;
+}
+.nexus-welcome{
+  background:radial-gradient(ellipse at 50% 42%,var(--nx-user-accent-soft),transparent 42%),#090812!important;
+}
+.nexus-welcome-glow{
+  background:radial-gradient(circle,var(--nx-user-accent-soft),color-mix(in srgb,var(--nx-user-accent) 5%,transparent) 44%,transparent 72%)!important;
+}
+.nexus-welcome-kicker,.nexus-welcome>strong em,.nexus-welcome-tagline{color:var(--nx-user-accent)!important}
+.nexus-welcome-progress{background:rgba(174,151,255,.16)!important}
+.nexus-welcome-progress i{background:linear-gradient(90deg,var(--nx-user-accent),color-mix(in srgb,var(--nx-user-accent) 35%,white))!important}
+.nexus-laptop-screen,.nexus-float-card{
+  border-color:var(--nx-user-accent-border)!important;
+  box-shadow:0 12px 36px rgba(0,0,0,.28),0 0 24px var(--nx-user-accent-soft)!important;
+}
+.nexus-chart-line,.nexus-chart-point{stroke:var(--nx-user-accent)!important;fill:var(--nx-user-accent)!important}
