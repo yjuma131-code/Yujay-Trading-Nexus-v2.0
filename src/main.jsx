@@ -22,8 +22,10 @@ try {
   if (saved.density) document.documentElement.dataset.nexusDensity = saved.density
   document.documentElement.dataset.nexusMotion = saved.reduceMotion ? 'reduced' : 'full'
   const accent2 = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor2 || '') ? saved.accentColor2 : '#2563EB'
-  const glassOpacity = Math.min(90, Math.max(15, Number(saved.glassOpacity ?? 52)))
+  const glassOpacity = Math.min(75, Math.max(12, Number(saved.glassOpacity ?? 34)))
   document.documentElement.style.setProperty('--nx-glass-opacity', String(glassOpacity / 100))
+  const animationSpeed = Math.min(30, Math.max(5, Number(saved.animationSpeed ?? 14)))
+  document.documentElement.style.setProperty('--nx-animation-speed', animationSpeed + 's')
   document.documentElement.style.setProperty('--nx-theme-accent-1', accent)
   document.documentElement.style.setProperty('--nx-theme-accent-2', accent2)
   document.documentElement.style.setProperty('--nx-theme-glow', String(Math.min(100, Math.max(5, Number(saved.glowIntensity ?? 42))) / 100))
