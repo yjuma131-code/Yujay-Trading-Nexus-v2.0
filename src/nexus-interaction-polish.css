@@ -1,0 +1,96 @@
+/* Nexus glass-material and interaction refinement.
+   Loaded after the legacy styles so the shared surfaces stay visibly translucent. */
+:root{
+  --nx-glass-bg:rgba(24,18,42,.62);
+  --nx-glass-bg-strong:rgba(20,15,36,.76);
+  --nx-glass-border:rgba(196,181,253,.20);
+  --nx-glass-highlight:rgba(255,255,255,.075);
+  --nx-glass-blur:blur(22px) saturate(138%);
+  --nx-interaction-ease:cubic-bezier(.2,.75,.25,1);
+}
+html,body{background-attachment:fixed}
+#root,.app-shell,.main-area{min-width:0}
+.page-content{isolation:isolate}
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.nax-hero,.nax-card,.nax-panel,.nax-session,.nax-aside-card,.nax-aside-metric,.tt-card,.tt-guard,.tt-calc-result,.tt-table-wrap,.tt-section-disclosure,.planner-disclosure,.planner-plan,.planner-checklist,.planner-metrics,.planner-notice,.econ-global-calendar,.legal-topic,.module-disclosure,.nax-panel-disclosure,.academy-resource-card,.academy-video-card,.day-detail-panel,.trade-card,.journal-entry,.pulse-post,.pulse-create-group,.pulse-person-card,.pulse-group-card,.pulse-chat-row,.pulse-notification-panel,.pulse-edit-dialog,.nexus-settings-group,.nexus-theme-control){
+  background:linear-gradient(145deg,rgba(37,29,61,.66),rgba(14,11,27,.72))!important;
+  border:1px solid var(--nx-glass-border)!important;
+  box-shadow:0 16px 42px rgba(0,0,0,.25),inset 0 1px 0 var(--nx-glass-highlight)!important;
+  -webkit-backdrop-filter:var(--nx-glass-blur);
+  backdrop-filter:var(--nx-glass-blur);
+}
+.page-content :is(.panel,.nax-hero,.nax-panel,.tt-journal,.pulse-shell,.nx-academy){
+  border-radius:19px!important;
+}
+.page-content :is(.stat-card,.quick-card,.nax-card,.nax-session,.tt-card,.tt-guard,.planner-plan,.planner-checklist,.planner-metrics,.planner-notice,.journal-entry,.pulse-post,.pulse-person-card,.pulse-group-card){
+  border-radius:15px!important;
+}
+.page-content :is(.panel,.stat-card,.quick-card,.nax-hero,.nax-card,.nax-panel,.tt-card,.planner-plan,.planner-checklist,.pulse-post,.settings-card){
+  min-width:0;
+}
+.page-content :is(h1,h2,h3,h4,p,small,label){overflow-wrap:anywhere}
+.page-content :is(button,a,[role="button"],input[type="checkbox"],input[type="radio"],input[type="range"],summary){touch-action:manipulation}
+.page-content button,.sidebar button{ -webkit-tap-highlight-color:transparent }
+.page-content button:not(:disabled),.sidebar button:not(:disabled),.page-content a,[role="button"]{cursor:pointer}
+.page-content button,.sidebar button,.page-content a,.page-content input,.page-content select,.page-content textarea{
+  transition:background-color .2s var(--nx-interaction-ease),border-color .2s var(--nx-interaction-ease),color .2s var(--nx-interaction-ease),box-shadow .22s var(--nx-interaction-ease),transform .18s var(--nx-interaction-ease),filter .18s var(--nx-interaction-ease);
+}
+.page-content button:not(:disabled):active,.sidebar button:not(:disabled):active{
+  transform:translateY(1px) scale(.985);
+}
+.page-content :is(.quick-card,.nax-card,.pulse-person-card,.pulse-group-card):hover{
+  transform:translateY(-2px);
+  border-color:var(--nx-user-accent-border)!important;
+  box-shadow:0 18px 42px rgba(0,0,0,.30),0 0 24px var(--nx-user-accent-soft),inset 0 1px 0 var(--nx-glass-highlight)!important;
+}
+.page-content :is(button,a,[role="button"]):focus-visible,.sidebar button:focus-visible{
+  outline:2px solid var(--nx-user-accent)!important;
+  outline-offset:3px;
+  box-shadow:0 0 0 5px var(--nx-user-accent-soft)!important;
+}
+.page-content :is(input,select,textarea):focus-visible{
+  outline:2px solid var(--nx-user-accent)!important;
+  outline-offset:2px;
+  border-color:var(--nx-user-accent)!important;
+  box-shadow:0 0 0 4px var(--nx-user-accent-soft)!important;
+}
+.page-content :is(.primary-button,.nexus-primary-cta,.nax-primary){
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  line-height:1.2;
+}
+.page-content button svg,.sidebar button svg{
+  flex:0 0 auto;
+  vertical-align:middle;
+}
+.page-content :is(.section-heading,.assistant-heading,.market-toolbar,.nexus-settings-save){
+  min-width:0;
+  align-items:center;
+}
+.page-content :is(.section-heading,.assistant-heading) > *{min-width:0}
+.page-content :is(.nexus-settings-group,.nexus-setting,.nexus-theme-control){
+  min-width:0;
+}
+.page-content :is(.nexus-setting,.nexus-theme-control) > span{min-width:0}
+.page-content :is(input,select,textarea){max-width:100%}
+.page-content :is(.market-tabs,.assistant-actions,.assistant-compose-actions,.entry-actions){align-items:center}
+.page-content :is(.market-tabs,.assistant-actions,.assistant-compose-actions){flex-wrap:wrap}
+.page-content :is(.panel,.stat-card,.quick-card,.nax-card,.tt-card,.planner-plan,.pulse-post) > :first-child{min-width:0}
+@media(max-width:640px){
+  .page-content :is(.panel,.nax-hero,.tt-journal,.pulse-shell){border-radius:16px!important}
+  .page-content :is(.section-heading,.assistant-heading){align-items:flex-start}
+  .page-content :is(.assistant-actions,.assistant-compose-actions){width:100%}
+  .page-content :is(.assistant-actions,.assistant-compose-actions) button{min-height:38px}
+}
+@media(prefers-reduced-motion:reduce){
+  .page-content button,.sidebar button,.page-content a,.page-content input,.page-content select,.page-content textarea{
+    transition:none!important;
+  }
+  .page-content button:not(:disabled):active,.sidebar button:not(:disabled):active,
+  .page-content :is(.quick-card,.nax-card,.pulse-person-card,.pulse-group-card):hover{transform:none!important}
+}
+html[data-nexus-motion="reduced"] .page-content button,
+html[data-nexus-motion="reduced"] .sidebar button,
+html[data-nexus-motion="reduced"] .page-content a{transition:none!important}
