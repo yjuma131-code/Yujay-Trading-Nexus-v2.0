@@ -14,15 +14,15 @@
 body{
   background-color:#07060d!important;
   background-image:
-    radial-gradient(ellipse at 10% 15%,color-mix(in srgb,var(--nx-theme-accent-1) calc(var(--nx-theme-glow)*70%),transparent),transparent 43%),
-    radial-gradient(ellipse at 90% 82%,color-mix(in srgb,var(--nx-theme-accent-2) calc(var(--nx-theme-glow)*65%),transparent),transparent 47%),
-    radial-gradient(ellipse at 54% 46%,color-mix(in srgb,var(--nx-theme-accent-1) calc(var(--nx-theme-glow)*22%),transparent),transparent 59%),
+    radial-gradient(ellipse at 10% 15%,color-mix(in srgb,var(--nx-theme-accent-1) 30%,transparent),transparent 43%),
+    radial-gradient(ellipse at 90% 82%,color-mix(in srgb,var(--nx-theme-accent-2) 28%,transparent),transparent 47%),
+    radial-gradient(ellipse at 54% 46%,color-mix(in srgb,var(--nx-theme-accent-1) 10%,transparent),transparent 59%),
     #07060d!important;
   background-attachment:fixed!important;
 }
 body::before{
   inset:-12%!important;
-  opacity:calc(var(--nx-theme-glow)*.82)!important;
+  opacity:var(--nx-theme-glow)!important;
   filter:blur(42px)!important;
   background:
     radial-gradient(ellipse at 16% 25%,color-mix(in srgb,var(--nx-theme-accent-1) 58%,transparent),transparent 31%),
