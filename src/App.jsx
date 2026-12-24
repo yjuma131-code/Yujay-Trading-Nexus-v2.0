@@ -18,6 +18,15 @@ import {
   UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
 } from 'lucide-react'
 
+function NexusAmbientBackground() {
+  return <div className="nx-ambient-bg" aria-hidden="true">
+    <span className="nx-ambient-orb nx-ambient-orb-one" />
+    <span className="nx-ambient-orb nx-ambient-orb-two" />
+    <span className="nx-ambient-orb nx-ambient-orb-three" />
+    <span className="nx-ambient-roller" />
+  </div>
+}
+
 function WelcomeSplash() {
   return <div className="nexus-welcome" role="status" aria-label="Welcome to Nexus">
     <div className="nexus-welcome-grid" />
@@ -567,6 +576,42 @@ function App() {
   const [liveVoiceState, setLiveVoiceState] = useState('idle')
   const [showWelcome, setShowWelcome] = useState(true)
   useEffect(() => {
+    const host = document.querySelector('.page-content')
+    if (!host) return
+    const selector = '.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,.legal-topic,.community-post,.community-compose,.community-guidelines'
+    const reduced = () => document.documentElement.dataset.nexusMotion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    function move(event) {
+      if (reduced()) return
+      const card = event.target.closest?.(selector)
+      if (!card || !host.contains(card)) return
+      const rect = card.getBoundingClientRect()
+      if (!rect.width || !rect.height) return
+      const x = (event.clientX - rect.left) / rect.width
+      const y = (event.clientY - rect.top) / rect.height
+      const intensity = event.pointerType === 'touch' ? 1.6 : 4.2
+      card.classList.add('nx-tilt-active')
+      card.style.setProperty('--nx-tilt-x', ((.5 - y) * intensity * 2).toFixed(2) + 'deg')
+      card.style.setProperty('--nx-tilt-y', ((x - .5) * intensity * 2).toFixed(2) + 'deg')
+      card.style.setProperty('--nx-glare-x', (x * 100).toFixed(1) + '%')
+      card.style.setProperty('--nx-glare-y', (y * 100).toFixed(1) + '%')
+    }
+    function leave(event) {
+      const card = event.target.closest?.(selector)
+      if (!card || !host.contains(card) || (event.relatedTarget && card.contains(event.relatedTarget))) return
+      card.classList.remove('nx-tilt-active')
+      card.style.removeProperty('--nx-tilt-x')
+      card.style.removeProperty('--nx-tilt-y')
+      card.style.removeProperty('--nx-glare-x')
+      card.style.removeProperty('--nx-glare-y')
+    }
+    host.addEventListener('pointermove', move, { passive: true })
+    host.addEventListener('pointerout', leave, { passive: true })
+    return () => {
+      host.removeEventListener('pointermove', move)
+      host.removeEventListener('pointerout', leave)
+    }
+  }, [active, user])
+  useEffect(() => {
     let alive = true
     supabase.auth.getSession().then(({ data, error }) => {
       if (!alive) return
@@ -728,7 +773,8 @@ function App() {
   </>
 
   return <div className="app-shell">
-    {showWelcome && <WelcomeSplash />}
+    <NexusAmbientBackground />
+    {showWelcome && <WelcomeSplash />
 
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="YUJAY Nexus" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
