@@ -15,7 +15,7 @@ try {
     saved.accentColor = '#145A8D'
     localStorage.setItem('yujay-nexus-preferences-v1', JSON.stringify(saved))
   }
-  const accent = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor || '') ? saved.accentColor.toUpperCase() : '#145A8D'
+  const accent = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor || '') ? saved.accentColor.toUpperCase() : '#7C3AED'
   document.documentElement.style.setProperty('--nx-user-accent', accent)
   document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
   document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
