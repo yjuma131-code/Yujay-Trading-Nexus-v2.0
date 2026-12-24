@@ -81,3 +81,113 @@ html[data-nexus-density="compact"] .page-content{padding-top:22px;padding-bottom
 html[data-nexus-density="compact"] .panel{padding:17px!important}
 html[data-nexus-density="compact"] .stats-grid,html[data-nexus-density="compact"] .quick-grid{gap:10px}
 html[data-nexus-motion="reduced"] *,html[data-nexus-motion="reduced"] *:before,html[data-nexus-motion="reduced"] *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+
+
+/* GLOBAL APPLICATION SKIN — overrides legacy teal/blue surfaces throughout Nexus */
+:root{
+  --nx-bg:#080710;--nx-surface:rgba(25,20,43,.88);--nx-surface-2:rgba(17,14,30,.96);
+  --nx-line:rgba(178,153,255,.22);--nx-accent:#a78bfa;--nx-accent-strong:#c4b5fd;
+}
+html,body,#root{background:#080710!important}
+body{
+  background:
+    radial-gradient(ellipse at 82% -8%,rgba(123,83,214,.20),transparent 38%),
+    radial-gradient(ellipse at 8% 45%,rgba(76,51,140,.12),transparent 34%),
+    #080710!important;color:#f2edff!important;
+}
+.app-shell,.main-area{background:transparent!important;color:#f2edff!important}
+.sidebar{
+  background:linear-gradient(180deg,#171226 0%,#0d0a18 100%)!important;
+  border-right:1px solid rgba(178,153,255,.2)!important;
+  box-shadow:14px 0 48px rgba(0,0,0,.34)!important;
+}
+.brand{border-bottom-color:rgba(178,153,255,.18)!important}
+.sidebar-bottom{background:transparent!important}
+.main-area{min-height:100vh}
+.topbar{
+  background:rgba(13,10,23,.88)!important;border-bottom:1px solid rgba(178,153,255,.16)!important;
+  box-shadow:0 8px 28px rgba(0,0,0,.16)!important;
+}
+.page-content{color:#f2edff!important}
+.page-content .panel,.page-content .stat-card,.page-content .quick-card,
+.page-content .market-workspace,.page-content .academy-panel,
+.page-content .planner-panel,.page-content .journal-panel,
+.page-content .nexus-home-watchlist,.page-content .nexus-slide-showcase,
+.page-content .assistant-conversation,.page-content .assistant-compose,
+.page-content .mt5-status-card,.page-content .mt5-pair-card,
+.page-content .mt5-connection-panel,.page-content .module-disclosure,
+.page-content .nax-panel-disclosure,.page-content .econ-global-calendar,
+.page-content .legal-topic,.page-content .settings-card,
+.page-content .academy-resource-card,.page-content .academy-video-card,
+.page-content .day-detail-panel,.page-content .result-box,
+.page-content .analysis-summary,.page-content .example-note,
+.page-content .module-note,.page-content .trade-card,.page-content .journal-entry{
+  background:linear-gradient(145deg,rgba(34,27,57,.92),rgba(15,12,27,.97))!important;
+  border:1px solid rgba(178,153,255,.2)!important;
+  border-radius:17px!important;
+  box-shadow:0 14px 40px rgba(0,0,0,.24),inset 0 1px rgba(255,255,255,.025)!important;
+  color:#f2edff!important;
+}
+.page-content .panel{padding:clamp(18px,2.2vw,26px)!important}
+.page-content h1,.page-content h2,.page-content h3,.page-content h4,
+.page-content .section-heading,.page-content .section-heading h3,
+.page-content .module-section-title h3{color:#f5f0ff!important}
+.page-content p,.page-content .muted,.page-content small{color:#b9b0d0}
+.page-content .eyebrow,.page-content .nav-label{color:#b6a4e8!important}
+.page-content button:not(.nav-item):not(.nexus-slide-dot),
+.page-content .primary-button,.page-content .secondary-button,
+.page-content .nexus-primary-cta{
+  border-radius:11px!important;
+}
+.page-content .primary-button,.page-content .nexus-primary-cta,
+.page-content .assistant-compose .primary-button{
+  background:linear-gradient(120deg,#9569ef,#6843b8)!important;
+  border:1px solid rgba(208,190,255,.3)!important;color:#fff!important;
+  box-shadow:0 8px 24px rgba(116,75,195,.24)!important;
+}
+.page-content input,.page-content select,.page-content textarea,
+.page-content .form-grid input,.page-content .journal-form input,
+.page-content .journal-form select,.page-content .journal-form textarea{
+  background:rgba(8,7,16,.82)!important;border:1px solid rgba(178,153,255,.25)!important;
+  color:#f4efff!important;border-radius:10px!important;
+}
+.page-content input::placeholder,.page-content textarea::placeholder{color:#817795!important}
+.page-content .market-row,.page-content .market-list-header,
+.page-content .academy-topic-nav>button,.page-content .academy-course-grid button,
+.page-content .academy-level-tabs button,.page-content .academy-lesson-switcher button,
+.page-content .assistant-tool-button,.page-content .mt5-session-list{
+  border-color:rgba(178,153,255,.16)!important;
+}
+.page-content .market-row:hover,.page-content .academy-topic-nav>button:hover,
+.page-content .academy-course-grid button:hover{
+  background:rgba(145,105,224,.12)!important;
+}
+.page-content .nav-item.active{color:#f2eaff!important}
+.page-content .stat-icon,.page-content .quick-icon,
+.page-content .text-button,.page-content .positive{color:#c4b5fd!important}
+.nexus-home{
+  background:
+    radial-gradient(ellipse at 78% 0%,rgba(129,88,220,.22),transparent 42%),
+    linear-gradient(145deg,rgba(32,24,54,.98),rgba(12,10,22,.98))!important;
+  border:1px solid rgba(178,153,255,.25)!important;border-radius:22px!important;
+  box-shadow:0 20px 60px rgba(0,0,0,.3)!important;
+}
+.nexus-home-slider-glow{background:radial-gradient(ellipse,rgba(142,102,232,.2),transparent 68%)!important}
+.nexus-home-slide-copy h1,.nexus-home-slide-copy h2,.nexus-home-slide-copy h3{color:#f4efff!important}
+.nexus-home-slide-copy p{color:#c0b6d8!important}
+.nexus-slide-art-orbit{border-color:rgba(196,181,253,.3)!important}
+.nexus-slide-icon-wrap{background:linear-gradient(145deg,#4c3975,#211833)!important;border:1px solid rgba(196,181,253,.32)!important;box-shadow:0 0 55px rgba(139,92,246,.2)!important}
+.nexus-slide-art-label,.nexus-slide-art-index{color:#c9b9f2!important}
+.nexus-home-watchlist{background:linear-gradient(145deg,rgba(31,25,50,.92),rgba(15,12,27,.96))!important;border:1px solid rgba(178,153,255,.2)!important;border-radius:17px!important}
+.page-content .market-tabs button.selected,.page-content .academy-level-tabs button.active,
+.page-content .academy-topic-nav>button.selected,.page-content .academy-course-grid button.active{
+  background:rgba(139,92,246,.22)!important;border-color:rgba(196,181,253,.36)!important;color:#f2eaff!important;
+}
+.page-content .assistant-tool-button{background:rgba(139,92,246,.08)!important;color:#d8ccf4!important}
+.page-content .assistant-conversation{background:rgba(13,10,23,.72)!important}
+.page-footer{color:#887da3!important}
+@media(max-width:760px){
+ .page-content{padding:18px 13px!important}
+ .page-content .panel{padding:16px!important}
+ .nexus-home{border-radius:17px!important}
+}
