@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Activity, ArrowUpRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
+import { Bell, Activity, ArrowUpRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
 function Stat({ label, value, note, icon: Icon }) {
@@ -424,7 +424,52 @@ export function CommunityHub({ user }) {
   </section>
 }
 
-export function SettingsCentre({ user }) {
+export const NEXUS_PREFS_KEY = 'yujay-nexus-preferences-v1'
+const DEFAULT_NEXUS_PREFS = {
+  density: 'comfortable', defaultTimeframe: '1H', chartStyle: 'candles',
+  confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
+  browserAlerts: false, weeklySummary: true, reduceMotion: false
+}
+function readNexusPreferences() {
+  try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
+  catch { return DEFAULT_NEXUS_PREFS }
+}
+function NexusPreferences() {
+  const [prefs, setPrefs] = useState(readNexusPreferences)
+  const [saved, setSaved] = useState(false)
+  function change(key, value) { setPrefs(current => ({ ...current, [key]: value })); setSaved(false) }
+  function save() {
+    try {
+      localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(prefs))
+      document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
+      document.documentElement.dataset.nexusDensity = prefs.density
+      setSaved(true)
+    } catch { setSaved(false) }
+  }
+  useEffect(() => {
+    document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
+    document.documentElement.dataset.nexusDensity = prefs.density
+  }, [prefs.reduceMotion, prefs.density])
+  const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
+  const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
+  return <div className="nexus-preferences">
+    <section className="nexus-settings-group"><header><Activity size={18}/><span><b>Workspace &amp; appearance</b><small>Control how the Nexus interface feels and behaves.</small></span></header><div className="nexus-settings-grid">
+      {choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}
+      {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}</div></section>
+    <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
+      {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
+      {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
+      {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
+      {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}</div><p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p></section>
+    <section className="nexus-settings-group"><header><Bell size={18}/><span><b>Notifications</b><small>Choose which optional alerts Nexus may show.</small></span></header><div className="nexus-settings-grid">
+      {toggle('browserAlerts','Browser notifications','Allow supported browser notifications when permission is granted.')}
+      {toggle('soundAlerts','Sound alerts','Enable optional in-app alert sounds when supported.')}
+      {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div></section>
+    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button>{saved && <small role="status">Preferences saved on this device.</small>}</div>
+  </div>
+}
+
+function SettingsCentre({ user }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
@@ -439,9 +484,10 @@ export function SettingsCentre({ user }) {
     finally { setBusy(false) }
   }
   return <section className="panel">
-    <span className="eyebrow">ACCOUNT PREFERENCES</span><h2>Settings</h2>
-    <p className="muted">Manage your sign-in details and account security.</p>
+    <span className="eyebrow">ACCOUNT &amp; WORKSPACE PREFERENCES</span><h2>Settings</h2>
+    <p className="muted">Manage your workspace, terminal display, notifications and account sign-in preferences.</p>
     <div className="module-metric-grid settings-details"><div><small>Display name</small><b>{user?.user_metadata?.full_name || user?.user_metadata?.name || 'Not provided'}</b></div><div><small>Email address</small><b>{user?.email || 'Unavailable'}</b></div><div><small>Account ID</small><b>{user?.id ? user.id.slice(0, 8) + '…' : 'Unavailable'}</b></div></div>
+    <NexusPreferences />
     <div className="module-note"><b>Password and sign-in</b><p>Request a password reset link for the email address on this account. Google sign-in users can continue managing their Google password through Google.</p><button className="primary-button" type="button" onClick={sendReset} disabled={busy || !user?.email}>{busy ? 'Requesting…' : 'Email me a password reset link'}</button>{message && <p className="module-success">{message}</p>}{error && <p className="assistant-error">{error}</p>}</div>
     <p className="disclaimer"><ShieldCheck size={16} /> Keep your password private. YUJAY support will never need your password or one-time sign-in code.</p>
   </section>
