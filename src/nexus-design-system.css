@@ -394,3 +394,76 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .page-content .nax input[type=checkbox],.page-content .nax input[type=range]{accent-color:var(--nx-user-accent)!important}
 .page-content .nax-state-pill,.page-content .nax-toggle{border-color:var(--nx-user-accent-border)!important}
 .page-content .nax-agent-switcher button.active{color:var(--nx-user-accent)!important}
+
+
+/* Remaining routes: journal, planner, terminal, account access and voice assistant. */
+.page-content .tt-journal{
+  --tt-bg:rgba(12,10,23,.94);--tt-surface:rgba(24,20,42,.88);
+  --tt-border:var(--nx-line);--tt-muted:var(--nx-muted);--tt-text:var(--nx-text);
+  background:linear-gradient(145deg,rgba(24,20,42,.94),rgba(12,10,23,.98))!important;
+  border-color:var(--nx-line)!important;border-radius:18px!important;color:var(--nx-text)!important;
+}
+.page-content .tt-card,.page-content .tt-guard,
+.page-content .tt-calc-result,.page-content .tt-table-wrap,
+.page-content .tt-section-disclosure{
+  background:rgba(24,20,42,.78)!important;border-color:var(--nx-line)!important;
+  border-radius:14px!important;color:var(--nx-text)!important;
+}
+.page-content .tt-anchor-nav a:hover,
+.page-content .tt-toolbar .assistant-tool-button:hover,
+.page-content .tt-icon-btn:hover{border-color:var(--nx-user-accent-border)!important;color:var(--nx-user-accent)!important}
+.page-content .tt-journal input:focus,
+.page-content .tt-journal select:focus,
+.page-content .tt-journal textarea:focus{border-color:var(--nx-user-accent)!important}
+.page-content .tt-journal input[type=checkbox],
+.page-content .tt-journal input[type=range]{accent-color:var(--nx-user-accent)!important}
+.page-content .tt-section-title,.page-content .tt-card-title{color:var(--nx-text)!important}
+
+.page-content .trade-planner .planner-disclosure,
+.page-content .trade-planner .planner-plan,
+.page-content .trade-planner .planner-checklist,
+.page-content .trade-planner .planner-metrics,
+.page-content .trade-planner .planner-notice{
+  background:rgba(24,20,42,.78)!important;border-color:var(--nx-line)!important;
+  border-radius:14px!important;
+}
+.page-content .trade-planner .planner-checks input{accent-color:var(--nx-user-accent)!important}
+.page-content .trade-planner .planner-disclosure[open]>summary,
+.page-content .trade-planner .planner-saved{color:var(--nx-user-accent)!important}
+.page-content .trade-planner .planner-warning{border-color:rgba(234,179,8,.24)!important}
+
+.page-content .market-workspace .market-tabs button.selected{
+  background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important;
+  color:var(--nx-user-accent)!important;
+}
+.page-content .market-workspace .chart-shell,
+.page-content .market-workspace .market-focus-feed,
+.page-content .market-workspace .market-focus-instrument,
+.page-content .market-workspace .chart-fullscreen-toolbar{
+  background:rgba(12,10,23,.88)!important;border-color:var(--nx-line)!important;border-radius:14px!important;
+}
+.page-content .market-workspace .market-focus-controls button:focus-visible,
+.page-content .market-workspace .chart-expand-button:focus-visible{outline-color:var(--nx-user-accent)!important}
+.page-content .market-workspace .market-data-status{border-color:var(--nx-line)!important}
+
+.auth-page{
+  background:radial-gradient(ellipse at 78% 0%,rgba(105,76,180,.16),transparent 38%),#090812!important;
+}
+.auth-card{
+  background:linear-gradient(145deg,rgba(30,25,51,.94),rgba(16,14,29,.98))!important;
+  border-color:var(--nx-line)!important;border-radius:20px!important;color:var(--nx-text)!important;
+  box-shadow:var(--nx-shadow)!important;
+}
+.auth-brand>span{background:var(--nx-user-accent-soft)!important;color:var(--nx-user-accent)!important}
+.auth-form input:focus{border-color:var(--nx-user-accent)!important;box-shadow:0 0 0 3px var(--nx-user-accent-soft)!important}
+.auth-card .auth-submit{background:var(--nx-user-accent)!important;color:#100d1b!important}
+.auth-links button,.auth-links a{color:var(--nx-user-accent)!important}
+
+.page-content .nexus-live-voice-button{
+  border-color:var(--nx-user-accent-border)!important;
+  background:radial-gradient(circle at 34% 25%,color-mix(in srgb,var(--nx-user-accent) 82%,white),color-mix(in srgb,var(--nx-user-accent) 52%,#171126) 48%,#0b0916 100%)!important;
+  box-shadow:0 0 0 1px var(--nx-user-accent-soft),0 10px 32px rgba(0,0,0,.38),inset 0 2px 12px rgba(255,255,255,.18)!important;
+}
+.page-content .nexus-live-voice-button:hover{box-shadow:0 0 0 6px var(--nx-user-accent-soft),0 14px 38px var(--nx-user-accent-soft)!important}
+.page-content .nexus-live-voice-core{border-color:var(--nx-user-accent-border)!important}
+.page-content .nexus-live-voice-aura,.page-content .nexus-live-voice-rings{border-color:var(--nx-user-accent-border)!important}
