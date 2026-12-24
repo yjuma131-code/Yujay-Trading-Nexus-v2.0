@@ -430,7 +430,7 @@ const DEFAULT_NEXUS_PREFS = {
   confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
   browserAlerts: false, weeklySummary: true, reduceMotion: false,
   accentColor: '#7C3AED', accentColor2: '#2563EB',
-  glowIntensity: 42, glassBlur: 22, autoShiftColors: false
+  glowIntensity: 42, glassBlur: 22, glassOpacity: 58, animationSpeed: 24, autoShiftColors: false
 }
 function readNexusPreferences() {
   try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
@@ -449,7 +449,7 @@ function NexusPreferences() {
     setSaved(false)
   }
   function resetAppearance() {
-    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 42, glassBlur: 22, autoShiftColors: false }
+    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 42, glassBlur: 22, glassOpacity: 58, animationSpeed: 24, autoShiftColors: false }
     setPrefs(next)
     try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); setSaved(true) } catch { setSaved(false) }
   }
@@ -472,6 +472,8 @@ function NexusPreferences() {
     const accent2 = valid(prefs.accentColor2) ? prefs.accentColor2.toUpperCase() : '#2563EB'
     const glow = Math.min(100, Math.max(5, Number(prefs.glowIntensity ?? 42)))
     const blur = Math.min(36, Math.max(4, Number(prefs.glassBlur ?? 22)))
+    const opacity = Math.min(90, Math.max(25, Number(prefs.glassOpacity ?? 58)))
+    const speed = Math.min(60, Math.max(8, Number(prefs.animationSpeed ?? 24)))
     document.documentElement.style.setProperty('--nx-user-accent', accent)
     document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
     document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
@@ -479,8 +481,10 @@ function NexusPreferences() {
     document.documentElement.style.setProperty('--nx-theme-accent-2', accent2)
     document.documentElement.style.setProperty('--nx-theme-glow', String(glow / 100))
     document.documentElement.style.setProperty('--nx-theme-blur', blur + 'px')
+    document.documentElement.style.setProperty('--nx-glass-opacity', String(opacity / 100))
+    document.documentElement.style.setProperty('--nx-theme-speed', speed + 's')
     document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
-  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.autoShiftColors])
+  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors])
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
   return <div className="nexus-preferences">
@@ -494,6 +498,8 @@ function NexusPreferences() {
         </div>
         <label className="nexus-glass-range"><span><b>Ambient glow</b><output>{prefs.glowIntensity}%</output></span><input type="range" min="5" max="100" value={prefs.glowIntensity} onChange={e=>change('glowIntensity',Number(e.target.value))}/></label>
         <label className="nexus-glass-range"><span><b>Glass blur</b><output>{prefs.glassBlur}px</output></span><input type="range" min="4" max="36" value={prefs.glassBlur} onChange={e=>change('glassBlur',Number(e.target.value))}/></label>
+        <label className="nexus-glass-range"><span><b>Glass opacity</b><output>{prefs.glassOpacity}%</output></span><input aria-label="Glass opacity" type="range" min="25" max="90" value={prefs.glassOpacity} onChange={e=>change('glassOpacity',Number(e.target.value))}/></label>
+        <label className="nexus-glass-range"><span><b>Ambient animation speed</b><output>{prefs.animationSpeed}s</output></span><input aria-label="Ambient animation speed" type="range" min="8" max="60" value={prefs.animationSpeed} onChange={e=>change('animationSpeed',Number(e.target.value))}/></label>
         <label className="nexus-glass-shift"><span><b>Auto-shift colours</b><small>Slowly rotate the ambient hue. This affects appearance only.</small></span><input type="checkbox" checked={!!prefs.autoShiftColors} onChange={e=>change('autoShiftColors',e.target.checked)}/></label>
         <div className="nexus-glass-presets" aria-label="Colour presets">
           <span>Quick presets</span>

@@ -10,11 +10,6 @@ import './nexus-glass-upgrade.css'
 // Restore the user's saved accent before the first React paint so every page uses it.
 try {
   const saved = JSON.parse(localStorage.getItem('yujay-nexus-preferences-v1') || '{}')
-  // Migrate the former violet default; preserve any other colour the user deliberately chose.
-  if ((saved.accentColor || '').toUpperCase() === '#A78BFA') {
-    saved.accentColor = '#145A8D'
-    localStorage.setItem('yujay-nexus-preferences-v1', JSON.stringify(saved))
-  }
   const accent = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor || '') ? saved.accentColor.toUpperCase() : '#7C3AED'
   document.documentElement.style.setProperty('--nx-user-accent', accent)
   document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
@@ -26,6 +21,8 @@ try {
   document.documentElement.style.setProperty('--nx-theme-accent-2', accent2)
   document.documentElement.style.setProperty('--nx-theme-glow', String(Math.min(100, Math.max(5, Number(saved.glowIntensity ?? 42))) / 100))
   document.documentElement.style.setProperty('--nx-theme-blur', `${Math.min(36, Math.max(4, Number(saved.glassBlur ?? 22)))}px`)
+  document.documentElement.style.setProperty('--nx-glass-opacity', String(Math.min(90, Math.max(25, Number(saved.glassOpacity ?? 58))) / 100))
+  document.documentElement.style.setProperty('--nx-theme-speed', `${Math.min(60, Math.max(8, Number(saved.animationSpeed ?? 24)))}s`)
   document.documentElement.dataset.nexusHueShift = saved.autoShiftColors ? 'on' : 'off'
 } catch { /* Keep the default Nexus appearance when local preferences are unavailable. */ }
 
