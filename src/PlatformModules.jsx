@@ -438,7 +438,16 @@ function readNexusPreferences() {
 function NexusPreferences() {
   const [prefs, setPrefs] = useState(readNexusPreferences)
   const [saved, setSaved] = useState(false)
-  function change(key, value) { setPrefs(current => ({ ...current, [key]: value })); setSaved(false) }
+  function change(key, value) {
+    setPrefs(current => ({ ...current, [key]: value }))
+    if (key === 'accentColor' && /^#[0-9a-fA-F]{6}$/.test(value || '')) {
+      try {
+        const existing = readNexusPreferences()
+        localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify({ ...existing, accentColor: value.toUpperCase() }))
+        setSaved(true)
+      } catch { setSaved(false) }
+    } else setSaved(false)
+  }
   function save() {
     try {
       localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(prefs))
@@ -473,7 +482,7 @@ function NexusPreferences() {
       {toggle('browserAlerts','Browser notifications','Allow supported browser notifications when permission is granted.')}
       {toggle('soundAlerts','Sound alerts','Enable optional in-app alert sounds when supported.')}
       {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div></section>
-    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button>{saved && <small role="status">Preferences saved on this device.</small>}</div>
+    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button>{saved && <small role="status">Preferences saved on this device. Accent colour is saved automatically.</small>}</div>
   </div>
 }
 
