@@ -4,6 +4,7 @@ import App from './App.jsx'
 import './index.css'
 import './branding.css'
 import './community.css'
+import './nexus-design-system.css'
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
