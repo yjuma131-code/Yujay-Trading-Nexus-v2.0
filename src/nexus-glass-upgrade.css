@@ -276,3 +276,74 @@ body::after{z-index:0}
   html[data-nexus-hue-shift] body::before,html[data-nexus-hue-shift] body::after{animation:none!important}
 }
 html[data-nexus-motion="reduced"] body::before,html[data-nexus-motion="reduced"] body::after{animation:none!important}
+
+
+/* NEXUS 3D CURVED GLASS — restrained violet orbital ambience and interactive reflections */
+.app-shell{isolation:isolate}
+.main-area{position:relative;z-index:1}
+.nx-ambient-bg{
+  position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(54,36,96,.16),transparent 48%);
+}
+.nx-ambient-orb{
+  position:absolute;display:block;border-radius:50%;filter:blur(88px);
+  opacity:calc(var(--nx-theme-glow,.42) * .48);will-change:transform;
+}
+.nx-ambient-orb-one{
+  width:min(42vw,520px);height:min(42vw,520px);min-width:260px;min-height:260px;
+  left:-13%;top:-15%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--nx-theme-accent-1) 74%,#a78bfa),transparent 70%);
+  animation:nxOrbitalDriftOne calc(var(--nx-animation-speed,14s) * 1.35) ease-in-out infinite alternate;
+}
+.nx-ambient-orb-two{
+  width:min(48vw,590px);height:min(48vw,590px);min-width:280px;min-height:280px;
+  right:-16%;bottom:-20%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--nx-theme-accent-2) 68%,#7251c8),transparent 70%);
+  animation:nxOrbitalDriftTwo calc(var(--nx-animation-speed,14s) * 1.7) ease-in-out infinite alternate;
+}
+.nx-ambient-orb-three{
+  width:min(30vw,360px);height:min(30vw,360px);min-width:220px;min-height:220px;
+  left:38%;top:36%;
+  background:radial-gradient(circle,rgba(133,103,214,.20),transparent 70%);
+  animation:nxOrbitalDriftThree calc(var(--nx-animation-speed,14s) * 2.1) ease-in-out infinite alternate;
+}
+.nx-ambient-roller{
+  position:absolute;width:180vmax;height:180vmax;left:50%;top:50%;
+  transform:translate(-50%,-50%);
+  opacity:calc(var(--nx-theme-glow,.42) * .20);
+  background:conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(139,92,246,.18) 54deg,transparent 112deg,rgba(90,70,170,.16) 205deg,transparent 270deg,rgba(167,139,250,.10) 320deg,transparent 360deg);
+  animation:nxRollerSpin calc(var(--nx-animation-speed,14s) * 2.1) linear infinite;
+  will-change:transform;
+}
+@keyframes nxOrbitalDriftOne{0%{transform:translate3d(0,0,0) scale(.94)}100%{transform:translate3d(19vw,15vh,0) scale(1.12)}}
+@keyframes nxOrbitalDriftTwo{0%{transform:translate3d(0,0,0) scale(1)}100%{transform:translate3d(-18vw,-14vh,0) scale(1.13)}}
+@keyframes nxOrbitalDriftThree{0%{transform:translate3d(-5vw,3vh,0) scale(.92)}100%{transform:translate3d(8vw,-8vh,0) scale(1.10)}}
+@keyframes nxRollerSpin{from{transform:translate(-50%,-50%) rotate(0deg)}to{transform:translate(-50%,-50%) rotate(360deg)}}
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
+.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
+.legal-topic,.community-post,.community-compose,.community-guidelines){
+  transform-style:preserve-3d;
+  transition:transform .24s cubic-bezier(.2,.75,.25,1),box-shadow .28s ease,border-color .28s ease!important;
+}
+.page-content .nx-tilt-active{
+  transform:perspective(1100px) rotateX(var(--nx-tilt-x,0deg)) rotateY(var(--nx-tilt-y,0deg)) translateY(var(--nx-hover-lift,0px)) translateZ(2px)!important;
+  box-shadow:0 26px 58px rgba(0,0,0,.38),0 0 26px color-mix(in srgb,var(--nx-theme-accent-1) 12%,transparent),inset 0 1px 1px rgba(255,255,255,.13)!important;
+}
+.page-content :is(.quick-card,.stat-card,.nax-card,.tt-card):hover{--nx-hover-lift:-2px}
+.page-content .nx-tilt-active::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;
+  background:radial-gradient(360px circle at var(--nx-glare-x,50%) var(--nx-glare-y,50%),rgba(255,255,255,.13),transparent 64%);
+  opacity:1;transition:opacity .2s ease;
+}
+@media(max-width:760px){
+  .nx-ambient-orb{filter:blur(68px);opacity:calc(var(--nx-theme-glow,.42) * .36)}
+  .nx-ambient-roller{opacity:calc(var(--nx-theme-glow,.42) * .12)}
+}
+@media(prefers-reduced-motion:reduce){
+  .nx-ambient-orb,.nx-ambient-roller{animation:none!important}
+  .page-content .nx-tilt-active{transform:none!important}
+}
+html[data-nexus-motion="reduced"] .nx-ambient-orb,
+html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
