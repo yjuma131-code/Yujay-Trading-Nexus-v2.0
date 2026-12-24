@@ -191,3 +191,22 @@ body{
  .page-content .panel{padding:16px!important}
  .nexus-home{border-radius:17px!important}
 }
+
+
+/* User-selected accent colour: only accents change; the dark glass base remains fixed. */
+:root{--nx-user-accent:#A78BFA;--nx-user-accent-soft:rgba(167,139,250,.22);--nx-user-accent-border:rgba(167,139,250,.42)}
+.nav-item.active,.nav-item:hover{background:linear-gradient(100deg,var(--nx-user-accent-soft),rgba(139,92,246,.045))!important;border-color:var(--nx-user-accent-border)!important}
+.nav-item.active svg,.nav-item.active .lucide,.eyebrow,.text-button,.positive,.stat-icon,.quick-icon{color:var(--nx-user-accent)!important}
+.primary-button,.nexus-primary-cta{background:linear-gradient(120deg,color-mix(in srgb,var(--nx-user-accent) 86%,#ffffff),color-mix(in srgb,var(--nx-user-accent) 68%,#171126))!important;border-color:var(--nx-user-accent-border)!important}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline-color:var(--nx-user-accent)!important}
+.market-tabs button.selected,.academy-level-tabs button.active,.academy-topic-nav>button.selected,.academy-course-grid button.active,.nax-agent-switcher button.active{background:var(--nx-user-accent-soft)!important;border-color:var(--nx-user-accent-border)!important}
+.nexus-settings-group>header,.nexus-settings-group>header svg{color:var(--nx-user-accent)!important}
+.nexus-theme-control{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px;border:1px solid var(--nx-line);border-radius:13px;background:rgba(255,255,255,.025);grid-column:1/-1}
+.nexus-theme-control>span{display:grid;gap:4px}
+.nexus-theme-control b{font-size:12px;color:var(--nx-text)}
+.nexus-theme-control small{max-width:480px;font-size:10px;line-height:1.5;color:var(--nx-muted)}
+.nexus-theme-pickers{display:flex;align-items:center;gap:9px;flex:none}
+.nexus-theme-pickers input[type=color]{width:44px;height:40px;padding:3px;border-radius:10px;cursor:pointer}
+.nexus-theme-pickers input[type=text]{width:100px;padding:9px 10px;font:12px ui-monospace,monospace;text-transform:uppercase}
+.nexus-accent-preview{width:20px;height:20px;border-radius:50%;border:2px solid rgba(255,255,255,.5);box-shadow:0 0 18px var(--nx-user-accent-soft)}
+@media(max-width:560px){.nexus-theme-control{align-items:flex-start;flex-direction:column}.nexus-theme-pickers{width:100%}.nexus-theme-pickers input[type=text]{flex:1}}
