@@ -469,7 +469,7 @@ function NexusPreferences() {
   </div>
 }
 
-function SettingsCentre({ user }) {
+export function SettingsCentre({ user }) {
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
