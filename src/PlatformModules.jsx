@@ -429,7 +429,8 @@ const DEFAULT_NEXUS_PREFS = {
   density: 'comfortable', defaultTimeframe: '1H', chartStyle: 'candles',
   confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
   browserAlerts: false, weeklySummary: true, reduceMotion: false,
-  accentColor: '#145A8D'
+  accentColor: '#7C3AED', accentColor2: '#2563EB',
+  glowIntensity: 42, glassBlur: 22, autoShiftColors: false
 }
 function readNexusPreferences() {
   try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
@@ -439,17 +440,16 @@ function NexusPreferences() {
   const [prefs, setPrefs] = useState(readNexusPreferences)
   const [saved, setSaved] = useState(false)
   function change(key, value) {
-    setPrefs(current => ({ ...current, [key]: value }))
-    if (key === 'accentColor' && /^#[0-9a-fA-F]{6}$/.test(value || '')) {
-      try {
-        const existing = readNexusPreferences()
-        localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify({ ...existing, accentColor: value.toUpperCase() }))
-        setSaved(true)
-      } catch { setSaved(false) }
-    } else setSaved(false)
+    const next = { ...prefs, [key]: typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toUpperCase() : value }
+    setPrefs(next)
+    setSaved(false)
+  }
+  function applyPreset(c1, c2) {
+    setPrefs(current => ({ ...current, accentColor: c1, accentColor2: c2, autoShiftColors: false }))
+    setSaved(false)
   }
   function resetAppearance() {
-    const next = { ...prefs, accentColor: '#145A8D' }
+    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 42, glassBlur: 22, autoShiftColors: false }
     setPrefs(next)
     try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); setSaved(true) } catch { setSaved(false) }
   }
@@ -458,6 +458,7 @@ function NexusPreferences() {
       localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(prefs))
       document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
       document.documentElement.dataset.nexusDensity = prefs.density
+      document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
       setSaved(true)
     } catch { setSaved(false) }
   }
@@ -466,18 +467,43 @@ function NexusPreferences() {
     document.documentElement.dataset.nexusDensity = prefs.density
   }, [prefs.reduceMotion, prefs.density])
   useEffect(() => {
-    const accent = /^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '') ? prefs.accentColor.toUpperCase() : '#145A8D'
+    const valid = value => /^#[0-9a-fA-F]{6}$/.test(value || '')
+    const accent = valid(prefs.accentColor) ? prefs.accentColor.toUpperCase() : '#7C3AED'
+    const accent2 = valid(prefs.accentColor2) ? prefs.accentColor2.toUpperCase() : '#2563EB'
+    const glow = Math.min(100, Math.max(5, Number(prefs.glowIntensity ?? 42)))
+    const blur = Math.min(36, Math.max(4, Number(prefs.glassBlur ?? 22)))
     document.documentElement.style.setProperty('--nx-user-accent', accent)
     document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
     document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
-  }, [prefs.accentColor])
+    document.documentElement.style.setProperty('--nx-theme-accent-1', accent)
+    document.documentElement.style.setProperty('--nx-theme-accent-2', accent2)
+    document.documentElement.style.setProperty('--nx-theme-glow', String(glow / 100))
+    document.documentElement.style.setProperty('--nx-theme-blur', blur + 'px')
+    document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
+  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.autoShiftColors])
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
   return <div className="nexus-preferences">
     <section className="nexus-settings-group"><header><Activity size={18}/><span><b>Workspace &amp; appearance</b><small>Control how the Nexus interface feels and behaves.</small></span></header><div className="nexus-settings-grid">
       {choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}
       {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}
-      <label className="nexus-theme-control"><span><b>Accent colour</b><small>Changes highlights, active navigation, selected controls and accent glow only. The page stays deep charcoal; colour appears as restrained light beneath the glass, never as a full-page tint.</small></span><div className="nexus-theme-pickers"><input aria-label="Choose accent colour" type="color" value={/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '') ? prefs.accentColor : '#145A8D'} onChange={e=>change('accentColor',e.target.value.toUpperCase())}/><input aria-label="Accent colour HEX value" type="text" inputMode="text" autoCapitalize="characters" value={prefs.accentColor || '#145A8D'} maxLength={7} spellCheck="false" onChange={e=>change('accentColor',e.target.value.toUpperCase())} onBlur={()=>{if(!/^#[0-9A-F]{6}$/.test(prefs.accentColor || ''))change('accentColor','#145A8D')}}/><span className="nexus-accent-preview" style={{background:/^#[0-9a-fA-F]{6}$/.test(prefs.accentColor || '')?prefs.accentColor:'#145A8D'}}/></div></label></div></section>
+      <div className="nexus-glass-customizer">
+        <div className="nexus-glass-color-row">
+          <label className="nexus-theme-control"><span><b>Primary glow</b><small>First ambient accent colour.</small></span><input aria-label="Primary glow colour" type="color" value={prefs.accentColor} onChange={e=>change('accentColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Secondary glow</b><small>Blend colour for depth.</small></span><input aria-label="Secondary glow colour" type="color" value={prefs.accentColor2} onChange={e=>change('accentColor2',e.target.value)}/></label>
+        </div>
+        <label className="nexus-glass-range"><span><b>Ambient glow</b><output>{prefs.glowIntensity}%</output></span><input type="range" min="5" max="100" value={prefs.glowIntensity} onChange={e=>change('glowIntensity',Number(e.target.value))}/></label>
+        <label className="nexus-glass-range"><span><b>Glass blur</b><output>{prefs.glassBlur}px</output></span><input type="range" min="4" max="36" value={prefs.glassBlur} onChange={e=>change('glassBlur',Number(e.target.value))}/></label>
+        <label className="nexus-glass-shift"><span><b>Auto-shift colours</b><small>Slowly rotate the ambient hue. This affects appearance only.</small></span><input type="checkbox" checked={!!prefs.autoShiftColors} onChange={e=>change('autoShiftColors',e.target.checked)}/></label>
+        <div className="nexus-glass-presets" aria-label="Colour presets">
+          <span>Quick presets</span>
+          <button type="button" aria-label="Violet and blue preset" onClick={()=>applyPreset('#7C3AED','#2563EB')}><i style={{background:'linear-gradient(135deg,#7C3AED,#2563EB)'}}/></button>
+          <button type="button" aria-label="Ocean blue preset" onClick={()=>applyPreset('#145A8D','#3D91C7')}><i style={{background:'linear-gradient(135deg,#145A8D,#3D91C7)'}}/></button>
+          <button type="button" aria-label="Emerald and cyan preset" onClick={()=>applyPreset('#10B981','#06B6D4')}><i style={{background:'linear-gradient(135deg,#10B981,#06B6D4)'}}/></button>
+          <button type="button" aria-label="Rose and violet preset" onClick={()=>applyPreset('#EC4899','#8B5CF6')}><i style={{background:'linear-gradient(135deg,#EC4899,#8B5CF6)'}}/></button>
+        </div>
+      </div>
+      <label className="nexus-theme-control"><span><b>Accent preview</b><small>Active controls, navigation and focus indicators follow the primary glow.</small></span><span className="nexus-accent-preview" style={{background:prefs.accentColor}}/></label></div></section>
     <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
       {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
       {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
@@ -487,7 +513,7 @@ function NexusPreferences() {
       {toggle('browserAlerts','Browser notifications','Allow supported browser notifications when permission is granted.')}
       {toggle('soundAlerts','Sound alerts','Enable optional in-app alert sounds when supported.')}
       {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div></section>
-    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button><button className="nexus-reset-appearance" type="button" onClick={resetAppearance}>Restore default ocean blue</button>{saved && <small role="status">Preferences saved on this device. Your accent colour stays until you change it or restore the default.</small>}</div>
+    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button><button className="nexus-reset-appearance" type="button" onClick={resetAppearance}>Restore default glass theme</button>{saved && <small role="status">Preferences saved on this device. Your accent colour stays until you change it or restore the default.</small>}</div>
   </div>
 }
 
