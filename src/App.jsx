@@ -71,7 +71,6 @@ function WelcomeSplash({ onSkip }) {
       <span>TRADING • INTELLIGENCE • COMMUNITY</span>
     </div>
     <small className="nexus-welcome-tagline">Where markets and people connect.</small>
-    <div className="nexus-welcome-progress"><i /></div>
     <button type="button" className="nexus-welcome-skip" onClick={onSkip}>Skip intro</button>
   </div>
 }
@@ -631,9 +630,10 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!authReady) return undefined
     const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 10000)
     return () => window.clearTimeout(welcomeTimer)
-  }, [])
+  }, [authReady])
 
   useEffect(() => {
     if (!user) {
