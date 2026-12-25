@@ -439,9 +439,28 @@ const DEFAULT_NEXUS_PREFS = {
   chartShowVolume: true, chartShowLegend: true,
   chartShowTopToolbar: true, chartShowSideToolbar: true
 }
+function clampPreference(value, fallback, min, max) {
+  const number = Number(value)
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : fallback
+}
+function normalizeNexusPreferences(input = {}) {
+  const saved = input && typeof input === 'object' && !Array.isArray(input) ? input : {}
+  return {
+    ...DEFAULT_NEXUS_PREFS,
+    ...saved,
+    reduceMotion: saved.reduceMotion === true,
+    autoShiftColors: saved.autoShiftColors !== false,
+    ambientEnabled: saved.ambientEnabled !== false,
+    glowIntensity: clampPreference(saved.glowIntensity, 75, 10, 100),
+    glassBlur: clampPreference(saved.glassBlur, 24, 6, 42),
+    glassOpacity: clampPreference(saved.glassOpacity, 34, 12, 75),
+    animationSpeed: clampPreference(saved.animationSpeed, 14, 1, 30),
+    glassStyle: ['light', 'balanced', 'deep', 'solid'].includes(saved.glassStyle) ? saved.glassStyle : 'balanced'
+  }
+}
 function readNexusPreferences() {
-  try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
-  catch { return DEFAULT_NEXUS_PREFS }
+  try { return normalizeNexusPreferences(JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}')) }
+  catch { return normalizeNexusPreferences() }
 }
 function NexusPreferences() {
   const [prefs, setPrefs] = useState(readNexusPreferences)
@@ -456,18 +475,19 @@ function NexusPreferences() {
     setSaved(false)
   }
   function resetAppearance() {
-    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: false, ambientEnabled: true, glassStyle: 'balanced' }
+    const next = normalizeNexusPreferences({ ...prefs, reduceMotion: false, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true, ambientEnabled: true, glassStyle: 'balanced' })
     setPrefs(next)
     try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); setSaved(true) } catch { setSaved(false) }
   }
   function save() {
     try {
-      localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(prefs))
-      document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
-      document.documentElement.dataset.nexusDensity = prefs.density
-      document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
-      document.documentElement.dataset.nexusAmbient = prefs.ambientEnabled ? 'on' : 'off'
-      document.documentElement.dataset.nexusGlassStyle = prefs.glassStyle || 'balanced'
+      const normalized = normalizeNexusPreferences(prefs)
+      localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(normalized))
+      document.documentElement.dataset.nexusMotion = normalized.reduceMotion ? 'reduced' : 'full'
+      document.documentElement.dataset.nexusDensity = normalized.density
+      document.documentElement.dataset.nexusHueShift = normalized.autoShiftColors ? 'on' : 'off'
+      document.documentElement.dataset.nexusAmbient = normalized.ambientEnabled ? 'on' : 'off'
+      document.documentElement.dataset.nexusGlassStyle = normalized.glassStyle
       setSaved(true)
     } catch { setSaved(false) }
   }
