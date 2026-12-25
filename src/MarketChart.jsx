@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 
-// TradingView currently provides the visible chart; YUJAY retains its own
+// TradingView currently provides the visible chart; NEXUSEL retains its own
 // independent market-data layer for AI analysis.
 export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', label = 'Market chart' }) {
   const host = useRef(null);
