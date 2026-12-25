@@ -430,7 +430,10 @@ const DEFAULT_NEXUS_PREFS = {
   confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
   browserAlerts: false, weeklySummary: true, reduceMotion: false,
   accentColor: '#7C3AED', accentColor2: '#2563EB',
-  glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true
+  glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true,
+  ambientEnabled: true, glassStyle: 'balanced',
+  chartBackground: '#0b111c', bullishColor: '#26a69a', bearishColor: '#ef5350',
+  chartGridVisible: true
 }
 function readNexusPreferences() {
   try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
@@ -449,7 +452,7 @@ function NexusPreferences() {
     setSaved(false)
   }
   function resetAppearance() {
-    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: false }
+    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: false, ambientEnabled: true, glassStyle: 'balanced' }
     setPrefs(next)
     try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); setSaved(true) } catch { setSaved(false) }
   }
@@ -459,6 +462,8 @@ function NexusPreferences() {
       document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
       document.documentElement.dataset.nexusDensity = prefs.density
       document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
+      document.documentElement.dataset.nexusAmbient = prefs.ambientEnabled ? 'on' : 'off'
+      document.documentElement.dataset.nexusGlassStyle = prefs.glassStyle || 'balanced'
       setSaved(true)
     } catch { setSaved(false) }
   }
@@ -484,13 +489,17 @@ function NexusPreferences() {
     document.documentElement.style.setProperty('--nx-glass-opacity', String(opacity / 100))
     document.documentElement.style.setProperty('--nx-animation-speed', speed + 's')
     document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
-  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors])
+    document.documentElement.dataset.nexusAmbient = prefs.ambientEnabled ? 'on' : 'off'
+    document.documentElement.dataset.nexusGlassStyle = prefs.glassStyle || 'balanced'
+  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors, prefs.ambientEnabled, prefs.glassStyle])
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
   return <div className="nexus-preferences">
     <section className="nexus-settings-group"><header><Activity size={18}/><span><b>Workspace &amp; appearance</b><small>Control how the Nexus interface feels and behaves.</small></span></header><div className="nexus-settings-grid">
       {choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}
       {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}
+      {toggle('ambientEnabled','Ambient background','Show or hide the moving background atmosphere.')}
+      {choice('glassStyle','Glass finish','Choose the depth of existing glass panels.',[{value:'light',label:'Light'},{value:'balanced',label:'Balanced'},{value:'deep',label:'Deep'},{value:'solid',label:'Solid'}])}
       <div className="nexus-glass-customizer">
         <div className="nexus-glass-color-row">
           <label className="nexus-theme-control"><span><b>Primary glow</b><small>First ambient accent colour.</small></span><input aria-label="Primary glow colour" type="color" value={prefs.accentColor} onChange={e=>change('accentColor',e.target.value)}/></label>
@@ -513,6 +522,14 @@ function NexusPreferences() {
     <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
       {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
       {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
+      <div className="nexus-glass-customizer nexus-chart-customizer">
+        <div className="nexus-glass-color-row">
+          <label className="nexus-theme-control"><span><b>Chart background</b><small>TradingView chart canvas.</small></span><input aria-label="Chart background colour" type="color" value={prefs.chartBackground} onChange={e=>change('chartBackground',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bullish candles</b><small>Rising candle colour.</small></span><input aria-label="Bullish candle colour" type="color" value={prefs.bullishColor} onChange={e=>change('bullishColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bearish candles</b><small>Falling candle colour.</small></span><input aria-label="Bearish candle colour" type="color" value={prefs.bearishColor} onChange={e=>change('bearishColor',e.target.value)}/></label>
+        </div>
+        {toggle('chartGridVisible','Chart grid','Show or hide horizontal and vertical chart grid lines.')}
+      </div>
       {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
       {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}</div><p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p></section>
     <section className="nexus-settings-group"><header><Bell size={18}/><span><b>Notifications</b><small>Choose which optional alerts Nexus may show.</small></span></header><div className="nexus-settings-grid">
