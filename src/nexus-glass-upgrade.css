@@ -399,13 +399,14 @@ html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:2.2;--nx-glass-sty
     rgba(236,72,153,.19) 228deg,transparent 258deg,
     rgba(249,115,22,.17) 288deg,transparent 318deg,
     rgba(250,204,21,.13) 342deg,transparent 360deg);
-  animation:nxRollerSpin calc(var(--nx-animation-speed,14s) * 1.25) linear infinite,nxAuroraHue var(--nx-animation-speed,14s) linear infinite;
+  animation:nxRollerSpin calc(var(--nx-animation-speed,14s) * 1.25) linear infinite,nxRollerHue var(--nx-animation-speed,14s) linear infinite;
 }
 @keyframes nxAuroraHue{
   0%{filter:blur(88px) hue-rotate(0deg) saturate(1.05)}
   50%{filter:blur(88px) hue-rotate(180deg) saturate(1.35)}
   100%{filter:blur(88px) hue-rotate(360deg) saturate(1.05)}
 }
+@keyframes nxRollerHue{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
 @media(max-width:760px){
   .nx-ambient-orb-one,.nx-ambient-orb-two,.nx-ambient-orb-three{filter:blur(68px)}
   .nx-ambient-roller{opacity:calc(var(--nx-theme-glow,.42) * .2)}
