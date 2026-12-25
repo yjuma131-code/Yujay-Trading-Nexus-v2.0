@@ -26,12 +26,12 @@ export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', lab
     const bullish = validColour(preferences.bullishColor) ? preferences.bullishColor : '#26a69a';
     const bearish = validColour(preferences.bearishColor) ? preferences.bearishColor : '#ef5350';
     const background = validColour(preferences.chartBackground) ? preferences.chartBackground : '#0b111c';
-    const grid = preferences.chartGridVisible === false ? 'rgba(0,0,0,0)' : '#263445';
     const overrides = {
       'paneProperties.background': background,
       'paneProperties.backgroundType': 'solid',
-      'paneProperties.vertGridProperties.color': grid,
-      'paneProperties.horzGridProperties.color': grid,
+      'paneProperties.vertGridProperties.visible': preferences.chartGridVisible !== false,
+      'paneProperties.horzGridProperties.visible': preferences.chartGridVisible !== false,
+      'mainSeriesProperties.style': preferences.chartStyle === 'line' ? 2 : 1,
       'mainSeriesProperties.candleStyle.upColor': bullish,
       'mainSeriesProperties.candleStyle.downColor': bearish,
       'mainSeriesProperties.candleStyle.borderUpColor': bullish,
