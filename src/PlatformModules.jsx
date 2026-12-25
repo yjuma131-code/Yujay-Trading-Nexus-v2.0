@@ -426,7 +426,7 @@ export function CommunityHub({ user }) {
 
 export const NEXUS_PREFS_KEY = 'yujay-nexus-preferences-v1'
 const DEFAULT_NEXUS_PREFS = {
-  density: 'comfortable', defaultTimeframe: '1H', chartStyle: 'candles',
+  density: 'comfortable', defaultTimeframe: '1H', chartStyle: 'candles', themeMode: 'dark', accentCount: 2, accentColor3: '#22D3EE', accentColor4: '#EC4899',
   confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
   browserAlerts: false, weeklySummary: true, reduceMotion: false,
   accentColor: '#7C3AED', accentColor2: '#2563EB',
@@ -455,7 +455,7 @@ function normalizeNexusPreferences(input = {}) {
     glassBlur: clampPreference(saved.glassBlur, 24, 6, 42),
     glassOpacity: clampPreference(saved.glassOpacity, 34, 12, 75),
     animationSpeed: clampPreference(saved.animationSpeed, 14, 1, 30),
-    glassStyle: ['light', 'balanced', 'deep', 'solid'].includes(saved.glassStyle) ? saved.glassStyle : 'balanced'
+    glassStyle: ['light', 'balanced', 'deep', 'solid'].includes(saved.glassStyle) ? saved.glassStyle : 'balanced', themeMode: saved.themeMode === 'light' ? 'light' : 'dark', accentCount: [2,3,4].includes(Number(saved.accentCount)) ? Number(saved.accentCount) : 2
   }
 }
 function readNexusPreferences() {
@@ -471,11 +471,11 @@ function NexusPreferences() {
     setSaved(false)
   }
   function applyPreset(c1, c2) {
-    setPrefs(current => ({ ...current, accentColor: c1, accentColor2: c2, autoShiftColors: false }))
+    setPrefs(current => ({ ...current, accentColor: c1, accentColor2: c2, accentCount: 2, autoShiftColors: false }))
     setSaved(false)
   }
   function applyRgbPreset() {
-    setPrefs(current => ({ ...current, accentColor: '#22C55E', accentColor2: '#F97316', autoShiftColors: true }))
+    setPrefs(current => ({ ...current, accentColor: '#22C55E', accentColor2: '#F97316', accentColor3: '#8B5CF6', accentColor4: '#06B6D4', accentCount: 4, autoShiftColors: true }))
     setSaved(false)
   }
   function resetAppearance() {
@@ -492,6 +492,7 @@ function NexusPreferences() {
       document.documentElement.dataset.nexusHueShift = normalized.autoShiftColors ? 'on' : 'off'
       document.documentElement.dataset.nexusAmbient = normalized.ambientEnabled ? 'on' : 'off'
       document.documentElement.dataset.nexusGlassStyle = normalized.glassStyle
+      document.documentElement.dataset.nexusTheme = normalized.themeMode
       setSaved(true)
     } catch { setSaved(false) }
   }
@@ -503,6 +504,12 @@ function NexusPreferences() {
     const valid = value => /^#[0-9a-fA-F]{6}$/.test(value || '')
     const accent = valid(prefs.accentColor) ? prefs.accentColor.toUpperCase() : '#7C3AED'
     const accent2 = valid(prefs.accentColor2) ? prefs.accentColor2.toUpperCase() : '#2563EB'
+    const accent3 = valid(prefs.accentColor3) ? prefs.accentColor3.toUpperCase() : '#22D3EE'
+    const accent4 = valid(prefs.accentColor4) ? prefs.accentColor4.toUpperCase() : '#EC4899'
+    const accentCount = Number(prefs.accentCount) || 2
+    document.documentElement.style.setProperty('--nx-theme-accent-3', accentCount >= 3 ? accent3 : accent)
+    document.documentElement.style.setProperty('--nx-theme-accent-4', accentCount >= 4 ? accent4 : accent2)
+    document.documentElement.dataset.nexusTheme = prefs.themeMode === 'light' ? 'light' : 'dark'
     const glow = Math.min(100, Math.max(10, Number(prefs.glowIntensity ?? 75)))
     const blur = Math.min(42, Math.max(6, Number(prefs.glassBlur ?? 24)))
     const opacity = Math.min(75, Math.max(12, Number(prefs.glassOpacity ?? 34)))
@@ -519,7 +526,7 @@ function NexusPreferences() {
     document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
     document.documentElement.dataset.nexusAmbient = prefs.ambientEnabled ? 'on' : 'off'
     document.documentElement.dataset.nexusGlassStyle = prefs.glassStyle || 'balanced'
-  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors, prefs.ambientEnabled, prefs.glassStyle])
+  }, [prefs.accentColor, prefs.accentColor2, prefs.accentColor3, prefs.accentColor4, prefs.accentCount, prefs.themeMode, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors, prefs.ambientEnabled, prefs.glassStyle])
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
   return <div className="nexus-preferences">
@@ -529,10 +536,9 @@ function NexusPreferences() {
       {toggle('ambientEnabled','Ambient background','Show or hide the moving background atmosphere.')}
       {choice('glassStyle','Glass finish','Choose the depth of existing glass panels.',[{value:'light',label:'Light'},{value:'balanced',label:'Balanced'},{value:'deep',label:'Deep'},{value:'solid',label:'Solid'}])}
       <div className="nexus-glass-customizer">
-        <div className="nexus-glass-color-row">
-          <label className="nexus-theme-control"><span><b>Primary glow</b><small>First ambient accent colour.</small></span><input aria-label="Primary glow colour" type="color" value={prefs.accentColor} onChange={e=>change('accentColor',e.target.value)}/></label>
-          <label className="nexus-theme-control"><span><b>Secondary glow</b><small>Blend colour for depth.</small></span><input aria-label="Secondary glow colour" type="color" value={prefs.accentColor2} onChange={e=>change('accentColor2',e.target.value)}/></label>
-        </div>
+        <div className="nexus-theme-mode" role="group" aria-label="Website colour mode"><span><b>Website theme</b><small>Choose a deep dark interface or a bright light interface.</small></span><div className="nexus-theme-mode-options"><button type="button" className={prefs.themeMode === 'dark' ? 'selected' : ''} onClick={()=>change('themeMode','dark')}>Dark</button><button type="button" className={prefs.themeMode === 'light' ? 'selected' : ''} onClick={()=>change('themeMode','light')}>Light</button></div></div>
+        <div className="nexus-accent-count"><span><b>Accent colour count</b><small>Choose how many colours blend through the ambient background.</small></span><div>{[2,3,4].map(n=><button type="button" key={n} className={Number(prefs.accentCount)===n?'selected':''} onClick={()=>change('accentCount',n)}>{n} colours</button>)}</div></div>
+        <div className="nexus-glass-color-row nexus-four-colors"><label className="nexus-theme-control"><span><b>Colour 1</b><small>Primary accent.</small></span><input aria-label="Primary glow colour" type="color" value={prefs.accentColor} onChange={e=>change('accentColor',e.target.value)}/></label><label className="nexus-theme-control"><span><b>Colour 2</b><small>Secondary accent.</small></span><input aria-label="Secondary glow colour" type="color" value={prefs.accentColor2} onChange={e=>change('accentColor2',e.target.value)}/></label>{Number(prefs.accentCount)>=3 && <label className="nexus-theme-control"><span><b>Colour 3</b><small>Third blend colour.</small></span><input aria-label="Third accent colour" type="color" value={prefs.accentColor3} onChange={e=>change('accentColor3',e.target.value)}/></label>}{Number(prefs.accentCount)>=4 && <label className="nexus-theme-control"><span><b>Colour 4</b><small>Fourth blend colour.</small></span><input aria-label="Fourth accent colour" type="color" value={prefs.accentColor4} onChange={e=>change('accentColor4',e.target.value)}/></label>}</div>
         <label className="nexus-glass-range"><span><b>Ambient brightness</b><output>{prefs.glowIntensity}%</output></span><input type="range" min="10" max="100" value={prefs.glowIntensity} onChange={e=>change('glowIntensity',Number(e.target.value))}/></label>
         <label className="nexus-glass-range"><span><b>Glass blur</b><output>{prefs.glassBlur}px</output></span><input type="range" min="6" max="42" value={prefs.glassBlur} onChange={e=>change('glassBlur',Number(e.target.value))}/></label>
         <label className="nexus-glass-range"><span><b>Glass opacity</b><output>{prefs.glassOpacity}%</output></span><input aria-label="Glass opacity" type="range" min="12" max="75" step="1" value={prefs.glassOpacity} onChange={e=>change('glassOpacity',Number(e.target.value))}/></label>
@@ -547,7 +553,7 @@ function NexusPreferences() {
           <button type="button" aria-label="Rose and violet preset" onClick={()=>applyPreset('#EC4899','#8B5CF6')}><i style={{background:'linear-gradient(135deg,#EC4899,#8B5CF6)'}}/></button>
         </div>
       </div>
-      <label className="nexus-theme-control"><span><b>Accent preview</b><small>Active controls, navigation and focus indicators follow the primary glow.</small></span><span className="nexus-accent-preview" style={{background:prefs.accentColor}}/></label></div></section>
+      <label className="nexus-theme-control"><span><b>Accent preview</b><small>Active controls, navigation and focus indicators follow the primary glow.</small></span><span className="nexus-accent-preview" style={{background:`linear-gradient(135deg,${prefs.accentColor},${prefs.accentColor2},${Number(prefs.accentCount)>=3?prefs.accentColor3:prefs.accentColor},${Number(prefs.accentCount)>=4?prefs.accentColor4:prefs.accentColor2})`}}/></label></div><div className="nexus-section-actions"><button className="primary-button" type="button" onClick={save}>Save appearance</button><button className="nexus-reset-appearance" type="button" onClick={resetAppearance}>Restore appearance defaults</button>{saved && <small role="status">Settings saved on this device.</small>}</div></section>
     <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
       {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
       {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
@@ -569,12 +575,11 @@ function NexusPreferences() {
         {toggle('chartShowSideToolbar','Side drawing toolbar','Show or hide the side drawing toolbar.')}
       </div>
       {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
-      {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}</div><p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p></section>
+      {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}</div><p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p><div className="nexus-section-actions"><button className="primary-button" type="button" onClick={save}>Save terminal settings</button>{saved && <small role="status">Settings saved on this device.</small>}</div></section>
     <section className="nexus-settings-group"><header><Bell size={18}/><span><b>Notifications</b><small>Choose which optional alerts Nexus may show.</small></span></header><div className="nexus-settings-grid">
       {toggle('browserAlerts','Browser notifications','Allow supported browser notifications when permission is granted.')}
       {toggle('soundAlerts','Sound alerts','Enable optional in-app alert sounds when supported.')}
-      {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div></section>
-    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button><button className="nexus-reset-appearance" type="button" onClick={resetAppearance}>Restore default glass theme</button>{saved && <small role="status">Preferences saved on this device. Your accent colour stays until you change it or restore the default.</small>}</div>
+      {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div><div className="nexus-section-actions"><button className="primary-button" type="button" onClick={save}>Save notifications</button>{saved && <small role="status">Settings saved on this device.</small>}</div></section>
   </div>
 }
 
