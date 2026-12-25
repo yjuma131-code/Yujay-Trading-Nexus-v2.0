@@ -351,6 +351,7 @@ html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
 
 /* User-controlled ambience and glass finish; defaults preserve the existing look. */
 html[data-nexus-ambient="off"] .nx-ambient-bg{display:none!important}
+html[data-nexus-ambient="off"] body{background-image:none!important;background-color:#07060d!important}
 html[data-nexus-ambient="off"] body::before,
 html[data-nexus-ambient="off"] body::after{opacity:0!important;animation:none!important}
 html[data-nexus-glass-style="light"]{--nx-glass-style-opacity:.78;--nx-glass-style-blur:.82;--nx-glass-radius:22px}
