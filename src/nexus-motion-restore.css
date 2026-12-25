@@ -32,62 +32,25 @@ html[data-nexus-motion="full"][data-nexus-ambient="on"] body::before{
   animation:nxGlassHueShift var(--nx-animation-speed,14s) linear infinite!important;
 }
 
-/* The splash container's old fade is intentionally disabled because React
-   controls its exit. Keep the individual cinematic scene elements animated. */
-html[data-nexus-motion="full"] .nexus-welcome .nexus-welcome-grid{
-  animation:welcomeGridDrift 12s ease-in-out both!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-laptop-art{
-  animation:nexusLaptopEnter 1.1s .1s cubic-bezier(.2,.8,.2,1) both,
-            nexusLaptopFloat 5s 1.2s ease-in-out infinite!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-float-card-market{
-  animation:nexusCardFloat 5s 1s ease-in-out infinite!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-float-card-community{
-  animation:nexusCardFloat 5.6s .5s ease-in-out infinite!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-float-card-signal{
-  animation:nexusCardFloat 4.7s 1.3s ease-in-out infinite!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-chart-line{
-  animation:nexusDrawChart 3s 1s ease forwards!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-chart-point{
-  animation:nexusPointPulse 1.5s 3.7s infinite alternate!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-laptop-bars i,
-html[data-nexus-motion="full"] .nexus-welcome .nexus-mini-bars i{
-  animation:nexusBarRise 1.2s ease-in-out infinite alternate!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-scene-stars i{
-  animation:nexusStarBlink 2s ease-in-out infinite alternate!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-shooting-star{
-  animation:nexusMeteor 4.8s linear infinite!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-brand-lockup{
-  animation:nexusBrandReveal 1s .3s both!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-brand-mark{
-  animation:nexusMarkPulse 2.8s ease-in-out infinite!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome .nexus-welcome-tagline{
-  animation:nexusBrandReveal .9s .65s both!important;
-}
-html[data-nexus-motion="full"] .nexus-welcome::after{
-  animation:nexusCinematicSweep 7.5s 1.2s ease-in-out infinite!important;
-}
-
-/* Preserve the explicit in-app accessibility switch. */
+/* The welcome/loading scene is intentionally independent from all user
+   motion preferences, speed controls, and OS reduced-motion settings. */
 html[data-nexus-motion="reduced"] .nx-ambient-bg,
 html[data-nexus-motion="reduced"] .nx-ambient-bg *,
-html[data-nexus-motion="reduced"] .nexus-welcome,
-html[data-nexus-motion="reduced"] .nexus-welcome *,
-html[data-nexus-motion="reduced"] .nexus-welcome::after{
-  animation:none!important;
-  transition:none!important;
-}
 html[data-nexus-motion="reduced"][data-nexus-ambient="off"] .nx-ambient-bg{
   display:none!important;
+}
+
+/* Keep every welcome-scene layer animated even when the device requests
+   reduced motion. Only the in-app ambient background obeys motion settings. */
+.nexus-welcome .nexus-welcome-orbit,
+.nexus-welcome .nexus-welcome-orbit-two,
+.nexus-welcome .nexus-welcome-orbit-three{
+  animation:welcomeOrbit 22s linear infinite!important;
+}
+.nexus-welcome .nexus-welcome-logo,
+.nexus-welcome .nexus-welcome-logo-frame{
+  animation:welcomeLogoFloat 4s 1.1s ease-in-out infinite!important;
+}
+.nexus-welcome .nexus-welcome-logo-halo{
+  animation:welcomeHalo 2.8s ease-in-out infinite alternate!important;
 }
