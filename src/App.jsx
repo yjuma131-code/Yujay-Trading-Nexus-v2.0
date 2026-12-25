@@ -28,49 +28,19 @@ function NexusAmbientBackground() {
 }
 
 function WelcomeSplash({ onSkip, isExiting = false }) {
-  return <div className={`nexus-welcome${isExiting ? ' is-exiting' : ''}`} role="status" aria-live="polite" aria-label="Welcome to NEXUSEL">
-    <div className="nexus-welcome-grid" />
-    <div className="nexus-scene-stars">{Array.from({ length: 14 }, (_, i) => <i key={i} />)}</div>
-    <div className="nexus-galaxy-haze" aria-hidden="true" />
-    <div className="nexus-shooting-star nexus-shooting-star-one" />
-
-    <div className="nexus-laptop-art" aria-hidden="true">
-      <div className="nexus-laptop-screen">
-        <div className="nexus-laptop-topbar"><i /><i /><i /><b>MARKET OVERVIEW</b></div>
-        <div className="nexus-laptop-chart">
-          <span className="nexus-chart-label">BTC / USD</span>
-          <svg viewBox="0 0 280 112" role="presentation">
-            <path className="nexus-chart-gridline" d="M0 25H280 M0 55H280 M0 85H280" />
-            <path className="nexus-chart-area" d="M5 88 L32 76 L55 81 L79 52 L101 63 L127 35 L151 48 L177 25 L201 40 L225 13 L250 25 L275 5 L275 112 L5 112Z" />
-            <path className="nexus-chart-line" d="M5 88 L32 76 L55 81 L79 52 L101 63 L127 35 L151 48 L177 25 L201 40 L225 13 L250 25 L275 5" />
-            <circle className="nexus-chart-point" cx="275" cy="5" r="4" />
-          </svg>
-          <div className="nexus-laptop-bars"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>
-        </div>
+  return <div className={`nexus-welcome nexus-cinematic-welcome${isExiting ? ' is-exiting' : ''}`} role="status" aria-live="polite" aria-label="Welcome to NEXUSEL">
+    <div className="cinematic-welcome-glow" aria-hidden="true" />
+    <div className="cinematic-welcome-content">
+      <span className="cinematic-overline">A NEW WAY TO APPROACH THE MARKETS</span>
+      <div className="cinematic-wordmark">NEXUSEL</div>
+      <div className="cinematic-rule" />
+      <div className="cinematic-story" aria-label="Think clearly. Trade with purpose. Grow with knowledge.">
+        <span className="cinematic-line cinematic-line-one">Think clearly.</span>
+        <span className="cinematic-line cinematic-line-two">Trade with purpose.</span>
+        <span className="cinematic-line cinematic-line-three">Grow with knowledge.</span>
       </div>
-      <div className="nexus-laptop-base" />
-      <div className="nexus-laptop-shadow" />
+      <span className="cinematic-caption">TRADING <i>·</i> INTELLIGENCE <i>·</i> COMMUNITY</span>
     </div>
-
-    <div className="nexus-float-card nexus-float-card-market">
-      <span className="nexus-float-card-kicker">MARKET PULSE</span>
-      <strong>+2.84%</strong><small>Trend momentum</small>
-      <div className="nexus-mini-bars"><i /><i /><i /><i /><i /><i /><i /></div>
-    </div>
-    <div className="nexus-float-card nexus-float-card-community">
-      <div className="nexus-people-icons"><i><Users size={14}/></i><i><Users size={14}/></i><i><Users size={14}/></i></div>
-      <strong>One connected space</strong><small>Learn · Share · Grow</small>
-    </div>
-    <div className="nexus-float-card nexus-float-card-signal">
-      <span>LIVE SIGNAL</span><strong>BUY <i>↗</i></strong><small>EUR / USD</small>
-    </div>
-
-    <div className="nexus-brand-lockup">
-      <div className="nexus-brand-mark">N</div>
-      <strong>NEXUSEL</strong>
-      <span>TRADING • INTELLIGENCE • COMMUNITY</span>
-    </div>
-    <small className="nexus-welcome-tagline">Where markets and people connect.</small>
     <button type="button" className="nexus-welcome-skip" onClick={onSkip}>Skip intro</button>
   </div>
 }
@@ -804,7 +774,7 @@ function App() {
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="NEXUSEL" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
       <div className="nav-label">WORKSPACE</div>
       <nav>{navigation.map(item => { const Icon = item.icon; return <button key={item.id} className={'nav-item ' + (active === item.id ? 'active' : '')} onClick={() => navigate(item.id)}><Icon size={18} /><span>{item.label}</span></button> })}</nav>
-      <div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17} /><span>Risk-aware trading<br /><small>Plan before you trade.</small></span></div><small className="version">NEXUSEL · v2.0</small></div>
+      <div className="sidebar-bottom"><small className="version">NEXUSEL · v2.0</small></div>
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
