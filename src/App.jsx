@@ -6,7 +6,7 @@ import TradePlanner from './TradePlanner.jsx'
 import Academy from './Academy.jsx'
 import Auth from './Auth.jsx'
 import NexusAgents from './NexusAgents.jsx'
-import { PerformanceCentre, EconomicCalendar, BrokerDirectory, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
+import { PerformanceCentre, EconomicCalendar, BrokerDirectory, SettingsCentre, SecurityCentre, HelpLegal, NEXUS_PREFS_KEY, DEFAULT_NEXUS_PREFS, applyNexusPreferencesToDocument } from './PlatformModules.jsx'
 import CommunitySection from './CommunitySection.jsx'
 import NexusLiveVoice from './NexusLiveVoice.jsx'
 import { supabase } from './lib/supabase.js'
@@ -578,6 +578,7 @@ function App() {
   useEffect(() => {
     const host = document.querySelector('.page-content')
     if (!host) return
+    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return
     const selector = '.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,.legal-topic,.community-post,.community-compose,.community-guidelines'
     const reduced = () => document.documentElement.dataset.nexusMotion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     function move(event) {
@@ -632,6 +633,18 @@ function App() {
     const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 10000)
     return () => window.clearTimeout(welcomeTimer)
   }, [])
+
+  useEffect(() => {
+    if (!authReady) return
+    let local = {}
+    try {
+      const accountKey = NEXUS_PREFS_KEY + ':' + (user?.id || 'guest')
+      local = JSON.parse(localStorage.getItem(accountKey) || localStorage.getItem(NEXUS_PREFS_KEY) || '{}')
+    } catch {}
+    const accountPreferences = user?.user_metadata?.nexus_preferences || {}
+    applyNexusPreferencesToDocument({ ...DEFAULT_NEXUS_PREFS, ...local, ...accountPreferences })
+  }, [authReady, user?.id])
+
 
   useEffect(() => {
     if (!user) {
