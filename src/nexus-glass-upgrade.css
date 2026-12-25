@@ -356,8 +356,8 @@ html[data-nexus-ambient="off"] body::before,
 html[data-nexus-ambient="off"] body::after{opacity:0!important;animation:none!important}
 html[data-nexus-glass-style="light"]{--nx-glass-style-opacity:.78;--nx-glass-style-blur:.82;--nx-glass-radius:22px}
 html[data-nexus-glass-style="balanced"]{--nx-glass-style-opacity:1;--nx-glass-style-blur:1;--nx-glass-radius:26px}
-html[data-nexus-glass-style="deep"]{--nx-glass-style-opacity:1.22;--nx-glass-style-blur:1.12;--nx-glass-radius:24px}
-html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:1.55;--nx-glass-style-blur:.72;--nx-glass-radius:20px}
+html[data-nexus-glass-style="deep"]{--nx-glass-style-opacity:1.45;--nx-glass-style-blur:1.12;--nx-glass-radius:24px}
+html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:2.2;--nx-glass-style-blur:.72;--nx-glass-radius:20px}
 .page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
 .module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
 .nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
