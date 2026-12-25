@@ -347,3 +347,22 @@ html[data-nexus-motion="reduced"] body::before,html[data-nexus-motion="reduced"]
 }
 html[data-nexus-motion="reduced"] .nx-ambient-orb,
 html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
+
+
+/* User-controlled ambience and glass finish; defaults preserve the existing look. */
+html[data-nexus-ambient="off"] .nx-ambient-bg{display:none!important}
+html[data-nexus-ambient="off"] body::before,
+html[data-nexus-ambient="off"] body::after{opacity:0!important;animation:none!important}
+html[data-nexus-glass-style="light"]{--nx-glass-style-opacity:.78;--nx-glass-style-blur:.82;--nx-glass-radius:22px}
+html[data-nexus-glass-style="balanced"]{--nx-glass-style-opacity:1;--nx-glass-style-blur:1;--nx-glass-radius:26px}
+html[data-nexus-glass-style="deep"]{--nx-glass-style-opacity:1.22;--nx-glass-style-blur:1.12;--nx-glass-radius:24px}
+html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:1.55;--nx-glass-style-blur:.72;--nx-glass-radius:20px}
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
+.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
+.legal-topic,.community-post,.community-compose,.community-guidelines){
+  background-color:rgba(8,15,26,calc(var(--nx-glass-opacity,.34) * var(--nx-glass-style-opacity,1)))!important;
+  backdrop-filter:blur(calc(var(--nx-theme-blur,24px) * var(--nx-glass-style-blur,1))) saturate(155%)!important;
+  -webkit-backdrop-filter:blur(calc(var(--nx-theme-blur,24px) * var(--nx-glass-style-blur,1))) saturate(155%)!important;
+}
