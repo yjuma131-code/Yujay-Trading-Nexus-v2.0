@@ -6,6 +6,7 @@ import './branding.css'
 import './community.css'
 import './nexus-design-system.css'
 import './nexus-glass-upgrade.css'
+import './nexus-motion-restore.css'
 
 // Restore saved appearance before the first React paint. Invalid stored numbers fall back safely.
 const clampPreference = (value, fallback, min, max) => {
