@@ -1756,3 +1756,15 @@ html,body{background:#07090d;color:#e5e9ef}
 .module-disclosure>summary svg{color:#27b8ff;transition:transform .18s}
 .module-disclosure[open]>summary svg{transform:rotate(90deg)}
 .module-disclosure>.module-link-list{padding:0 12px 12px}
+
+
+/* Accessible skip control for the existing welcome sequence. */
+.nexus-welcome-skip{
+  position:absolute;right:18px;bottom:18px;z-index:20;
+  min-height:36px;padding:8px 13px;border:1px solid rgba(166,205,240,.28);
+  border-radius:999px;background:rgba(12,27,43,.78);color:#c8dced;
+  font-size:11px;font-weight:650;backdrop-filter:blur(10px);
+  pointer-events:auto;cursor:pointer;
+}
+.nexus-welcome-skip:hover{border-color:rgba(166,205,240,.58);background:rgba(22,47,70,.9)}
+@media(max-width:600px){.nexus-welcome-skip{right:12px;bottom:12px}}
