@@ -28,9 +28,11 @@ try {
   document.documentElement.style.setProperty('--nx-animation-speed', animationSpeed + 's')
   document.documentElement.style.setProperty('--nx-theme-accent-1', accent)
   document.documentElement.style.setProperty('--nx-theme-accent-2', accent2)
-  document.documentElement.style.setProperty('--nx-theme-glow', String(Math.min(100, Math.max(5, Number(saved.glowIntensity ?? 42))) / 100))
-  document.documentElement.style.setProperty('--nx-theme-blur', `${Math.min(36, Math.max(4, Number(saved.glassBlur ?? 22)))}px`)
-  document.documentElement.dataset.nexusHueShift = saved.autoShiftColors ? 'on' : 'off'
+  document.documentElement.style.setProperty('--nx-theme-glow', String(Math.min(100, Math.max(5, Number(saved.glowIntensity ?? 75))) / 100))
+  document.documentElement.style.setProperty('--nx-theme-blur', `${Math.min(36, Math.max(4, Number(saved.glassBlur ?? 24)))}px`)
+  document.documentElement.dataset.nexusHueShift = saved.autoShiftColors !== false ? 'on' : 'off'
+  document.documentElement.dataset.nexusAmbient = saved.ambientEnabled === false ? 'off' : 'on'
+  document.documentElement.dataset.nexusGlassStyle = ['light','balanced','deep','solid'].includes(saved.glassStyle) ? saved.glassStyle : 'balanced'
 } catch { /* Keep the default Nexus appearance when local preferences are unavailable. */ }
 
 ReactDOM.createRoot(document.getElementById('root')).render(

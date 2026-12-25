@@ -27,8 +27,8 @@ function NexusAmbientBackground() {
   </div>
 }
 
-function WelcomeSplash() {
-  return <div className="nexus-welcome" role="status" aria-label="Welcome to Nexus">
+function WelcomeSplash({ onSkip }) {
+  return <div className="nexus-welcome" role="status" aria-label="Welcome to NEXUSEL">
     <div className="nexus-welcome-grid" />
     <div className="nexus-scene-stars">{Array.from({ length: 14 }, (_, i) => <i key={i} />)}</div>
     <div className="nexus-galaxy-haze" aria-hidden="true" />
@@ -67,11 +67,11 @@ function WelcomeSplash() {
 
     <div className="nexus-brand-lockup">
       <div className="nexus-brand-mark">N</div>
-      <strong>NEXUS</strong>
+      <strong>NEXUSEL</strong>
       <span>TRADING • INTELLIGENCE • COMMUNITY</span>
     </div>
     <small className="nexus-welcome-tagline">Where markets and people connect.</small>
-    <div className="nexus-welcome-progress"><i /></div>
+    <button type="button" className="nexus-welcome-skip" onClick={onSkip}>Skip intro</button>
   </div>
 }
 
@@ -300,7 +300,7 @@ function Overview({ onNavigate, onSelectMarket, trades, userId, initialWatchlist
 
   const CurrentSlideIcon = slides[activeSlide].icon
   return <div className="nexus-home">
-    <section className={`nexus-home-slider slide-tone-${slides[activeSlide].tone}`} aria-label="Explore YUJAY Trading Nexus" aria-roledescription="carousel">
+    <section className={`nexus-home-slider slide-tone-${slides[activeSlide].tone}`} aria-label="Explore NEXUSEL" aria-roledescription="carousel">
       <div className="nexus-home-slider-glow" aria-hidden="true" />
       <div className="nexus-home-slide-copy" key={activeSlide}>
         <div className="nexus-kicker"><span className="nexus-kicker-dot" /> {slides[activeSlide].kicker}</div>
@@ -326,6 +326,7 @@ function Overview({ onNavigate, onSelectMarket, trades, userId, initialWatchlist
         <span className="nexus-slide-art-label">{slides[activeSlide].visual}</span>
         <span className="nexus-slide-art-index">0{activeSlide + 1}<i />04</span>
       </div>
+      <div className="nexus-home-slider-progress" aria-hidden="true"><i key={activeSlide} /></div>
     </section>
 
     <section className="nexus-home-watchlist" aria-label="Your market watchlist">
@@ -410,7 +411,7 @@ function MT5Connection({ accessToken }) {
     const refreshed = await supabase.auth.refreshSession();
     if (refreshed.error) throw refreshed.error;
     const token = refreshed.data?.session?.access_token || accessToken;
-    if (!token) throw new Error('Your YUJAY login session could not be read. Refresh the page and try again.');
+    if (!token) throw new Error('Your NEXUSEL login session could not be read. Refresh the page and try again.');
     return token;
   }
 
@@ -474,7 +475,7 @@ function MT5Connection({ accessToken }) {
       <div>
         <span className="eyebrow">PLATFORM BRIDGE</span>
         <h2>MetaTrader 5 connection</h2>
-        <p>Pair your MT5 terminal with your YUJAY account using a short-lived one-time code.</p>
+        <p>Pair your MT5 terminal with your NEXUSEL account using a short-lived one-time code.</p>
       </div>
     </div>
 
@@ -629,9 +630,10 @@ function App() {
   }, [])
 
   useEffect(() => {
+    if (!authReady) return undefined
     const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 10000)
     return () => window.clearTimeout(welcomeTimer)
-  }, [])
+  }, [authReady])
 
   useEffect(() => {
     if (!user) {
@@ -766,21 +768,21 @@ function App() {
     event.preventDefault()
     await askAssistant(assistantQuestion)
   }
-  if (!authReady) return <>{showWelcome && <WelcomeSplash />}<div className="auth-loading">Loading YUJAY Trading Nexus…</div></>
+  if (!authReady) return <>{showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}<div className="auth-loading">Loading NEXUSEL…</div></>
   if (!user) return <>
     <Auth message={accountMessage} />
-    {showWelcome && <WelcomeSplash />}
+    {showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}
   </>
 
   return <div className="app-shell">
     <NexusAmbientBackground />
-    {showWelcome && <WelcomeSplash />}
+    {showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}
 
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
-      <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="YUJAY Nexus" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
+      <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="NEXUSEL" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
       <div className="nav-label">WORKSPACE</div>
       <nav>{navigation.map(item => { const Icon = item.icon; return <button key={item.id} className={'nav-item ' + (active === item.id ? 'active' : '')} onClick={() => navigate(item.id)}><Icon size={18} /><span>{item.label}</span></button> })}</nav>
-      <div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17} /><span>Risk-aware trading<br /><small>Plan before you trade.</small></span></div><small className="version">YUJAY Trading Nexus · v2.0</small></div>
+      <div className="sidebar-bottom"><div className="secure-note"><ShieldCheck size={17} /><span>Risk-aware trading<br /><small>Plan before you trade.</small></span></div><small className="version">NEXUSEL · v2.0</small></div>
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
@@ -817,7 +819,7 @@ function App() {
         {active === 'mt5' && <MT5Connection accessToken={accessToken} />}
         {active === 'assistant' && <section className={"panel assistant-panel " + (assistantExpanded ? "assistant-expanded" : "")}>
           <div className="assistant-heading">
-            <div><span className="eyebrow">AI WORKSPACE</span><h2>YUJAY Trading Assistant</h2></div>
+            <div><span className="eyebrow">AI WORKSPACE</span><h2>NEXUSEL Trading Assistant</h2></div>
             <div className="assistant-actions">
               {assistantExpanded
                 ? <button type="button" className="assistant-tool-button" onClick={() => setAssistantExpanded(false)}>← Back</button>
@@ -825,7 +827,7 @@ function App() {
               <button type="button" className="assistant-tool-button clear" onClick={() => { setAssistantMessages([]); setAssistantError(''); setAssistantQuestion(''); }}>Clear chat</button>
             </div>
           </div>
-          <p className="muted">Ask trading questions, explore strategies and request current-market analysis. YUJAY retrieves fresh BiQuote candles for the instrument and timeframe requested in each message.</p>
+          <p className="muted">Ask trading questions, explore strategies and request current-market analysis. NEXUSEL retrieves fresh BiQuote candles for the instrument and timeframe requested in each message.</p>
           <div className="assistant-controls">
             <label className="assistant-instrument">Selected instrument
               <select value={assistantInstrument} onChange={e => { setAssistantInstrument(e.target.value); }}>{instruments.map(x => <option key={x}>{x}</option>)}</select>
@@ -842,13 +844,13 @@ function App() {
               const decision = item.role === 'assistant' ? item.text.match(/TRADE DECISION:\s*(BUY|SELL|WAIT|NO TRADE)/i) : null;
               return <div key={index} className={'assistant-message-row ' + item.role + (liveVoiceState === 'speaking' && item.role === 'assistant' && index === assistantMessages.length - 1 ? ' is-speaking' : '')}>
                 <article className={'assistant-message ' + item.role}>
-                  <b>{item.role === 'user' ? 'You' : 'YUJAY AI'}</b>
+                  <b>{item.role === 'user' ? 'You' : 'NEXUSEL AI'}</b>
                   <p>{item.text}</p>
                 </article>
                 {decision && <div className={'assistant-decision decision-' + decision[1].toLowerCase().replace(' ', '-')}>TRADE DECISION · {decision[1].toUpperCase()}</div>}
               </div>;
             })}
-            {assistantLoading && <div className="assistant-thinking">YUJAY AI is thinking…</div>}
+            {assistantLoading && <div className="assistant-thinking">NEXUSEL AI is thinking…</div>}
           </div>
           {assistantError && <p className="assistant-error" role="alert">{assistantError}</p>}
           <form className="assistant-compose" onSubmit={sendAssistantMessage}>
@@ -879,7 +881,7 @@ function App() {
         {active === 'security' && <SecurityCentre user={user} />}
         {active === 'settings' && <SettingsCentre user={user} />}
         {active === 'help' && <HelpLegal />}
-        <footer className="page-footer">YUJAY Trading Nexus 2.0 <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
+        <footer className="page-footer">NEXUSEL <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
       </div>
     </main>
   </div>

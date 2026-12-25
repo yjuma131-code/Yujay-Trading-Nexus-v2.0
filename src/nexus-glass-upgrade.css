@@ -1,4 +1,4 @@
-/* YUJAY NEXUS — Glass Interface Upgrade
+/* NEXUSEL NEXUS — Glass Interface Upgrade
    Applied as a scoped visual layer over the existing React application.
    Existing routes, components, integrations and trading behaviour remain intact. */
 :root{
@@ -153,7 +153,7 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
 
 /* Two broad, soft light fields travel across the full background.
    Hue rotation is part of the movement, not a separate static colour switch. */
-html[data-nexus-hue-shift] body::before{
+html[data-nexus-hue-shift="on"] body::before{
   inset:-24%!important;
   opacity:calc(var(--nx-theme-glow,.42) + .12)!important;
   filter:blur(54px) saturate(145%)!important;
@@ -166,7 +166,7 @@ html[data-nexus-hue-shift] body::before{
   animation:nxAuroraFlow var(--nx-animation-speed,14s) ease-in-out infinite alternate!important;
   will-change:transform,filter,background-position;
 }
-html[data-nexus-hue-shift] body::after{
+html[data-nexus-hue-shift="on"] body::after{
   content:"";
   position:fixed;
   inset:-30%;
@@ -273,7 +273,7 @@ body::after{z-index:0}
   body::after{filter:blur(58px)}
 }
 @media(prefers-reduced-motion:reduce){
-  html[data-nexus-hue-shift] body::before,html[data-nexus-hue-shift] body::after{animation:none!important}
+  html[data-nexus-hue-shift="on"] body::before,html[data-nexus-hue-shift="on"] body::after{animation:none!important}
 }
 html[data-nexus-motion="reduced"] body::before,html[data-nexus-motion="reduced"] body::after{animation:none!important}
 
@@ -347,3 +347,23 @@ html[data-nexus-motion="reduced"] body::before,html[data-nexus-motion="reduced"]
 }
 html[data-nexus-motion="reduced"] .nx-ambient-orb,
 html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
+
+
+/* User-controlled ambience and glass finish; defaults preserve the existing look. */
+html[data-nexus-ambient="off"] .nx-ambient-bg{display:none!important}
+html[data-nexus-ambient="off"] body{background-image:none!important;background-color:#07060d!important}
+html[data-nexus-ambient="off"] body::before,
+html[data-nexus-ambient="off"] body::after{opacity:0!important;animation:none!important}
+html[data-nexus-glass-style="light"]{--nx-glass-style-opacity:.78;--nx-glass-style-blur:.82;--nx-glass-radius:22px}
+html[data-nexus-glass-style="balanced"]{--nx-glass-style-opacity:1;--nx-glass-style-blur:1;--nx-glass-radius:26px}
+html[data-nexus-glass-style="deep"]{--nx-glass-style-opacity:1.45;--nx-glass-style-blur:1.12;--nx-glass-radius:24px}
+html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:2.2;--nx-glass-style-blur:.72;--nx-glass-radius:20px}
+.page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,
+.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
+.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
+.legal-topic,.community-post,.community-compose,.community-guidelines){
+  background-color:rgba(8,15,26,calc(var(--nx-glass-opacity,.34) * var(--nx-glass-style-opacity,1)))!important;
+  backdrop-filter:blur(calc(var(--nx-theme-blur,24px) * var(--nx-glass-style-blur,1))) saturate(155%)!important;
+  -webkit-backdrop-filter:blur(calc(var(--nx-theme-blur,24px) * var(--nx-glass-style-blur,1))) saturate(155%)!important;
+}

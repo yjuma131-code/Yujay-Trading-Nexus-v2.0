@@ -30,7 +30,7 @@ export function PerformanceCentre({ trades = [] }) {
   const recent = [...closed].slice(0, 10).reverse()
   const maxAbs = Math.max(1, ...recent.map(t => Math.abs(Number(t.profitLoss))))
   return <section className="panel">
-    <span className="eyebrow">YUJAY INSIGHTS / PERFORMANCE</span><h2>Performance centre</h2>
+    <span className="eyebrow">NEXUSEL INSIGHTS / PERFORMANCE</span><h2>Performance centre</h2>
     <p className="muted">A factual review of the closed trades recorded in your journal. Results are only as complete as the data you enter.</p>
     <div className="stats-grid module-stats">
       <Stat label="Net recorded P/L" value={money(stats.net)} note={closed.length + ' closed trades with P/L'} icon={Wallet} />
@@ -395,11 +395,11 @@ export function CommunityHub({ user }) {
   }
 
   const moderator = ['moderator','admin'].includes(profile?.role)
-  if (!user?.id) return <section className="panel community-panel"><span className="eyebrow">YUJAY COMMUNITY</span><h2>Community</h2><div className="community-empty">Sign in to join discussions and view member posts.</div></section>
+  if (!user?.id) return <section className="panel community-panel"><span className="eyebrow">NEXUSEL COMMUNITY</span><h2>Community</h2><div className="community-empty">Sign in to join discussions and view member posts.</div></section>
 
   return <section className="panel community-panel">
     <div className="community-heading">
-      <div><span className="eyebrow">YUJAY COMMUNITY / MEMBER NETWORK</span><h2>Community</h2><p>Share ideas, learn together and discuss your trading process. No guaranteed-profit claims or requests for account credentials.</p></div>
+      <div><span className="eyebrow">NEXUSEL COMMUNITY / MEMBER NETWORK</span><h2>Community</h2><p>Share ideas, learn together and discuss your trading process. No guaranteed-profit claims or requests for account credentials.</p></div>
       <button className="community-refresh" type="button" onClick={loadFeed} aria-label="Refresh community feed">↻ Refresh</button>
     </div>
     <div className="community-toolbar"><span className="community-avatar">{(profile?.display_name || 'T').slice(0,1).toUpperCase()}</span><div><b>{profile?.display_name || 'Your profile'}</b><small>{moderator ? 'Community moderator' : 'Community member'}</small></div><span className="community-member-tag">{moderator ? profile.role.toUpperCase() : "MEMBER"}</span></div>
@@ -430,7 +430,14 @@ const DEFAULT_NEXUS_PREFS = {
   confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
   browserAlerts: false, weeklySummary: true, reduceMotion: false,
   accentColor: '#7C3AED', accentColor2: '#2563EB',
-  glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true
+  glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true,
+  ambientEnabled: true, glassStyle: 'balanced',
+  chartBackground: '#0b111c', bullishColor: '#26a69a', bearishColor: '#ef5350',
+  bullishBorderColor: '#26a69a', bearishBorderColor: '#ef5350',
+  bullishWickColor: '#26a69a', bearishWickColor: '#ef5350',
+  chartGridVisible: true, chartGridStyle: 'dotted',
+  chartShowVolume: true, chartShowLegend: true,
+  chartShowTopToolbar: true, chartShowSideToolbar: true
 }
 function readNexusPreferences() {
   try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
@@ -449,7 +456,7 @@ function NexusPreferences() {
     setSaved(false)
   }
   function resetAppearance() {
-    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: false }
+    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: false, ambientEnabled: true, glassStyle: 'balanced' }
     setPrefs(next)
     try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); setSaved(true) } catch { setSaved(false) }
   }
@@ -459,6 +466,8 @@ function NexusPreferences() {
       document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
       document.documentElement.dataset.nexusDensity = prefs.density
       document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
+      document.documentElement.dataset.nexusAmbient = prefs.ambientEnabled ? 'on' : 'off'
+      document.documentElement.dataset.nexusGlassStyle = prefs.glassStyle || 'balanced'
       setSaved(true)
     } catch { setSaved(false) }
   }
@@ -484,13 +493,17 @@ function NexusPreferences() {
     document.documentElement.style.setProperty('--nx-glass-opacity', String(opacity / 100))
     document.documentElement.style.setProperty('--nx-animation-speed', speed + 's')
     document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
-  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors])
+    document.documentElement.dataset.nexusAmbient = prefs.ambientEnabled ? 'on' : 'off'
+    document.documentElement.dataset.nexusGlassStyle = prefs.glassStyle || 'balanced'
+  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors, prefs.ambientEnabled, prefs.glassStyle])
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
   return <div className="nexus-preferences">
     <section className="nexus-settings-group"><header><Activity size={18}/><span><b>Workspace &amp; appearance</b><small>Control how the Nexus interface feels and behaves.</small></span></header><div className="nexus-settings-grid">
       {choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}
       {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}
+      {toggle('ambientEnabled','Ambient background','Show or hide the moving background atmosphere.')}
+      {choice('glassStyle','Glass finish','Choose the depth of existing glass panels.',[{value:'light',label:'Light'},{value:'balanced',label:'Balanced'},{value:'deep',label:'Deep'},{value:'solid',label:'Solid'}])}
       <div className="nexus-glass-customizer">
         <div className="nexus-glass-color-row">
           <label className="nexus-theme-control"><span><b>Primary glow</b><small>First ambient accent colour.</small></span><input aria-label="Primary glow colour" type="color" value={prefs.accentColor} onChange={e=>change('accentColor',e.target.value)}/></label>
@@ -513,6 +526,23 @@ function NexusPreferences() {
     <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
       {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
       {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
+      <div className="nexus-glass-customizer nexus-chart-customizer">
+        <div className="nexus-glass-color-row">
+          <label className="nexus-theme-control"><span><b>Chart background</b><small>TradingView chart canvas.</small></span><input aria-label="Chart background colour" type="color" value={prefs.chartBackground} onChange={e=>change('chartBackground',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bullish candles</b><small>Rising candle colour.</small></span><input aria-label="Bullish candle colour" type="color" value={prefs.bullishColor} onChange={e=>change('bullishColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bearish candles</b><small>Falling candle colour.</small></span><input aria-label="Bearish candle colour" type="color" value={prefs.bearishColor} onChange={e=>change('bearishColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bullish border</b><small>Rising candle outline.</small></span><input aria-label="Bullish candle border colour" type="color" value={prefs.bullishBorderColor} onChange={e=>change('bullishBorderColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bearish border</b><small>Falling candle outline.</small></span><input aria-label="Bearish candle border colour" type="color" value={prefs.bearishBorderColor} onChange={e=>change('bearishBorderColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bullish wick</b><small>Rising candle wick.</small></span><input aria-label="Bullish candle wick colour" type="color" value={prefs.bullishWickColor} onChange={e=>change('bullishWickColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bearish wick</b><small>Falling candle wick.</small></span><input aria-label="Bearish candle wick colour" type="color" value={prefs.bearishWickColor} onChange={e=>change('bearishWickColor',e.target.value)}/></label>
+        </div>
+        {choice('chartGridStyle','Grid line style','Choose the appearance of visible chart grid lines.',[{value:'dotted',label:'Dotted'},{value:'solid',label:'Solid'}])}
+        {toggle('chartGridVisible','Chart grid','Show or hide horizontal and vertical chart grid lines.')}
+        {toggle('chartShowVolume','Volume bars','Show the chart volume panel when the symbol provides volume data.')}
+        {toggle('chartShowLegend','Chart legend','Show or hide the chart legend.')}
+        {toggle('chartShowTopToolbar','Top chart toolbar','Show or hide the top chart toolbar.')}
+        {toggle('chartShowSideToolbar','Side drawing toolbar','Show or hide the side drawing toolbar.')}
+      </div>
       {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
       {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}</div><p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p></section>
     <section className="nexus-settings-group"><header><Bell size={18}/><span><b>Notifications</b><small>Choose which optional alerts Nexus may show.</small></span></header><div className="nexus-settings-grid">
@@ -543,7 +573,7 @@ export function SettingsCentre({ user }) {
     <div className="module-metric-grid settings-details"><div><small>Display name</small><b>{user?.user_metadata?.full_name || user?.user_metadata?.name || 'Not provided'}</b></div><div><small>Email address</small><b>{user?.email || 'Unavailable'}</b></div><div><small>Account ID</small><b>{user?.id ? user.id.slice(0, 8) + '…' : 'Unavailable'}</b></div></div>
     <NexusPreferences />
     <div className="module-note"><b>Password and sign-in</b><p>Request a password reset link for the email address on this account. Google sign-in users can continue managing their Google password through Google.</p><button className="primary-button" type="button" onClick={sendReset} disabled={busy || !user?.email}>{busy ? 'Requesting…' : 'Email me a password reset link'}</button>{message && <p className="module-success">{message}</p>}{error && <p className="assistant-error">{error}</p>}</div>
-    <p className="disclaimer"><ShieldCheck size={16} /> Keep your password private. YUJAY support will never need your password or one-time sign-in code.</p>
+    <p className="disclaimer"><ShieldCheck size={16} /> Keep your password private. NEXUSEL support will never need your password or one-time sign-in code.</p>
   </section>
 }
 
@@ -565,7 +595,7 @@ export function HelpLegal() {
   return <section className="panel">
     <span className="eyebrow">SUPPORT / POLICIES</span><h2>Help &amp; legal</h2>
     <div className="lesson-list">
-      <details className="legal-topic" open><summary>How to use YUJAY<ChevronRight size={15}/></summary><p>Start in the Nexus Terminal to inspect a chart, prepare your plan in Nexus Labs, calculate position risk, then record the result in Nexus Journal. Review your process in Nexus Insights.</p></details>
+      <details className="legal-topic" open><summary>How to use NEXUSEL<ChevronRight size={15}/></summary><p>Start in the Nexus Terminal to inspect a chart, prepare your plan in Nexus Labs, calculate position risk, then record the result in Nexus Journal. Review your process in Nexus Insights.</p></details>
       <details className="legal-topic" open><summary>Data and accuracy<ChevronRight size={15}/></summary><p>Market quotes and candles are third-party indicative data. They may be delayed, stale, incomplete or unavailable and can differ from your broker. Always verify executable prices with your broker.</p></details>
       <details className="legal-topic" open><summary>Privacy and account data<ChevronRight size={15}/></summary><p>Your journal is associated with your signed-in account and protected by database row-level security. Do not record passwords, payment details or other secrets in journal notes.</p></details>
       <details className="legal-topic" open><summary>Risk disclosure<ChevronRight size={15}/></summary><p>Trading leveraged products can result in losses, including losses that may exceed expectations. Educational material and AI-generated explanations are not personalised financial advice, trade instructions or guarantees of profit.</p></details>

@@ -63,13 +63,21 @@ const TRADINGVIEW_SYMBOLS = {
   },
 };
 
+const DEFAULT_TIMEFRAME_VALUES = { '15m':'15', '1H':'60', '4H':'240', '1D':'D', '1W':'W' };
+function readDefaultTimeframe() {
+  try {
+    const preferences = JSON.parse(localStorage.getItem('yujay-nexus-preferences-v1') || '{}');
+    return DEFAULT_TIMEFRAME_VALUES[preferences.defaultTimeframe] || '60';
+  } catch { return '60'; }
+}
+
 export default function MarketWorkspace({ selectedSymbol }) {
   const [group, setGroup] = useState('Forex');
   const [symbol, setSymbol] = useState('EUR/USD');
   const [dataStatus, setDataStatus] = useState('checking');
   const [candleInfo, setCandleInfo] = useState(null);
   const [chartExpanded, setChartExpanded] = useState(false);
-  const [timeframe, setTimeframe] = useState('60');
+  const [timeframe, setTimeframe] = useState(readDefaultTimeframe);
   const [watchlist, setWatchlist] = useState(readWatchlist);
   const [watchlistExpanded, setWatchlistExpanded] = useState(false);
   const [watchlistChoice, setWatchlistChoice] = useState('');
@@ -205,7 +213,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
             const message = `${alert.symbol} reached ${alert.direction} ${alert.target}. Latest indicative price: ${Number(alert.triggeredPrice).toLocaleString()}.`;
             setAlertMessage(message);
             if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-              try { new Notification('YUJAY price alert', { body: message }); } catch { /* In-page alert remains available. */ }
+              try { new Notification('NEXUSEL price alert', { body: message }); } catch { /* In-page alert remains available. */ }
             }
           }
         }
@@ -263,7 +271,7 @@ export default function MarketWorkspace({ selectedSymbol }) {
       </div>
     </div>
     {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} interval={timeframe} label={symbol + ' candlestick chart'} /> : <div className="chart-shell chart-empty"><b>Chart mapping unavailable</b><span>TradingView does not currently have a configured chart symbol for {symbol} in this workspace.</span></div>}
-    <div className="chart-expand-row"><span className="market-data-status"><b>YUJAY AI DATA:</b> {dataStatus === 'checking' ? 'Checking market feed…' : dataStatus === 'connected' ? `Connected · ${candleInfo?.count || 0} hourly candles` : 'Market feed temporarily unavailable'}</span><button type="button" className="chart-expand-button" onClick={() => setChartExpanded(true)} aria-label="Expand TradingView chart" title="Expand chart">⛶ Full screen</button></div>
+    <div className="chart-expand-row"><span className="market-data-status"><b>NEXUSEL AI DATA:</b> {dataStatus === 'checking' ? 'Checking market feed…' : dataStatus === 'connected' ? `Connected · ${candleInfo?.count || 0} hourly candles` : 'Market feed temporarily unavailable'}</span><button type="button" className="chart-expand-button" onClick={() => setChartExpanded(true)} aria-label="Expand TradingView chart" title="Expand chart">⛶ Full screen</button></div>
     {chartExpanded && <div className="chart-fullscreen" role="dialog" aria-modal="true" aria-label={symbol + ' full-screen TradingView chart'}>
       <div className="chart-fullscreen-toolbar"><button type="button" className="chart-back-button" onClick={() => setChartExpanded(false)}>← Back to terminal</button><strong>{symbol} · {timeframe === 'D' ? 'Daily' : timeframe === 'W' ? 'Weekly' : timeframe === '60' ? '1 hour' : timeframe === '240' ? '4 hours' : timeframe + ' minutes'}</strong></div>
       {tradingViewSymbol ? <MarketChart symbol={tradingViewSymbol} interval={timeframe} label={symbol + ' full-screen candlestick chart'} /> : <div className="chart-shell chart-empty">Chart mapping unavailable</div>}
