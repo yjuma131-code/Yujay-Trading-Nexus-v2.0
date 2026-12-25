@@ -27,7 +27,13 @@ try {
   document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
   if (saved.density) document.documentElement.dataset.nexusDensity = saved.density
   document.documentElement.dataset.nexusMotion = saved.reduceMotion === true ? 'reduced' : 'full'
-  const accent2 = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor2 || '') ? saved.accentColor2 : '#2563EB'
+  const accent2 = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor2 || '') ? saved.accentColor2.toUpperCase() : '#2563EB'
+  const accent3 = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor3 || '') ? saved.accentColor3.toUpperCase() : '#22D3EE'
+  const accent4 = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor4 || '') ? saved.accentColor4.toUpperCase() : '#EC4899'
+  const accentCount = [2,3,4].includes(Number(saved.accentCount)) ? Number(saved.accentCount) : 2
+  document.documentElement.style.setProperty('--nx-theme-accent-3', accentCount >= 3 ? accent3 : accent)
+  document.documentElement.style.setProperty('--nx-theme-accent-4', accentCount >= 4 ? accent4 : accent2)
+  document.documentElement.dataset.nexusTheme = saved.themeMode === 'light' ? 'light' : 'dark'
   const glassOpacity = clampPreference(saved.glassOpacity, 34, 12, 75)
   document.documentElement.style.setProperty('--nx-glass-opacity', String(glassOpacity / 100))
   const animationSpeed = clampPreference(saved.animationSpeed, 14, 1, 30)
