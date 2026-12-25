@@ -482,7 +482,7 @@ function NexusPreferences() {
     const glow = Math.min(100, Math.max(10, Number(prefs.glowIntensity ?? 75)))
     const blur = Math.min(42, Math.max(6, Number(prefs.glassBlur ?? 24)))
     const opacity = Math.min(75, Math.max(12, Number(prefs.glassOpacity ?? 34)))
-    const speed = Math.min(30, Math.max(5, Number(prefs.animationSpeed ?? 14)))
+    const speed = Math.min(30, Math.max(1, Number(prefs.animationSpeed ?? 14)))
     document.documentElement.style.setProperty('--nx-user-accent', accent)
     document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
     document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
@@ -512,7 +512,7 @@ function NexusPreferences() {
         <label className="nexus-glass-range"><span><b>Ambient brightness</b><output>{prefs.glowIntensity}%</output></span><input type="range" min="10" max="100" value={prefs.glowIntensity} onChange={e=>change('glowIntensity',Number(e.target.value))}/></label>
         <label className="nexus-glass-range"><span><b>Glass blur</b><output>{prefs.glassBlur}px</output></span><input type="range" min="6" max="42" value={prefs.glassBlur} onChange={e=>change('glassBlur',Number(e.target.value))}/></label>
         <label className="nexus-glass-range"><span><b>Glass opacity</b><output>{prefs.glassOpacity}%</output></span><input aria-label="Glass opacity" type="range" min="12" max="75" step="1" value={prefs.glassOpacity} onChange={e=>change('glassOpacity',Number(e.target.value))}/></label>
-        <label className="nexus-glass-range"><span><b>Animation speed</b><output>{prefs.animationSpeed}s</output></span><input aria-label="Animation speed" type="range" min="5" max="30" step="1" value={prefs.animationSpeed} onChange={e=>change('animationSpeed',Number(e.target.value))}/></label>
+        <label className="nexus-glass-range"><span><b>Animation speed</b><output>{prefs.animationSpeed}s · {prefs.animationSpeed <= 2 ? 'Very fast' : prefs.animationSpeed <= 5 ? 'Fast' : prefs.animationSpeed <= 14 ? 'Balanced' : 'Slow'}</output></span><input aria-label="Animation speed in seconds (1 is fastest, 30 is slowest)" type="range" min="1" max="30" step="1" value={prefs.animationSpeed} onChange={e=>change('animationSpeed',Number(e.target.value))}/><small>1 second is the fastest colour cycle; 30 seconds is the slowest.</small></label>
         <label className="nexus-glass-shift"><span><b>Auto-shift colours</b><small>Flow moving aurora colours across the workspace. This affects appearance only.</small></span><input type="checkbox" checked={!!prefs.autoShiftColors} onChange={e=>change('autoShiftColors',e.target.checked)}/></label>
         <div className="nexus-glass-presets" aria-label="Colour presets">
           <span>Quick presets</span>
