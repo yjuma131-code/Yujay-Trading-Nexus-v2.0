@@ -433,7 +433,11 @@ const DEFAULT_NEXUS_PREFS = {
   glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true,
   ambientEnabled: true, glassStyle: 'balanced',
   chartBackground: '#0b111c', bullishColor: '#26a69a', bearishColor: '#ef5350',
-  chartGridVisible: true
+  bullishBorderColor: '#26a69a', bearishBorderColor: '#ef5350',
+  bullishWickColor: '#26a69a', bearishWickColor: '#ef5350',
+  chartGridVisible: true, chartGridStyle: 'dotted',
+  chartShowVolume: true, chartShowLegend: true,
+  chartShowTopToolbar: true, chartShowSideToolbar: true
 }
 function readNexusPreferences() {
   try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
@@ -527,8 +531,17 @@ function NexusPreferences() {
           <label className="nexus-theme-control"><span><b>Chart background</b><small>TradingView chart canvas.</small></span><input aria-label="Chart background colour" type="color" value={prefs.chartBackground} onChange={e=>change('chartBackground',e.target.value)}/></label>
           <label className="nexus-theme-control"><span><b>Bullish candles</b><small>Rising candle colour.</small></span><input aria-label="Bullish candle colour" type="color" value={prefs.bullishColor} onChange={e=>change('bullishColor',e.target.value)}/></label>
           <label className="nexus-theme-control"><span><b>Bearish candles</b><small>Falling candle colour.</small></span><input aria-label="Bearish candle colour" type="color" value={prefs.bearishColor} onChange={e=>change('bearishColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bullish border</b><small>Rising candle outline.</small></span><input aria-label="Bullish candle border colour" type="color" value={prefs.bullishBorderColor} onChange={e=>change('bullishBorderColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bearish border</b><small>Falling candle outline.</small></span><input aria-label="Bearish candle border colour" type="color" value={prefs.bearishBorderColor} onChange={e=>change('bearishBorderColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bullish wick</b><small>Rising candle wick.</small></span><input aria-label="Bullish candle wick colour" type="color" value={prefs.bullishWickColor} onChange={e=>change('bullishWickColor',e.target.value)}/></label>
+          <label className="nexus-theme-control"><span><b>Bearish wick</b><small>Falling candle wick.</small></span><input aria-label="Bearish candle wick colour" type="color" value={prefs.bearishWickColor} onChange={e=>change('bearishWickColor',e.target.value)}/></label>
         </div>
+        {choice('chartGridStyle','Grid line style','Choose the appearance of visible chart grid lines.',[{value:'dotted',label:'Dotted'},{value:'solid',label:'Solid'}])}
         {toggle('chartGridVisible','Chart grid','Show or hide horizontal and vertical chart grid lines.')}
+        {toggle('chartShowVolume','Volume bars','Show the chart volume panel when the symbol provides volume data.')}
+        {toggle('chartShowLegend','Chart legend','Show or hide the chart legend.')}
+        {toggle('chartShowTopToolbar','Top chart toolbar','Show or hide the top chart toolbar.')}
+        {toggle('chartShowSideToolbar','Side drawing toolbar','Show or hide the side drawing toolbar.')}
       </div>
       {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
       {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}</div><p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p></section>
