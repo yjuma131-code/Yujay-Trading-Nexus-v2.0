@@ -102,3 +102,27 @@ html[data-nexus-motion="reduced"][data-nexus-ambient="off"] .nx-ambient-bg{
   animation:welcomeHalo 2.8s ease-in-out infinite alternate!important;
 }
 
+
+/* Reliable ten-second welcome intro. Kept independent from all motion settings
+   and OS reduced-motion preferences; only the user-facing Skip action shortens it. */
+.nexus-welcome{
+  display:flex!important;
+  visibility:visible!important;
+  opacity:1;
+  animation:welcomeFade 10s cubic-bezier(.2,.7,.2,1) both!important;
+  pointer-events:none;
+}
+.nexus-welcome.is-exiting{
+  animation:nexusWelcomeExit .45s ease forwards!important;
+}
+.nexus-welcome .nexus-welcome-skip{
+  pointer-events:auto!important;
+}
+@keyframes nexusWelcomeExit{
+  from{opacity:1;visibility:visible}
+  to{opacity:0;visibility:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+  .nexus-welcome{animation:welcomeFade 10s cubic-bezier(.2,.7,.2,1) both!important;animation-duration:10s!important}
+  .nexus-welcome.is-exiting{animation:nexusWelcomeExit .45s ease forwards!important;animation-duration:.45s!important}
+}
