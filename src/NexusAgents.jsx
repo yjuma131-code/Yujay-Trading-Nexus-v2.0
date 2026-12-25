@@ -391,7 +391,7 @@ export default function NexusAgents() {
           <div className="nax-code"><div><small className="nax-muted">ONE-TIME PAIRING CODE · EXPIRES IN 5 MINUTES</small><strong>{pairingCode}</strong></div><button type="button" className="nax-secondary" onClick={()=>{navigator.clipboard?.writeText(pairingCode)}}><Copy size={13}/> Copy code</button></div>
           <ol className="nax-steps">
             <li>Open the MT5 desktop terminal already logged into the broker account you want to connect.</li>
-            <li>Open the YUJAY Nexus Engine Expert Advisor settings and paste this code into <b>InpPairingCode</b>.</li>
+            <li>Open the NEXUSEL Engine Expert Advisor settings and paste this code into <b>InpPairingCode</b>.</li>
             <li>In MT5, allow WebRequest to <b>https://yujay-trading-nexus.onrender.com</b>, then attach the EA to a chart.</li>
             <li>Return here and refresh. The account will appear when its terminal sends a heartbeat.</li>
           </ol>
