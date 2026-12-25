@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import MarketWorkspace from './MarketWorkspace.jsx'
 import ChartSkillsLab from './ChartSkillsLab.jsx'
 import TradeTelemetryJournal from './TradeTelemetryJournal.jsx'
@@ -27,8 +27,8 @@ function NexusAmbientBackground() {
   </div>
 }
 
-function WelcomeSplash({ onSkip }) {
-  return <div className="nexus-welcome" role="status" aria-label="Welcome to NEXUSEL">
+function WelcomeSplash({ onSkip, isExiting = false }) {
+  return <div className={`nexus-welcome${isExiting ? ' is-exiting' : ''}`} role="status" aria-live="polite" aria-label="Welcome to NEXUSEL">
     <div className="nexus-welcome-grid" />
     <div className="nexus-scene-stars">{Array.from({ length: 14 }, (_, i) => <i key={i} />)}</div>
     <div className="nexus-galaxy-haze" aria-hidden="true" />
@@ -292,11 +292,11 @@ function Overview({ onNavigate, onSelectMarket, trades, userId, initialWatchlist
   const previousSlide = () => setActiveSlide(index => (index + slides.length - 1) % slides.length)
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
+    const timer = window.setTimeout(() => {
       setActiveSlide(index => (index + 1) % slides.length)
     }, 5000)
-    return () => window.clearInterval(timer)
-  }, [])
+    return () => window.clearTimeout(timer)
+  }, [activeSlide])
 
   const CurrentSlideIcon = slides[activeSlide].icon
   return <div className="nexus-home">
@@ -576,20 +576,40 @@ function App() {
   const [assistantExpanded, setAssistantExpanded] = useState(false)
   const [liveVoiceState, setLiveVoiceState] = useState('idle')
   const [showWelcome, setShowWelcome] = useState(true)
+  const [isWelcomeExiting, setIsWelcomeExiting] = useState(false)
+  const welcomeExitStarted = useRef(false)
+  const welcomeExitTimer = useRef(null)
+  const dismissWelcome = useCallback(() => {
+    if (welcomeExitStarted.current) return
+    welcomeExitStarted.current = true
+    setIsWelcomeExiting(true)
+    welcomeExitTimer.current = window.setTimeout(() => {
+      setShowWelcome(false)
+      welcomeExitTimer.current = null
+    }, 450)
+  }, [])
+  useEffect(() => {
+    const timer = window.setTimeout(dismissWelcome, 4500)
+    return () => {
+      window.clearTimeout(timer)
+      if (welcomeExitTimer.current !== null) window.clearTimeout(welcomeExitTimer.current)
+    }
+  }, [dismissWelcome])
   useEffect(() => {
     const host = document.querySelector('.page-content')
     if (!host) return
     const selector = '.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,.legal-topic,.community-post,.community-compose,.community-guidelines'
+    const canTilt = window.matchMedia('(hover: hover) and (pointer: fine)').matches
     const reduced = () => document.documentElement.dataset.nexusMotion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     function move(event) {
-      if (reduced()) return
+      if (!canTilt || reduced() || (event.pointerType !== 'mouse' && event.pointerType !== 'pen')) return
       const card = event.target.closest?.(selector)
       if (!card || !host.contains(card)) return
       const rect = card.getBoundingClientRect()
       if (!rect.width || !rect.height) return
       const x = (event.clientX - rect.left) / rect.width
       const y = (event.clientY - rect.top) / rect.height
-      const intensity = event.pointerType === 'touch' ? 1.6 : 4.2
+      const intensity = 4.2
       card.classList.add('nx-tilt-active')
       card.style.setProperty('--nx-tilt-x', ((.5 - y) * intensity * 2).toFixed(2) + 'deg')
       card.style.setProperty('--nx-tilt-y', ((x - .5) * intensity * 2).toFixed(2) + 'deg')
@@ -607,9 +627,11 @@ function App() {
     }
     host.addEventListener('pointermove', move, { passive: true })
     host.addEventListener('pointerout', leave, { passive: true })
+    host.addEventListener('pointercancel', leave, { passive: true })
     return () => {
       host.removeEventListener('pointermove', move)
       host.removeEventListener('pointerout', leave)
+      host.removeEventListener('pointercancel', leave)
     }
   }, [active, user])
   useEffect(() => {
@@ -768,16 +790,16 @@ function App() {
     event.preventDefault()
     await askAssistant(assistantQuestion)
   }
-  if (!authReady) return <><NexusAmbientBackground />{showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}<div className="auth-loading">Loading NEXUSEL…</div></>
+  if (!authReady) return <><NexusAmbientBackground />{showWelcome && <WelcomeSplash onSkip={dismissWelcome} isExiting={isWelcomeExiting} />}<div className="auth-loading">Loading NEXUSEL…</div></>
   if (!user) return <>
     <NexusAmbientBackground />
     <Auth message={accountMessage} />
-    {showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}
+    {showWelcome && <WelcomeSplash onSkip={dismissWelcome} isExiting={isWelcomeExiting} />}
   </>
 
   return <div className="app-shell">
     <NexusAmbientBackground />
-    {showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}
+    {showWelcome && <WelcomeSplash onSkip={dismissWelcome} isExiting={isWelcomeExiting} />}
 
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="NEXUSEL" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>

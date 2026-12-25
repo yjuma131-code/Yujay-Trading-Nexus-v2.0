@@ -1340,6 +1340,14 @@ html,body{background:#07090d;color:#e5e9ef}
 .nexus-watchlist-dialog-foot .nexus-primary-cta:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:700px){.nexus-home-watchlist{padding:17px 13px 14px;margin:17px 0}.nexus-home-watchlist-heading h2{font-size:19px}.nexus-home-watchlist-heading p{max-width:220px;line-height:1.5}.nexus-home-watchlist .market-list-header,.nexus-home-watchlist .market-row{grid-template-columns:minmax(112px,1fr) minmax(88px,.85fr) minmax(90px,.85fr);gap:9px}.nexus-watchlist-options{grid-template-columns:repeat(2,minmax(0,1fr))}.nexus-watchlist-dialog{padding:17px}.nexus-watchlist-dialog-foot{align-items:flex-start;flex-direction:column}.nexus-watchlist-dialog-foot .nexus-primary-cta{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.nexus-home-slide-copy,.nexus-home-slide-art{animation:none!important}}
+html[data-nexus-motion="reduced"] .nexus-home-slide-copy,
+html[data-nexus-motion="reduced"] .nexus-home-slide-art,
+html[data-nexus-motion="reduced"] .nexus-slide-icon-wrap,
+html[data-nexus-motion="reduced"] .nexus-slide-art-orbit,
+html[data-nexus-motion="reduced"] .nexus-candles i,
+html[data-nexus-motion="reduced"] .nexus-robot-rings,
+html[data-nexus-motion="reduced"] .nexus-community-nodes i,
+html[data-nexus-motion="reduced"] .nexus-home-slider-progress i{animation:none!important;transition:none!important}
 
 
 /* Chart-first Nexus Terminal layout */
