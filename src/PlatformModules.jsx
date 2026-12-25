@@ -474,6 +474,10 @@ function NexusPreferences() {
     setPrefs(current => ({ ...current, accentColor: c1, accentColor2: c2, autoShiftColors: false }))
     setSaved(false)
   }
+  function applyRgbPreset() {
+    setPrefs(current => ({ ...current, accentColor: '#22C55E', accentColor2: '#F97316', autoShiftColors: true }))
+    setSaved(false)
+  }
   function resetAppearance() {
     const next = normalizeNexusPreferences({ ...prefs, reduceMotion: false, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true, ambientEnabled: true, glassStyle: 'balanced' })
     setPrefs(next)
@@ -536,6 +540,7 @@ function NexusPreferences() {
         <label className="nexus-glass-shift"><span><b>Auto-shift colours</b><small>Flow moving aurora colours across the workspace. This affects appearance only.</small></span><input type="checkbox" checked={!!prefs.autoShiftColors} onChange={e=>change('autoShiftColors',e.target.checked)}/></label>
         <div className="nexus-glass-presets" aria-label="Colour presets">
           <span>Quick presets</span>
+          <button type="button" className="nexus-rgb-preset" aria-label="RGB spectrum animated preset" title="RGB Spectrum" onClick={applyRgbPreset}><i /></button>
           <button type="button" aria-label="Violet and blue preset" onClick={()=>applyPreset('#7C3AED','#2563EB')}><i style={{background:'linear-gradient(135deg,#7C3AED,#2563EB)'}}/></button>
           <button type="button" aria-label="Ocean blue preset" onClick={()=>applyPreset('#145A8D','#3D91C7')}><i style={{background:'linear-gradient(135deg,#145A8D,#3D91C7)'}}/></button>
           <button type="button" aria-label="Emerald and cyan preset" onClick={()=>applyPreset('#10B981','#06B6D4')}><i style={{background:'linear-gradient(135deg,#10B981,#06B6D4)'}}/></button>
