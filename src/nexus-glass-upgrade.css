@@ -586,3 +586,25 @@ html[data-nexus-performance="performance"] .page-content :is(.panel,.stat-card,.
 @media(prefers-reduced-motion:reduce){
   html .nx-ambient-orb,html .nx-ambient-roller,html .page-content button{animation:none!important;transition:none!important}
 }
+
+
+/* Global animation-style presets also drive the matching interaction layer. */
+html[data-nexus-animation="pulse"] .page-content button:not(:disabled):hover{animation:nxPreferencePulse 1.15s ease-in-out infinite alternate}
+html[data-nexus-animation="fade"] .page-content{animation:nxPreferenceFade .24s ease both}
+html[data-nexus-animation="3d"] .page-content :is(.panel,.stat-card,.quick-card,.nax-card,.tt-card):hover{transform:perspective(1000px) rotateX(1.5deg) rotateY(-1.5deg) translateY(-2px)!important}
+html[data-nexus-bg-animation="pulse"] .nx-ambient-orb{animation:nxPreferencePulse 2.8s ease-in-out infinite alternate}
+html[data-nexus-bg-animation="none"] .nx-ambient-bg{display:none!important}
+html[data-nexus-motion="reduced"] .nx-ambient-bg{display:none!important}
+html[data-nexus-performance="performance"] .nx-ambient-bg{display:none!important}
+html[data-nexus-performance="performance"] .page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,.nexus-settings-group,
+.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,.nexus-slide-visual,.module-note,
+.nexus-settings-save,.econ-global-calendar,.legal-topic,.community-post,.community-compose,.community-guidelines){
+  background-image:none!important;
+}
+html[data-nexus-performance="balanced"] .page-content :is(.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,
+.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,.nexus-settings-group,
+.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,.nexus-slide-visual,.module-note,
+.nexus-settings-save,.econ-global-calendar,.legal-topic,.community-post,.community-compose,.community-guidelines){
+  box-shadow:0 14px 38px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
