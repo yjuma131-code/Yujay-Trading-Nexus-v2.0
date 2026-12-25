@@ -28,7 +28,7 @@ function NexusAmbientBackground() {
 }
 
 function WelcomeSplash({ onSkip }) {
-  return <div className="nexus-welcome" role="status" aria-label="Welcome to Nexus">
+  return <div className="nexus-welcome" role="status" aria-label="Welcome to NEXUSEL">
     <div className="nexus-welcome-grid" />
     <div className="nexus-scene-stars">{Array.from({ length: 14 }, (_, i) => <i key={i} />)}</div>
     <div className="nexus-galaxy-haze" aria-hidden="true" />
