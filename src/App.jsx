@@ -768,8 +768,9 @@ function App() {
     event.preventDefault()
     await askAssistant(assistantQuestion)
   }
-  if (!authReady) return <>{showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}<div className="auth-loading">Loading NEXUSEL…</div></>
+  if (!authReady) return <><NexusAmbientBackground />{showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}<div className="auth-loading">Loading NEXUSEL…</div></>
   if (!user) return <>
+    <NexusAmbientBackground />
     <Auth message={accountMessage} />
     {showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}
   </>
