@@ -42,7 +42,8 @@ export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', lab
       'mainSeriesProperties.candleStyle.borderDownColor': bearishBorder,
       'mainSeriesProperties.candleStyle.wickUpColor': bullishWick,
       'mainSeriesProperties.candleStyle.wickDownColor': bearishWick,
-      'paneProperties.vertGridProperties.style': preferences.chartGridStyle === 'solid' ? 0 : 1
+      'paneProperties.vertGridProperties.style': preferences.chartGridStyle === 'solid' ? 0 : 1,
+      'paneProperties.horzGridProperties.style': preferences.chartGridStyle === 'solid' ? 0 : 1
     };
     const script = document.createElement('script');
     script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
