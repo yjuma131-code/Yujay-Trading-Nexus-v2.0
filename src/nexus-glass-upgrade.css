@@ -608,3 +608,21 @@ html[data-nexus-performance="balanced"] .page-content :is(.panel,.stat-card,.qui
 .nexus-settings-save,.econ-global-calendar,.legal-topic,.community-post,.community-compose,.community-guidelines){
   box-shadow:0 14px 38px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.06)!important;
 }
+
+
+/* Make background-effect controls independent from panel and button motion. */
+html[data-nexus-decorative="off"] body::before,
+html[data-nexus-decorative="off"] body::after{display:none!important}
+html[data-nexus-bg-animation="none"] body::before,
+html[data-nexus-bg-animation="none"] body::after{animation:none!important}
+html[data-nexus-animation="circular"] .nx-ambient-orb,
+html[data-nexus-bg-animation="circular"] .nx-ambient-orb{animation:none!important}
+html[data-nexus-animation="floating"] .nx-ambient-roller,
+html[data-nexus-bg-animation="floating"] .nx-ambient-roller{animation:none!important}
+html[data-nexus-animation="sliding"] .nx-ambient-orb,
+html[data-nexus-animation="sliding"] .nx-ambient-roller,
+html[data-nexus-animation="fade"] .nx-ambient-orb,
+html[data-nexus-animation="fade"] .nx-ambient-roller,
+html[data-nexus-animation="3d"] .nx-ambient-orb,
+html[data-nexus-animation="3d"] .nx-ambient-roller{animation:none!important}
+html[data-nexus-bg-animation="pulse"] .nx-ambient-roller{animation:none!important}
