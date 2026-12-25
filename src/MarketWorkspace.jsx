@@ -63,13 +63,21 @@ const TRADINGVIEW_SYMBOLS = {
   },
 };
 
+const DEFAULT_TIMEFRAME_VALUES = { '15m':'15', '1H':'60', '4H':'240', '1D':'D', '1W':'W' };
+function readDefaultTimeframe() {
+  try {
+    const preferences = JSON.parse(localStorage.getItem('yujay-nexus-preferences-v1') || '{}');
+    return DEFAULT_TIMEFRAME_VALUES[preferences.defaultTimeframe] || '60';
+  } catch { return '60'; }
+}
+
 export default function MarketWorkspace({ selectedSymbol }) {
   const [group, setGroup] = useState('Forex');
   const [symbol, setSymbol] = useState('EUR/USD');
   const [dataStatus, setDataStatus] = useState('checking');
   const [candleInfo, setCandleInfo] = useState(null);
   const [chartExpanded, setChartExpanded] = useState(false);
-  const [timeframe, setTimeframe] = useState('60');
+  const [timeframe, setTimeframe] = useState(readDefaultTimeframe);
   const [watchlist, setWatchlist] = useState(readWatchlist);
   const [watchlistExpanded, setWatchlistExpanded] = useState(false);
   const [watchlistChoice, setWatchlistChoice] = useState('');
