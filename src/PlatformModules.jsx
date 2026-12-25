@@ -445,6 +445,43 @@ function readNexusPreferences(user) {
     return { ...DEFAULT_NEXUS_PREFS, ...local, ...remote }
   } catch { return { ...DEFAULT_NEXUS_PREFS } }
 }
+export function applyNexusPreferencesToDocument(next = DEFAULT_NEXUS_PREFS) {
+  const root = document.documentElement
+  const valid = value => /^#[0-9a-fA-F]{6}$/.test(value || '')
+  const accent = valid(next.accentColor) ? next.accentColor.toUpperCase() : '#145A8D'
+  const accent2 = valid(next.accentColor2) ? next.accentColor2.toUpperCase() : '#3D91C7'
+  const tint = valid(next.glassTint) ? next.glassTint.toUpperCase() : accent
+  const blur = Math.min(42, Math.max(0, Number(next.glassBlur ?? 22)))
+  const opacity = Math.min(78, Math.max(8, Number(next.glassOpacity ?? 34)))
+  const speed = Math.min(30, Math.max(5, Number(next.animationSpeed ?? 14)))
+  const radius = Math.min(36, Math.max(0, Number(next.panelRadius ?? 22)))
+  const motionOff = !next.animationsEnabled || next.reduceMotion || next.animationStyle === 'none'
+  root.style.setProperty('--nx-user-accent', accent)
+  root.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
+  root.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
+  root.style.setProperty('--nx-theme-accent-1', accent)
+  root.style.setProperty('--nx-theme-accent-2', accent2)
+  root.style.setProperty('--nx-theme-glow', String(Math.min(100, Math.max(0, Number(next.glowIntensity ?? 42))) / 100))
+  root.style.setProperty('--nx-theme-blur', blur + 'px')
+  root.style.setProperty('--nx-glass-opacity', String(opacity / 100))
+  root.style.setProperty('--nx-animation-speed', speed + 's')
+  root.style.setProperty('--nx-glass-radius', radius + 'px')
+  root.style.setProperty('--nx-glass-reflection', String(Math.min(100, Math.max(0, Number(next.glassReflection ?? 48))) / 100))
+  root.style.setProperty('--nx-glass-shine', String(Math.min(100, Math.max(0, Number(next.glassShine ?? 55))) / 100))
+  root.style.setProperty('--nx-glass-droplets', String(Math.min(100, Math.max(0, Number(next.dropletIntensity ?? 28))) / 100))
+  root.style.setProperty('--nx-glass-tint', tint)
+  root.dataset.nexusGlass = next.glassStyle || 'liquid'
+  root.dataset.nexusMotion = motionOff ? 'reduced' : 'full'
+  root.dataset.nexusDensity = next.density || 'comfortable'
+  root.dataset.nexusHueShift = next.autoShiftColors && !motionOff ? 'on' : 'off'
+  root.dataset.nexusAnimation = next.animationStyle || 'mixed'
+  root.dataset.nexusPerformance = next.performanceMode || 'balanced'
+  root.dataset.nexusDecorative = next.decorativeEffects === false ? 'off' : 'on'
+  root.dataset.nexusBgAnimation = next.backgroundAnimation || 'inherit'
+  root.dataset.nexusPanelAnimation = next.panelAnimation || 'inherit'
+  root.dataset.nexusButtonAnimation = next.buttonAnimation || 'inherit'
+  root.dataset.nexusTransition = next.pageTransition || 'inherit'
+}
 const GLASS_MATERIALS = [
   { value: 'liquid', label: 'Liquid glass', note: 'Glossy, fluid highlights and water-like depth.' },
   { value: 'frosted', label: 'Frosted glass', note: 'Soft diffusion with a calm, blurred surface.' },
@@ -486,43 +523,8 @@ function NexusPreferences({ user }) {
     setPrefs(current => ({ ...current, accentColor: c1, accentColor2: c2, glassTint: c1, autoShiftColors: false }))
     setSaved(false)
   }
-  function applyPreferences(next) {
-    const root = document.documentElement
-    const valid = value => /^#[0-9a-fA-F]{6}$/.test(value || '')
-    const accent = valid(next.accentColor) ? next.accentColor.toUpperCase() : '#145A8D'
-    const accent2 = valid(next.accentColor2) ? next.accentColor2.toUpperCase() : '#3D91C7'
-    const tint = valid(next.glassTint) ? next.glassTint.toUpperCase() : accent
-    const blur = Math.min(42, Math.max(0, Number(next.glassBlur ?? 22)))
-    const opacity = Math.min(78, Math.max(8, Number(next.glassOpacity ?? 34)))
-    const speed = Math.min(30, Math.max(5, Number(next.animationSpeed ?? 14)))
-    const radius = Math.min(36, Math.max(0, Number(next.panelRadius ?? 22)))
-    const motionOff = !next.animationsEnabled || next.reduceMotion || next.animationStyle === 'none'
-    root.style.setProperty('--nx-user-accent', accent)
-    root.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
-    root.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
-    root.style.setProperty('--nx-theme-accent-1', accent)
-    root.style.setProperty('--nx-theme-accent-2', accent2)
-    root.style.setProperty('--nx-theme-glow', String(Math.min(100, Math.max(0, Number(next.glowIntensity ?? 42))) / 100))
-    root.style.setProperty('--nx-theme-blur', blur + 'px')
-    root.style.setProperty('--nx-glass-opacity', String(opacity / 100))
-    root.style.setProperty('--nx-animation-speed', speed + 's')
-    root.style.setProperty('--nx-glass-radius', radius + 'px')
-    root.style.setProperty('--nx-glass-reflection', String(Math.min(100, Math.max(0, Number(next.glassReflection ?? 48))) / 100))
-    root.style.setProperty('--nx-glass-shine', String(Math.min(100, Math.max(0, Number(next.glassShine ?? 55))) / 100))
-    root.style.setProperty('--nx-glass-droplets', String(Math.min(100, Math.max(0, Number(next.dropletIntensity ?? 28))) / 100))
-    root.style.setProperty('--nx-glass-tint', tint)
-    root.dataset.nexusGlass = next.glassStyle || 'liquid'
-    root.dataset.nexusMotion = motionOff ? 'reduced' : 'full'
-    root.dataset.nexusDensity = next.density || 'comfortable'
-    root.dataset.nexusHueShift = next.autoShiftColors && !motionOff ? 'on' : 'off'
-    root.dataset.nexusAnimation = next.animationStyle || 'mixed'
-    root.dataset.nexusPerformance = next.performanceMode || 'balanced'
-    root.dataset.nexusDecorative = next.decorativeEffects === false ? 'off' : 'on'
-    root.dataset.nexusBgAnimation = next.backgroundAnimation || 'inherit'
-    root.dataset.nexusPanelAnimation = next.panelAnimation || 'inherit'
-    root.dataset.nexusButtonAnimation = next.buttonAnimation || 'inherit'
-    root.dataset.nexusTransition = next.pageTransition || 'inherit'
-  }
+  function applyPreferences(next) { applyNexusPreferencesToDocument(next) }
+
   useEffect(() => { applyPreferences(prefs) }, [prefs])
   async function persistPreferences(next) {
     const accountKey = NEXUS_PREFS_KEY + ':' + (user?.id || 'guest')
