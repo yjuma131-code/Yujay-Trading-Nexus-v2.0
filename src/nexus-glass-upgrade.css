@@ -8,6 +8,7 @@
   --nx-theme-blur:22px;
   --nx-glass-opacity:.34;
   --nx-animation-speed:14s;
+  --nx-orb-blur:88px;
   --nx-glass-line:rgba(190,210,235,.14);
   --nx-glass-edge:rgba(225,240,255,.19);
   --nx-glass-panel:rgba(12,18,30,.52);
@@ -377,6 +378,10 @@ html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:2.2;--nx-glass-sty
   animation-iteration-count:infinite,infinite;
   animation-direction:alternate,normal;
 }
+html[data-nexus-hue-shift="off"] .nx-ambient-orb-one{animation-name:nxOrbitalDriftOne}
+html[data-nexus-hue-shift="off"] .nx-ambient-orb-two{animation-name:nxOrbitalDriftTwo}
+html[data-nexus-hue-shift="off"] .nx-ambient-orb-three{animation-name:nxOrbitalDriftThree}
+html[data-nexus-hue-shift="off"] .nx-ambient-roller{animation-name:nxRollerSpin}
 .nx-ambient-orb-two{
   animation-duration:calc(var(--nx-animation-speed,14s) * 1.15),var(--nx-animation-speed,14s);
   animation-name:nxOrbitalDriftTwo,nxAuroraHue;
@@ -402,13 +407,14 @@ html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:2.2;--nx-glass-sty
   animation:nxRollerSpin calc(var(--nx-animation-speed,14s) * 1.25) linear infinite,nxRollerHue var(--nx-animation-speed,14s) linear infinite;
 }
 @keyframes nxAuroraHue{
-  0%{filter:blur(88px) hue-rotate(0deg) saturate(1.05)}
-  50%{filter:blur(88px) hue-rotate(180deg) saturate(1.35)}
-  100%{filter:blur(88px) hue-rotate(360deg) saturate(1.05)}
+  0%{filter:blur(var(--nx-orb-blur,88px)) hue-rotate(0deg) saturate(1.05)}
+  50%{filter:blur(var(--nx-orb-blur,88px)) hue-rotate(180deg) saturate(1.35)}
+  100%{filter:blur(var(--nx-orb-blur,88px)) hue-rotate(360deg) saturate(1.05)}
 }
 @keyframes nxRollerHue{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
 @media(max-width:760px){
-  .nx-ambient-orb-one,.nx-ambient-orb-two,.nx-ambient-orb-three{filter:blur(68px)}
+  :root{--nx-orb-blur:68px}
+  .nx-ambient-orb-one,.nx-ambient-orb-two,.nx-ambient-orb-three{filter:blur(var(--nx-orb-blur))}
   .nx-ambient-roller{opacity:calc(var(--nx-theme-glow,.42) * .2)}
 }
 @media(prefers-reduced-motion:reduce){
@@ -419,12 +425,21 @@ html[data-nexus-motion="reduced"] .nx-ambient-orb-two,
 html[data-nexus-motion="reduced"] .nx-ambient-orb-three,
 html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
 
-/* Cinematic welcome: give every visual its own clear zone on desktop and mobile. */
+/* Cinematic welcome: controller owns the exit; the old 10s CSS fade must not hide it early. */
 .nexus-welcome{
+  opacity:1;
+  visibility:visible;
+  animation:none!important;
+  transition:opacity .45s ease,visibility .45s ease;
   pointer-events:auto;
   padding:clamp(24px,4vh,46px) 18px 66px;
   gap:clamp(8px,1.7vh,16px);
   isolation:isolate;
+}
+.nexus-welcome.is-exiting{
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
 }
 .nexus-welcome::after{
   content:"";
@@ -466,3 +481,10 @@ html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
   .nexus-float-card-community{top:32%}
   .nexus-float-card-signal{bottom:13%}
 }
+
+
+/* Reduced-motion preference applies to the complete welcome scene and interactive card motion. */
+html[data-nexus-motion="reduced"] .nexus-welcome,
+html[data-nexus-motion="reduced"] .nexus-welcome *,
+html[data-nexus-motion="reduced"] .nexus-welcome::after,
+html[data-nexus-motion="reduced"] .page-content .nx-tilt-active{animation:none!important;transition:none!important;transform:none!important}
