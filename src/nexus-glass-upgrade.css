@@ -367,3 +367,102 @@ html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:2.2;--nx-glass-sty
   backdrop-filter:blur(calc(var(--nx-theme-blur,24px) * var(--nx-glass-style-blur,1))) saturate(155%)!important;
   -webkit-backdrop-filter:blur(calc(var(--nx-theme-blur,24px) * var(--nx-glass-style-blur,1))) saturate(155%)!important;
 }
+
+
+/* NEXUSEL animated colour atmosphere: fast, user-adjustable orbital motion. */
+.nx-ambient-orb-one{
+  animation-duration:var(--nx-animation-speed,14s),var(--nx-animation-speed,14s);
+  animation-name:nxOrbitalDriftOne,nxAuroraHue;
+  animation-timing-function:ease-in-out,linear;
+  animation-iteration-count:infinite,infinite;
+  animation-direction:alternate,normal;
+}
+.nx-ambient-orb-two{
+  animation-duration:calc(var(--nx-animation-speed,14s) * 1.15),var(--nx-animation-speed,14s);
+  animation-name:nxOrbitalDriftTwo,nxAuroraHue;
+  animation-timing-function:ease-in-out,linear;
+  animation-iteration-count:infinite,infinite;
+  animation-direction:alternate,normal;
+}
+.nx-ambient-orb-three{
+  animation-duration:calc(var(--nx-animation-speed,14s) * 1.35),var(--nx-animation-speed,14s);
+  animation-name:nxOrbitalDriftThree,nxAuroraHue;
+  animation-timing-function:ease-in-out,linear;
+  animation-iteration-count:infinite,infinite;
+  animation-direction:alternate,normal;
+}
+.nx-ambient-roller{
+  background:conic-gradient(from 0deg at 50% 50%,
+    transparent 0deg,rgba(124,58,237,.22) 34deg,transparent 66deg,
+    rgba(37,99,235,.22) 102deg,transparent 136deg,
+    rgba(6,182,212,.20) 166deg,transparent 198deg,
+    rgba(236,72,153,.19) 228deg,transparent 258deg,
+    rgba(249,115,22,.17) 288deg,transparent 318deg,
+    rgba(250,204,21,.13) 342deg,transparent 360deg);
+  animation:nxRollerSpin calc(var(--nx-animation-speed,14s) * 1.25) linear infinite,nxRollerHue var(--nx-animation-speed,14s) linear infinite;
+}
+@keyframes nxAuroraHue{
+  0%{filter:blur(88px) hue-rotate(0deg) saturate(1.05)}
+  50%{filter:blur(88px) hue-rotate(180deg) saturate(1.35)}
+  100%{filter:blur(88px) hue-rotate(360deg) saturate(1.05)}
+}
+@keyframes nxRollerHue{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+@media(max-width:760px){
+  .nx-ambient-orb-one,.nx-ambient-orb-two,.nx-ambient-orb-three{filter:blur(68px)}
+  .nx-ambient-roller{opacity:calc(var(--nx-theme-glow,.42) * .2)}
+}
+@media(prefers-reduced-motion:reduce){
+  .nx-ambient-orb-one,.nx-ambient-orb-two,.nx-ambient-orb-three,.nx-ambient-roller{animation:none!important}
+}
+html[data-nexus-motion="reduced"] .nx-ambient-orb-one,
+html[data-nexus-motion="reduced"] .nx-ambient-orb-two,
+html[data-nexus-motion="reduced"] .nx-ambient-orb-three,
+html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
+
+/* Cinematic welcome: give every visual its own clear zone on desktop and mobile. */
+.nexus-welcome{
+  pointer-events:auto;
+  padding:clamp(24px,4vh,46px) 18px 66px;
+  gap:clamp(8px,1.7vh,16px);
+  isolation:isolate;
+}
+.nexus-welcome::after{
+  content:"";
+  position:absolute;
+  z-index:0;
+  inset:-35% -55%;
+  pointer-events:none;
+  background:linear-gradient(112deg,transparent 40%,rgba(126,194,255,.035) 48%,rgba(189,225,255,.12) 50%,rgba(126,194,255,.035) 52%,transparent 60%);
+  transform:translateX(-55%) rotate(-8deg);
+  animation:nexusCinematicSweep 7.5s 1.2s ease-in-out infinite;
+}
+.nexus-laptop-art{margin:clamp(30px,7vh,72px) auto 0;width:min(48vw,300px)}
+.nexus-brand-lockup{margin-top:clamp(8px,2vh,20px)}
+.nexus-welcome-tagline{margin-top:clamp(4px,1vh,10px)}
+.nexus-float-card-market{top:24%;left:max(5%,calc(50% - 270px))}
+.nexus-float-card-community{top:34%;right:max(5%,calc(50% - 270px))}
+.nexus-float-card-signal{left:max(6%,calc(50% - 260px));bottom:19%}
+.nexus-welcome-skip{pointer-events:auto}
+@keyframes nexusCinematicSweep{
+  0%,12%{transform:translateX(-55%) rotate(-8deg);opacity:0}
+  30%{opacity:1}
+  72%{opacity:.65}
+  100%{transform:translateX(55%) rotate(-8deg);opacity:0}
+}
+@media(max-width:600px){
+  .nexus-welcome{padding:54px 12px 62px;gap:8px}
+  .nexus-laptop-art{width:min(48vw,205px);margin:clamp(28px,7vh,56px) auto 0}
+  .nexus-float-card-market{top:22%;left:3%;width:88px}
+  .nexus-float-card-community{top:38%;right:3%;max-width:128px}
+  .nexus-float-card-signal{left:4%;right:auto;bottom:17%}
+  .nexus-float-card{padding:7px 8px}
+  .nexus-brand-lockup{margin-top:8px}
+  .nexus-welcome-tagline{font-size:10px;text-align:center}
+}
+@media(max-height:700px){
+  .nexus-welcome{padding-top:22px;gap:6px}
+  .nexus-laptop-art{width:min(38vw,190px);margin-top:22px}
+  .nexus-float-card-market{top:14%}
+  .nexus-float-card-community{top:32%}
+  .nexus-float-card-signal{bottom:13%}
+}
