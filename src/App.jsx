@@ -578,6 +578,7 @@ function App() {
   useEffect(() => {
     const host = document.querySelector('.page-content')
     if (!host) return
+    if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return
     const selector = '.panel,.stat-card,.quick-card,.settings-card,.market-workspace-card,.module-disclosure,.nax-panel,.nax-card,.pulse-post,.tt-card,.planner-plan,.nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,.nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,.legal-topic,.community-post,.community-compose,.community-guidelines'
     const reduced = () => document.documentElement.dataset.nexusMotion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     function move(event) {
