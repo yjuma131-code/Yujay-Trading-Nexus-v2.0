@@ -35,7 +35,10 @@ html[data-nexus-motion="full"][data-nexus-ambient="on"] body::before{
 /* The welcome/loading scene is intentionally independent from all user
    motion preferences, speed controls, and OS reduced-motion settings. */
 html[data-nexus-motion="reduced"] .nx-ambient-bg,
-html[data-nexus-motion="reduced"] .nx-ambient-bg *,
+html[data-nexus-motion="reduced"] .nx-ambient-bg *{
+  animation:none!important;
+  transition:none!important;
+}
 html[data-nexus-motion="reduced"][data-nexus-ambient="off"] .nx-ambient-bg{
   display:none!important;
 }
