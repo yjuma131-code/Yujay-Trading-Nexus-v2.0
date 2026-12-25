@@ -479,7 +479,7 @@ function NexusPreferences() {
     setSaved(false)
   }
   function resetAppearance() {
-    const next = normalizeNexusPreferences({ ...prefs, reduceMotion: false, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true, ambientEnabled: true, glassStyle: 'balanced' })
+    const next = normalizeNexusPreferences({ ...prefs, themeMode: 'dark', accentCount: 2, accentColor: '#7C3AED', accentColor2: '#2563EB', accentColor3: '#22D3EE', accentColor4: '#EC4899', reduceMotion: false, glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true, ambientEnabled: true, glassStyle: 'balanced' })
     setPrefs(next)
     try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); setSaved(true) } catch { setSaved(false) }
   }
