@@ -412,7 +412,7 @@ function MT5Connection({ accessToken }) {
     const refreshed = await supabase.auth.refreshSession();
     if (refreshed.error) throw refreshed.error;
     const token = refreshed.data?.session?.access_token || accessToken;
-    if (!token) throw new Error('Your YUJAY login session could not be read. Refresh the page and try again.');
+    if (!token) throw new Error('Your NEXUSEL login session could not be read. Refresh the page and try again.');
     return token;
   }
 
@@ -476,7 +476,7 @@ function MT5Connection({ accessToken }) {
       <div>
         <span className="eyebrow">PLATFORM BRIDGE</span>
         <h2>MetaTrader 5 connection</h2>
-        <p>Pair your MT5 terminal with your YUJAY account using a short-lived one-time code.</p>
+        <p>Pair your MT5 terminal with your NEXUSEL account using a short-lived one-time code.</p>
       </div>
     </div>
 
@@ -771,7 +771,7 @@ function App() {
   if (!authReady) return <>{showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}<div className="auth-loading">Loading NEXUSEL…</div></>
   if (!user) return <>
     <Auth message={accountMessage} />
-    {showWelcome && <WelcomeSplash />}
+    {showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}
   </>
 
   return <div className="app-shell">
