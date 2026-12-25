@@ -776,7 +776,7 @@ function App() {
 
   return <div className="app-shell">
     <NexusAmbientBackground />
-    {showWelcome && <WelcomeSplash />}
+    {showWelcome && <WelcomeSplash onSkip={() => setShowWelcome(false)} />}
 
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="NEXUSEL" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
