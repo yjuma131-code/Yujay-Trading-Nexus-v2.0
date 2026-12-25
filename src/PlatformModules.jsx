@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, Activity, ArrowUpRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
+import { Bell, Activity, ArrowUpRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet, Palette, Sparkles, Gauge, SlidersHorizontal, RotateCcw } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
 function Stat({ label, value, note, icon: Icon }) {
@@ -425,101 +425,207 @@ export function CommunityHub({ user }) {
 }
 
 export const NEXUS_PREFS_KEY = 'yujay-nexus-preferences-v1'
-const DEFAULT_NEXUS_PREFS = {
+export const DEFAULT_NEXUS_PREFS = {
   density: 'comfortable', defaultTimeframe: '1H', chartStyle: 'candles',
   confirmBeforeActions: true, showMarketStatus: true, soundAlerts: false,
   browserAlerts: false, weeklySummary: true, reduceMotion: false,
-  accentColor: '#7C3AED', accentColor2: '#2563EB',
-  glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: true
+  accentColor: '#145A8D', accentColor2: '#3D91C7',
+  glowIntensity: 42, glassBlur: 22, glassOpacity: 34, animationSpeed: 14, autoShiftColors: false,
+  glassStyle: 'liquid', glassTint: '#145A8D', panelRadius: 22,
+  glassReflection: 48, glassShine: 55, dropletIntensity: 28,
+  animationsEnabled: true, animationStyle: 'mixed', animationIntensity: 'medium',
+  backgroundAnimation: 'inherit', panelAnimation: 'inherit', buttonAnimation: 'inherit', pageTransition: 'inherit',
+  performanceMode: 'balanced', decorativeEffects: true
 }
 function readNexusPreferences() {
   try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
-  catch { return DEFAULT_NEXUS_PREFS }
+  catch { return { ...DEFAULT_NEXUS_PREFS } }
 }
+const GLASS_MATERIALS = [
+  { value: 'liquid', label: 'Liquid glass', note: 'Glossy, fluid highlights and water-like depth.' },
+  { value: 'frosted', label: 'Frosted glass', note: 'Soft diffusion with a calm, blurred surface.' },
+  { value: 'crystal', label: 'Crystal glass', note: 'Clear, crisp edges and bright reflections.' },
+  { value: 'tinted', label: 'Tinted glass', note: 'Transparent colour blended into the surface.' },
+  { value: 'smoked', label: 'Smoked glass', note: 'Deep charcoal transparency with restrained shine.' },
+  { value: 'iridescent', label: 'Iridescent glass', note: 'Subtle pearlescent colour shifts.' }
+]
+const ANIMATION_STYLES = [
+  { value: 'mixed', label: 'Mixed', note: 'A restrained combination of effects.' },
+  { value: 'circular', label: 'Circular', note: 'Orbiting and rotating decorative motion.' },
+  { value: 'floating', label: 'Floating', note: 'Slow, gentle movement and depth.' },
+  { value: 'sliding', label: 'Sliding', note: 'Smooth directional movement.' },
+  { value: 'pulse', label: 'Pulse', note: 'Soft breathing and glow effects.' },
+  { value: 'fade', label: 'Fade', note: 'Quiet fade transitions.' },
+  { value: '3d', label: '3D tilt', note: 'Subtle perspective on supported devices.' },
+  { value: 'none', label: 'No animation', note: 'Keep the interface still.' }
+]
 function NexusPreferences() {
   const [prefs, setPrefs] = useState(readNexusPreferences)
   const [saved, setSaved] = useState(false)
+  const [category, setCategory] = useState('appearance')
   function change(key, value) {
     const next = { ...prefs, [key]: typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toUpperCase() : value }
+    if (key === 'animationsEnabled' && value === false) next.reduceMotion = true
+    if (key === 'animationsEnabled' && value === true) next.reduceMotion = false
+    if (key === 'reduceMotion' && value === true) next.animationsEnabled = false
+    if (key === 'reduceMotion' && value === false) next.animationsEnabled = true
     setPrefs(next)
     setSaved(false)
   }
   function applyPreset(c1, c2) {
-    setPrefs(current => ({ ...current, accentColor: c1, accentColor2: c2, autoShiftColors: false }))
+    setPrefs(current => ({ ...current, accentColor: c1, accentColor2: c2, glassTint: c1, autoShiftColors: false }))
     setSaved(false)
   }
-  function resetAppearance() {
-    const next = { ...prefs, accentColor: '#7C3AED', accentColor2: '#2563EB', glowIntensity: 75, glassBlur: 24, glassOpacity: 34, animationSpeed: 14, autoShiftColors: false }
-    setPrefs(next)
-    try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); setSaved(true) } catch { setSaved(false) }
+  function applyPreferences(next) {
+    const root = document.documentElement
+    const valid = value => /^#[0-9a-fA-F]{6}$/.test(value || '')
+    const accent = valid(next.accentColor) ? next.accentColor.toUpperCase() : '#145A8D'
+    const accent2 = valid(next.accentColor2) ? next.accentColor2.toUpperCase() : '#3D91C7'
+    const tint = valid(next.glassTint) ? next.glassTint.toUpperCase() : accent
+    const blur = Math.min(42, Math.max(0, Number(next.glassBlur ?? 22)))
+    const opacity = Math.min(78, Math.max(8, Number(next.glassOpacity ?? 34)))
+    const speed = Math.min(30, Math.max(5, Number(next.animationSpeed ?? 14)))
+    const radius = Math.min(36, Math.max(0, Number(next.panelRadius ?? 22)))
+    const motionOff = !next.animationsEnabled || next.reduceMotion || next.animationStyle === 'none'
+    root.style.setProperty('--nx-user-accent', accent)
+    root.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
+    root.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
+    root.style.setProperty('--nx-theme-accent-1', accent)
+    root.style.setProperty('--nx-theme-accent-2', accent2)
+    root.style.setProperty('--nx-theme-glow', String(Math.min(100, Math.max(0, Number(next.glowIntensity ?? 42))) / 100))
+    root.style.setProperty('--nx-theme-blur', blur + 'px')
+    root.style.setProperty('--nx-glass-opacity', String(opacity / 100))
+    root.style.setProperty('--nx-animation-speed', speed + 's')
+    root.style.setProperty('--nx-glass-radius', radius + 'px')
+    root.style.setProperty('--nx-glass-reflection', String(Math.min(100, Math.max(0, Number(next.glassReflection ?? 48))) / 100))
+    root.style.setProperty('--nx-glass-shine', String(Math.min(100, Math.max(0, Number(next.glassShine ?? 55))) / 100))
+    root.style.setProperty('--nx-glass-droplets', String(Math.min(100, Math.max(0, Number(next.dropletIntensity ?? 28))) / 100))
+    root.style.setProperty('--nx-glass-tint', tint)
+    root.dataset.nexusGlass = next.glassStyle || 'liquid'
+    root.dataset.nexusMotion = motionOff ? 'reduced' : 'full'
+    root.dataset.nexusDensity = next.density || 'comfortable'
+    root.dataset.nexusHueShift = next.autoShiftColors && !motionOff ? 'on' : 'off'
+    root.dataset.nexusAnimation = next.animationStyle || 'mixed'
+    root.dataset.nexusPerformance = next.performanceMode || 'balanced'
+    root.dataset.nexusDecorative = next.decorativeEffects === false ? 'off' : 'on'
+    root.dataset.nexusBgAnimation = next.backgroundAnimation || 'inherit'
+    root.dataset.nexusPanelAnimation = next.panelAnimation || 'inherit'
+    root.dataset.nexusButtonAnimation = next.buttonAnimation || 'inherit'
+    root.dataset.nexusTransition = next.pageTransition || 'inherit'
   }
+  useEffect(() => { applyPreferences(prefs) }, [prefs])
   function save() {
     try {
       localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(prefs))
-      document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
-      document.documentElement.dataset.nexusDensity = prefs.density
-      document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
+      applyPreferences(prefs)
       setSaved(true)
     } catch { setSaved(false) }
   }
-  useEffect(() => {
-    document.documentElement.dataset.nexusMotion = prefs.reduceMotion ? 'reduced' : 'full'
-    document.documentElement.dataset.nexusDensity = prefs.density
-  }, [prefs.reduceMotion, prefs.density])
-  useEffect(() => {
-    const valid = value => /^#[0-9a-fA-F]{6}$/.test(value || '')
-    const accent = valid(prefs.accentColor) ? prefs.accentColor.toUpperCase() : '#7C3AED'
-    const accent2 = valid(prefs.accentColor2) ? prefs.accentColor2.toUpperCase() : '#2563EB'
-    const glow = Math.min(100, Math.max(10, Number(prefs.glowIntensity ?? 75)))
-    const blur = Math.min(42, Math.max(6, Number(prefs.glassBlur ?? 24)))
-    const opacity = Math.min(75, Math.max(12, Number(prefs.glassOpacity ?? 34)))
-    const speed = Math.min(30, Math.max(5, Number(prefs.animationSpeed ?? 14)))
-    document.documentElement.style.setProperty('--nx-user-accent', accent)
-    document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
-    document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
-    document.documentElement.style.setProperty('--nx-theme-accent-1', accent)
-    document.documentElement.style.setProperty('--nx-theme-accent-2', accent2)
-    document.documentElement.style.setProperty('--nx-theme-glow', String(glow / 100))
-    document.documentElement.style.setProperty('--nx-theme-blur', blur + 'px')
-    document.documentElement.style.setProperty('--nx-glass-opacity', String(opacity / 100))
-    document.documentElement.style.setProperty('--nx-animation-speed', speed + 's')
-    document.documentElement.dataset.nexusHueShift = prefs.autoShiftColors ? 'on' : 'off'
-  }, [prefs.accentColor, prefs.accentColor2, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors])
+  function resetAppearance() {
+    const next = { ...DEFAULT_NEXUS_PREFS }
+    setPrefs(next)
+    try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); applyPreferences(next); setSaved(true) }
+    catch { setSaved(false) }
+  }
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
+  const range = (key, title, note, min, max, suffix = '%', step = 1) => <label className="nexus-glass-range"><span><b>{title}</b><output>{prefs[key]}{suffix}</output></span>{note && <small>{note}</small>}<input aria-label={title} type="range" min={min} max={max} step={step} value={prefs[key]} onChange={e => change(key, Number(e.target.value))} /></label>
+  const categories = [
+    { id: 'appearance', label: 'Appearance', description: 'Glass, colour and panel shape', icon: Palette },
+    { id: 'motion', label: 'Motion & animation', description: 'Style, speed and transitions', icon: Sparkles },
+    { id: 'performance', label: 'Performance', description: 'Rendering and visual workload', icon: Gauge },
+    { id: 'terminal', label: 'Trading terminal', description: 'Chart and trading preferences', icon: TrendingUp },
+    { id: 'notifications', label: 'Notifications', description: 'Optional activity alerts', icon: Bell }
+  ]
   return <div className="nexus-preferences">
-    <section className="nexus-settings-group"><header><Activity size={18}/><span><b>Workspace &amp; appearance</b><small>Control how the Nexus interface feels and behaves.</small></span></header><div className="nexus-settings-grid">
-      {choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}
-      {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}
-      <div className="nexus-glass-customizer">
-        <div className="nexus-glass-color-row">
-          <label className="nexus-theme-control"><span><b>Primary glow</b><small>First ambient accent colour.</small></span><input aria-label="Primary glow colour" type="color" value={prefs.accentColor} onChange={e=>change('accentColor',e.target.value)}/></label>
-          <label className="nexus-theme-control"><span><b>Secondary glow</b><small>Blend colour for depth.</small></span><input aria-label="Secondary glow colour" type="color" value={prefs.accentColor2} onChange={e=>change('accentColor2',e.target.value)}/></label>
-        </div>
-        <label className="nexus-glass-range"><span><b>Ambient brightness</b><output>{prefs.glowIntensity}%</output></span><input type="range" min="10" max="100" value={prefs.glowIntensity} onChange={e=>change('glowIntensity',Number(e.target.value))}/></label>
-        <label className="nexus-glass-range"><span><b>Glass blur</b><output>{prefs.glassBlur}px</output></span><input type="range" min="6" max="42" value={prefs.glassBlur} onChange={e=>change('glassBlur',Number(e.target.value))}/></label>
-        <label className="nexus-glass-range"><span><b>Glass opacity</b><output>{prefs.glassOpacity}%</output></span><input aria-label="Glass opacity" type="range" min="12" max="75" step="1" value={prefs.glassOpacity} onChange={e=>change('glassOpacity',Number(e.target.value))}/></label>
-        <label className="nexus-glass-range"><span><b>Animation speed</b><output>{prefs.animationSpeed}s</output></span><input aria-label="Animation speed" type="range" min="5" max="30" step="1" value={prefs.animationSpeed} onChange={e=>change('animationSpeed',Number(e.target.value))}/></label>
-        <label className="nexus-glass-shift"><span><b>Auto-shift colours</b><small>Flow moving aurora colours across the workspace. This affects appearance only.</small></span><input type="checkbox" checked={!!prefs.autoShiftColors} onChange={e=>change('autoShiftColors',e.target.checked)}/></label>
-        <div className="nexus-glass-presets" aria-label="Colour presets">
-          <span>Quick presets</span>
-          <button type="button" aria-label="Violet and blue preset" onClick={()=>applyPreset('#7C3AED','#2563EB')}><i style={{background:'linear-gradient(135deg,#7C3AED,#2563EB)'}}/></button>
-          <button type="button" aria-label="Ocean blue preset" onClick={()=>applyPreset('#145A8D','#3D91C7')}><i style={{background:'linear-gradient(135deg,#145A8D,#3D91C7)'}}/></button>
-          <button type="button" aria-label="Emerald and cyan preset" onClick={()=>applyPreset('#10B981','#06B6D4')}><i style={{background:'linear-gradient(135deg,#10B981,#06B6D4)'}}/></button>
-          <button type="button" aria-label="Rose and violet preset" onClick={()=>applyPreset('#EC4899','#8B5CF6')}><i style={{background:'linear-gradient(135deg,#EC4899,#8B5CF6)'}}/></button>
-        </div>
+    <div className="nexus-settings-toolbar">
+      <div><span className="eyebrow">PERSONAL WORKSPACE</span><h3>Appearance &amp; workspace</h3><p className="muted">Tune the look, movement and performance of your Nexus workspace.</p></div>
+      <button className="nexus-reset-appearance" type="button" onClick={resetAppearance}><RotateCcw size={14}/> Reset all</button>
+    </div>
+    <div className="nexus-settings-layout">
+      <nav className="nexus-settings-nav" aria-label="Settings categories">
+        {categories.map(item => { const Icon = item.icon; return <button type="button" key={item.id} className={category === item.id ? 'active' : ''} aria-current={category === item.id ? 'page' : undefined} onClick={() => setCategory(item.id)}><Icon size={17}/><span><b>{item.label}</b><small>{item.description}</small></span><ChevronRight size={15}/></button> })}
+      </nav>
+      <div className="nexus-settings-content">
+        {category === 'appearance' && <>
+          <section className="nexus-settings-group">
+            <header><Palette size={18}/><span><b>Glass material</b><small>Choose the surface style used throughout the workspace.</small></span></header>
+            <div className="nexus-glass-material-grid">
+              {GLASS_MATERIALS.map(material => <button type="button" key={material.value} className={prefs.glassStyle === material.value ? 'selected' : ''} data-material={material.value} aria-pressed={prefs.glassStyle === material.value} onClick={() => change('glassStyle', material.value)}><span className="nexus-material-swatch"><i/></span><span className="nexus-material-copy"><b>{material.label}</b><small>{material.note}</small></span>{prefs.glassStyle === material.value && <span className="nexus-material-check">✓</span>}</button>)}
+            </div>
+            <div className="nexus-glass-preview-row">
+              <div className="nexus-glass-preview" data-glass-style={prefs.glassStyle} style={{ '--preview-tint': prefs.glassTint }}><span className="nexus-preview-kicker">LIVE PREVIEW</span><b>YUJAY Nexus</b><small>Glass material · {GLASS_MATERIALS.find(x => x.value === prefs.glassStyle)?.label}</small><div className="nexus-preview-bars"><i/><i/><i/><i/><i/></div></div>
+              <div className="nexus-preview-caption"><b>Live appearance preview</b><small>Your selected material updates the workspace immediately. Save preferences to keep it on this device.</small></div>
+            </div>
+          </section>
+          <section className="nexus-settings-group">
+            <header><SlidersHorizontal size={18}/><span><b>Surface &amp; shape</b><small>Fine-tune transparency, reflections and panel geometry.</small></span></header>
+            <div className="nexus-settings-grid">
+              {range('glassOpacity','Glass transparency','How much of the background shows through.',8,78,'%')}
+              {range('glassBlur','Background blur','Lower blur can improve scrolling performance.',0,42,'px')}
+              {range('panelRadius','Panel curvature','Choose square edges or deeply rounded panels.',0,36,'px')}
+              {range('glassReflection','Reflection strength','Control the light reflected along glass edges.',0,100,'%')}
+              {range('glassShine','Surface shine','Control the glossy highlight on each panel.',0,100,'%')}
+              {prefs.glassStyle === 'liquid' && range('dropletIntensity','Water-droplet detail','Subtle static water-like highlights; no heavy animated texture.',0,100,'%')}
+            </div>
+            <div className="nexus-glass-color-row">
+              <label className="nexus-theme-control"><span><b>Glass tint</b><small>Colour blended into tinted and liquid glass.</small></span><input aria-label="Glass tint colour" type="color" value={prefs.glassTint} onChange={e => change('glassTint', e.target.value)}/></label>
+              <label className="nexus-theme-control"><span><b>Accent colour</b><small>Navigation, active controls and highlights.</small></span><input aria-label="Primary accent colour" type="color" value={prefs.accentColor} onChange={e => change('accentColor', e.target.value)}/></label>
+            </div>
+            <div className="nexus-glass-presets"><span>Accent presets</span><button type="button" aria-label="Ocean blue" onClick={() => applyPreset('#145A8D','#3D91C7')}><i style={{background:'linear-gradient(135deg,#145A8D,#3D91C7)'}}/></button><button type="button" aria-label="Silver and ice" onClick={() => applyPreset('#91AFC5','#D6E6F2')}><i style={{background:'linear-gradient(135deg,#91AFC5,#D6E6F2)'}}/></button><button type="button" aria-label="Emerald and cyan" onClick={() => applyPreset('#10B981','#06B6D4')}><i style={{background:'linear-gradient(135deg,#10B981,#06B6D4)'}}/></button><button type="button" aria-label="Rose and violet" onClick={() => applyPreset('#EC4899','#8B5CF6')}><i style={{background:'linear-gradient(135deg,#EC4899,#8B5CF6)'}}/></button></div>
+          </section>
+          <section className="nexus-settings-group">
+            <header><Activity size={18}/><span><b>Workspace layout</b><small>Control spacing and density without changing page structure.</small></span></header>
+            <div className="nexus-settings-grid">{choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}</div>
+          </section>
+        </>}
+        {category === 'motion' && <section className="nexus-settings-group">
+          <header><Sparkles size={18}/><span><b>Motion studio</b><small>Choose the motion language used by interface elements.</small></span></header>
+          <div className="nexus-settings-grid">
+            {toggle('animationsEnabled','Enable animations','Master switch for optional interface motion.')}
+            {toggle('autoShiftColors','Animated ambient colour','Allow the background aurora to shift through the selected accent colours.')}
+            {choice('animationStyle','Animation style','Choose one motion style for the workspace.',ANIMATION_STYLES)}
+            {choice('animationIntensity','Animation intensity','Set how noticeable motion should feel.',[{value:'subtle',label:'Subtle'},{value:'medium',label:'Medium'},{value:'strong',label:'Strong'}])}
+            {range('animationSpeed','Animation duration','Longer duration means slower movement.',5,30,' seconds')}
+            {choice('backgroundAnimation','Background movement','Choose the background motion independently.',[{value:'inherit',label:'Follow animation style'},{value:'circular',label:'Circular / orbit'},{value:'floating',label:'Floating'},{value:'pulse',label:'Pulse'},{value:'none',label:'Off'}])}
+            {choice('panelAnimation','Panel interaction','Choose how panels respond to interaction.',[{value:'inherit',label:'Follow animation style'},{value:'3d',label:'3D tilt'},{value:'floating',label:'Floating lift'},{value:'pulse',label:'Soft pulse'},{value:'none',label:'Off'}])}
+            {choice('buttonAnimation','Button interaction','Choose button feedback.',[{value:'inherit',label:'Follow animation style'},{value:'pulse',label:'Pulse'},{value:'sliding',label:'Slide'},{value:'fade',label:'Fade'},{value:'none',label:'Off'}])}
+            {choice('pageTransition','Page transitions','Choose the transition between workspace sections.',[{value:'inherit',label:'Follow animation style'},{value:'fade',label:'Fade'},{value:'sliding',label:'Slide'},{value:'none',label:'Off'}])}
+          </div>
+          <p className="disclaimer">Motion preferences affect presentation only. They never change chart data, AI analysis, trading rules or execution.</p>
+        </section>}
+        {category === 'performance' && <section className="nexus-settings-group">
+          <header><Gauge size={18}/><span><b>Performance centre</b><small>Balance visual detail against device rendering workload.</small></span></header>
+          <div className="nexus-performance-profiles">
+            {[{value:'performance',label:'Performance',note:'Lightweight surfaces, minimal blur and decorative effects.'},{value:'balanced',label:'Balanced',note:'A good mix of glass detail and responsive interaction.'},{value:'quality',label:'Visual quality',note:'Full glass depth, reflections and decorative effects.'}].map(profile => <button type="button" key={profile.value} className={prefs.performanceMode === profile.value ? 'selected' : ''} aria-pressed={prefs.performanceMode === profile.value} onClick={() => change('performanceMode',profile.value)}><b>{profile.label}</b><small>{profile.note}</small></button>)}
+          </div>
+          <div className="nexus-settings-grid">
+            {toggle('decorativeEffects','Decorative background effects','Show ambient light and background decoration when supported.')}
+            {toggle('reduceMotion','Reduce motion','Turn off continuous and interaction-based motion effects.')}
+          </div>
+          <p className="disclaimer">Performance mode never disables market data, charts, account monitoring, AI tools or trading safeguards.</p>
+        </section>}
+        {category === 'terminal' && <section className="nexus-settings-group">
+          <header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set chart defaults and action safeguards.</small></span></header>
+          <div className="nexus-settings-grid">
+            {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
+            {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
+            {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
+            {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}
+          </div>
+          <p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p>
+        </section>}
+        {category === 'notifications' && <section className="nexus-settings-group">
+          <header><Bell size={18}/><span><b>Notifications</b><small>Choose which optional alerts Nexus may show.</small></span></header>
+          <div className="nexus-settings-grid">
+            {toggle('browserAlerts','Browser notifications','Allow supported browser notifications when permission is granted.')}
+            {toggle('soundAlerts','Sound alerts','Enable optional in-app alert sounds when supported.')}
+            {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}
+          </div>
+        </section>}
+        <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button><span className="nexus-save-state" role="status">{saved ? 'Saved on this device' : 'Changes preview live · save to keep them'}</span></div>
       </div>
-      <label className="nexus-theme-control"><span><b>Accent preview</b><small>Active controls, navigation and focus indicators follow the primary glow.</small></span><span className="nexus-accent-preview" style={{background:prefs.accentColor}}/></label></div></section>
-    <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
-      {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
-      {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
-      {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
-      {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}</div><p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p></section>
-    <section className="nexus-settings-group"><header><Bell size={18}/><span><b>Notifications</b><small>Choose which optional alerts Nexus may show.</small></span></header><div className="nexus-settings-grid">
-      {toggle('browserAlerts','Browser notifications','Allow supported browser notifications when permission is granted.')}
-      {toggle('soundAlerts','Sound alerts','Enable optional in-app alert sounds when supported.')}
-      {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div></section>
-    <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button><button className="nexus-reset-appearance" type="button" onClick={resetAppearance}>Restore default glass theme</button>{saved && <small role="status">Preferences saved on this device. Your accent colour stays until you change it or restore the default.</small>}</div>
+    </div>
   </div>
 }
 
