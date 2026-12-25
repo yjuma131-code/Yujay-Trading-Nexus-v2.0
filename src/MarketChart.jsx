@@ -25,6 +25,10 @@ export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', lab
     const validColour = value => /^#[0-9a-fA-F]{6}$/.test(value || '');
     const bullish = validColour(preferences.bullishColor) ? preferences.bullishColor : '#26a69a';
     const bearish = validColour(preferences.bearishColor) ? preferences.bearishColor : '#ef5350';
+    const bullishBorder = validColour(preferences.bullishBorderColor) ? preferences.bullishBorderColor : bullish;
+    const bearishBorder = validColour(preferences.bearishBorderColor) ? preferences.bearishBorderColor : bearish;
+    const bullishWick = validColour(preferences.bullishWickColor) ? preferences.bullishWickColor : bullish;
+    const bearishWick = validColour(preferences.bearishWickColor) ? preferences.bearishWickColor : bearish;
     const background = validColour(preferences.chartBackground) ? preferences.chartBackground : '#0b111c';
     const overrides = {
       'paneProperties.background': background,
@@ -34,10 +38,11 @@ export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', lab
       'mainSeriesProperties.style': preferences.chartStyle === 'line' ? 2 : 1,
       'mainSeriesProperties.candleStyle.upColor': bullish,
       'mainSeriesProperties.candleStyle.downColor': bearish,
-      'mainSeriesProperties.candleStyle.borderUpColor': bullish,
-      'mainSeriesProperties.candleStyle.borderDownColor': bearish,
-      'mainSeriesProperties.candleStyle.wickUpColor': bullish,
-      'mainSeriesProperties.candleStyle.wickDownColor': bearish
+      'mainSeriesProperties.candleStyle.borderUpColor': bullishBorder,
+      'mainSeriesProperties.candleStyle.borderDownColor': bearishBorder,
+      'mainSeriesProperties.candleStyle.wickUpColor': bullishWick,
+      'mainSeriesProperties.candleStyle.wickDownColor': bearishWick,
+      'paneProperties.vertGridProperties.style': preferences.chartGridStyle === 'solid' ? 0 : 1
     };
     const script = document.createElement('script');
     script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
@@ -53,11 +58,11 @@ export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', lab
       overrides,
       locale: 'en',
       allow_symbol_change: true,
-      hide_side_toolbar: false,
+      hide_side_toolbar: preferences.chartShowSideToolbar === false,
       studies: [],
-      hide_top_toolbar: false,
-      hide_legend: false,
-      hide_volume: false,
+      hide_top_toolbar: preferences.chartShowTopToolbar === false,
+      hide_legend: preferences.chartShowLegend === false,
+      hide_volume: preferences.chartShowVolume === false,
       withdateranges: true,
       details: false,
       calendar: false,
