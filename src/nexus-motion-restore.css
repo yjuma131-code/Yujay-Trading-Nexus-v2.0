@@ -86,13 +86,13 @@ html[data-nexus-motion="reduced"][data-nexus-ambient="off"] .nx-ambient-bg{
 .nexus-welcome .nexus-welcome-tagline{
   animation:nexusBrandReveal .9s .65s both!important;
 }
-.nexus-welcome::after{
-  animation:nexusCinematicSweep 7.5s 1.2s ease-in-out infinite!important;
-}
 .nexus-welcome .nexus-welcome-orbit,
 .nexus-welcome .nexus-welcome-orbit-two,
 .nexus-welcome .nexus-welcome-orbit-three{
-  animation:nexusOrbit 22s linear infinite!important;
+  animation:welcomeOrbit 22s linear infinite!important;
+}
+.nexus-welcome .nexus-welcome-orbit span{
+  animation:welcomeNodePulse 2.4s ease-in-out infinite alternate!important;
 }
 .nexus-welcome .nexus-welcome-logo,
 .nexus-welcome .nexus-welcome-logo-frame{
