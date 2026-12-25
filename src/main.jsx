@@ -31,6 +31,8 @@ try {
   document.documentElement.style.setProperty('--nx-theme-glow', String(Math.min(100, Math.max(5, Number(saved.glowIntensity ?? 42))) / 100))
   document.documentElement.style.setProperty('--nx-theme-blur', `${Math.min(36, Math.max(4, Number(saved.glassBlur ?? 22)))}px`)
   document.documentElement.dataset.nexusHueShift = saved.autoShiftColors ? 'on' : 'off'
+  document.documentElement.dataset.nexusAmbient = saved.ambientEnabled === false ? 'off' : 'on'
+  document.documentElement.dataset.nexusGlassStyle = ['light','balanced','deep','solid'].includes(saved.glassStyle) ? saved.glassStyle : 'balanced'
 } catch { /* Keep the default Nexus appearance when local preferences are unavailable. */ }
 
 ReactDOM.createRoot(document.getElementById('root')).render(
