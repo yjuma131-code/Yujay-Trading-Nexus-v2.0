@@ -20,6 +20,25 @@ export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', lab
     chart.style.width = '100%';
     chart.style.height = '100%';
 
+    let preferences = {};
+    try { preferences = JSON.parse(localStorage.getItem('yujay-nexus-preferences-v1') || '{}'); } catch { /* Use chart defaults. */ }
+    const validColour = value => /^#[0-9a-fA-F]{6}$/.test(value || '');
+    const bullish = validColour(preferences.bullishColor) ? preferences.bullishColor : '#26a69a';
+    const bearish = validColour(preferences.bearishColor) ? preferences.bearishColor : '#ef5350';
+    const background = validColour(preferences.chartBackground) ? preferences.chartBackground : '#0b111c';
+    const grid = preferences.chartGridVisible === false ? 'rgba(0,0,0,0)' : '#263445';
+    const overrides = {
+      'paneProperties.background': background,
+      'paneProperties.backgroundType': 'solid',
+      'paneProperties.vertGridProperties.color': grid,
+      'paneProperties.horzGridProperties.color': grid,
+      'mainSeriesProperties.candleStyle.upColor': bullish,
+      'mainSeriesProperties.candleStyle.downColor': bearish,
+      'mainSeriesProperties.candleStyle.borderUpColor': bullish,
+      'mainSeriesProperties.candleStyle.borderDownColor': bearish,
+      'mainSeriesProperties.candleStyle.wickUpColor': bullish,
+      'mainSeriesProperties.candleStyle.wickDownColor': bearish
+    };
     const script = document.createElement('script');
     script.src = 'https://s3.tradingview.com/external-embedding/embed-widget-advanced-chart.js';
     script.type = 'text/javascript';
@@ -30,7 +49,8 @@ export default function MarketChart({ symbol = 'FX:EURUSD', interval = '60', lab
       interval,
       timezone: 'Etc/UTC',
       theme: 'dark',
-      style: '1',
+      style: preferences.chartStyle === 'line' ? '2' : '1',
+      overrides,
       locale: 'en',
       allow_symbol_change: true,
       hide_side_toolbar: false,
