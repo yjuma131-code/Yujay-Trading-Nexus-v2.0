@@ -437,9 +437,13 @@ export const DEFAULT_NEXUS_PREFS = {
   backgroundAnimation: 'inherit', panelAnimation: 'inherit', buttonAnimation: 'inherit', pageTransition: 'inherit',
   performanceMode: 'balanced', decorativeEffects: true
 }
-function readNexusPreferences() {
-  try { return { ...DEFAULT_NEXUS_PREFS, ...JSON.parse(localStorage.getItem(NEXUS_PREFS_KEY) || '{}') } }
-  catch { return { ...DEFAULT_NEXUS_PREFS } }
+function readNexusPreferences(user) {
+  try {
+    const accountKey = NEXUS_PREFS_KEY + ':' + (user?.id || 'guest')
+    const local = JSON.parse(localStorage.getItem(accountKey) || localStorage.getItem(NEXUS_PREFS_KEY) || '{}')
+    const remote = user?.user_metadata?.nexus_preferences || {}
+    return { ...DEFAULT_NEXUS_PREFS, ...local, ...remote }
+  } catch { return { ...DEFAULT_NEXUS_PREFS } }
 }
 const GLASS_MATERIALS = [
   { value: 'liquid', label: 'Liquid glass', note: 'Glossy, fluid highlights and water-like depth.' },
@@ -459,10 +463,16 @@ const ANIMATION_STYLES = [
   { value: '3d', label: '3D tilt', note: 'Subtle perspective on supported devices.' },
   { value: 'none', label: 'No animation', note: 'Keep the interface still.' }
 ]
-function NexusPreferences() {
-  const [prefs, setPrefs] = useState(readNexusPreferences)
+function NexusPreferences({ user }) {
+  const [prefs, setPrefs] = useState(() => readNexusPreferences(user))
   const [saved, setSaved] = useState(false)
+  const [saveMessage, setSaveMessage] = useState('')
   const [category, setCategory] = useState('appearance')
+  useEffect(() => {
+    setPrefs(readNexusPreferences(user))
+    setSaved(false)
+    setSaveMessage('')
+  }, [user?.id])
   function change(key, value) {
     const next = { ...prefs, [key]: typeof value === 'string' && /^#[0-9a-fA-F]{6}$/.test(value) ? value.toUpperCase() : value }
     if (key === 'animationsEnabled' && value === false) next.reduceMotion = true
@@ -514,18 +524,36 @@ function NexusPreferences() {
     root.dataset.nexusTransition = next.pageTransition || 'inherit'
   }
   useEffect(() => { applyPreferences(prefs) }, [prefs])
-  function save() {
-    try {
-      localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(prefs))
-      applyPreferences(prefs)
-      setSaved(true)
-    } catch { setSaved(false) }
+  async function persistPreferences(next) {
+    const accountKey = NEXUS_PREFS_KEY + ':' + (user?.id || 'guest')
+    try { localStorage.setItem(accountKey, JSON.stringify(next)) } catch {}
+    if (user) {
+      const { error: preferenceError } = await supabase.auth.updateUser({ data: { nexus_preferences: next } })
+      if (preferenceError) {
+        setSaveMessage('Saved on this device. Account sync could not be completed.')
+        return false
+      }
+      setSaveMessage('Saved to your account and this device.')
+    } else {
+      setSaveMessage('Saved on this device.')
+    }
+    return true
   }
-  function resetAppearance() {
+  async function save() {
+    try {
+      applyPreferences(prefs)
+      await persistPreferences(prefs)
+      setSaved(true)
+    } catch { setSaved(false); setSaveMessage('Could not save preferences. Please try again.') }
+  }
+  async function resetAppearance() {
     const next = { ...DEFAULT_NEXUS_PREFS }
     setPrefs(next)
-    try { localStorage.setItem(NEXUS_PREFS_KEY, JSON.stringify(next)); applyPreferences(next); setSaved(true) }
-    catch { setSaved(false) }
+    applyPreferences(next)
+    try {
+      await persistPreferences(next)
+      setSaved(true)
+    } catch { setSaved(false); setSaveMessage('Defaults are previewed but could not be saved.') }
   }
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
@@ -623,7 +651,7 @@ function NexusPreferences() {
             {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}
           </div>
         </section>}
-        <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button><span className="nexus-save-state" role="status">{saved ? 'Saved on this device' : 'Changes preview live · save to keep them'}</span></div>
+        <div className="nexus-settings-save"><button className="primary-button" type="button" onClick={save}>Save preferences</button><span className="nexus-save-state" role="status">{saved ? saveMessage : 'Changes preview live · save to keep them'}</span></div>
       </div>
     </div>
   </div>
@@ -647,7 +675,7 @@ export function SettingsCentre({ user }) {
     <span className="eyebrow">ACCOUNT &amp; WORKSPACE PREFERENCES</span><h2>Settings</h2>
     <p className="muted">Manage your workspace, terminal display, notifications and account sign-in preferences.</p>
     <div className="module-metric-grid settings-details"><div><small>Display name</small><b>{user?.user_metadata?.full_name || user?.user_metadata?.name || 'Not provided'}</b></div><div><small>Email address</small><b>{user?.email || 'Unavailable'}</b></div><div><small>Account ID</small><b>{user?.id ? user.id.slice(0, 8) + '…' : 'Unavailable'}</b></div></div>
-    <NexusPreferences />
+    <NexusPreferences user={user} />
     <div className="module-note"><b>Password and sign-in</b><p>Request a password reset link for the email address on this account. Google sign-in users can continue managing their Google password through Google.</p><button className="primary-button" type="button" onClick={sendReset} disabled={busy || !user?.email}>{busy ? 'Requesting…' : 'Email me a password reset link'}</button>{message && <p className="module-success">{message}</p>}{error && <p className="assistant-error">{error}</p>}</div>
     <p className="disclaimer"><ShieldCheck size={16} /> Keep your password private. YUJAY support will never need your password or one-time sign-in code.</p>
   </section>
