@@ -589,12 +589,17 @@ function App() {
     }, 450)
   }, [])
   useEffect(() => {
-    const timer = window.setTimeout(dismissWelcome, 4500)
+    // Keep the intro mounted for its complete ten-second sequence.
+    // Skip intro remains available and uses the short exit transition.
+    const timer = window.setTimeout(() => {
+      setShowWelcome(false)
+      welcomeExitStarted.current = true
+    }, 10000)
     return () => {
       window.clearTimeout(timer)
       if (welcomeExitTimer.current !== null) window.clearTimeout(welcomeExitTimer.current)
     }
-  }, [dismissWelcome])
+  }, [])
   useEffect(() => {
     const host = document.querySelector('.page-content')
     if (!host) return
@@ -650,12 +655,6 @@ function App() {
     })
     return () => { alive = false; listener.subscription.unsubscribe() }
   }, [])
-
-  useEffect(() => {
-    if (!authReady) return undefined
-    const welcomeTimer = window.setTimeout(() => setShowWelcome(false), 10000)
-    return () => window.clearTimeout(welcomeTimer)
-  }, [authReady])
 
   useEffect(() => {
     if (!user) {
