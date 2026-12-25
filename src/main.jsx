@@ -15,13 +15,13 @@ try {
     saved.accentColor = '#145A8D'
     localStorage.setItem('yujay-nexus-preferences-v1', JSON.stringify(saved))
   }
-  const accent = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor || '') ? saved.accentColor.toUpperCase() : '#7C3AED'
+  const accent = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor || '') ? saved.accentColor.toUpperCase() : '#145A8D'
   document.documentElement.style.setProperty('--nx-user-accent', accent)
   document.documentElement.style.setProperty('--nx-user-accent-soft', `color-mix(in srgb, ${accent} 22%, transparent)`)
   document.documentElement.style.setProperty('--nx-user-accent-border', `color-mix(in srgb, ${accent} 42%, transparent)`)
   if (saved.density) document.documentElement.dataset.nexusDensity = saved.density
   document.documentElement.dataset.nexusMotion = saved.reduceMotion ? 'reduced' : 'full'
-  const accent2 = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor2 || '') ? saved.accentColor2 : '#2563EB'
+  const accent2 = /^#[0-9a-fA-F]{6}$/.test(saved.accentColor2 || '') ? saved.accentColor2 : '#3D91C7'
   const glassOpacity = Math.min(78, Math.max(8, Number(saved.glassOpacity ?? 34)))
   document.documentElement.style.setProperty('--nx-glass-opacity', String(glassOpacity / 100))
   const animationSpeed = Math.min(30, Math.max(5, Number(saved.animationSpeed ?? 14)))
