@@ -153,7 +153,7 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
 
 /* Two broad, soft light fields travel across the full background.
    Hue rotation is part of the movement, not a separate static colour switch. */
-html[data-nexus-hue-shift] body::before{
+html[data-nexus-hue-shift="on"] body::before{
   inset:-24%!important;
   opacity:calc(var(--nx-theme-glow,.42) + .12)!important;
   filter:blur(54px) saturate(145%)!important;
@@ -166,7 +166,7 @@ html[data-nexus-hue-shift] body::before{
   animation:nxAuroraFlow var(--nx-animation-speed,14s) ease-in-out infinite alternate!important;
   will-change:transform,filter,background-position;
 }
-html[data-nexus-hue-shift] body::after{
+html[data-nexus-hue-shift="on"] body::after{
   content:"";
   position:fixed;
   inset:-30%;
@@ -273,7 +273,7 @@ body::after{z-index:0}
   body::after{filter:blur(58px)}
 }
 @media(prefers-reduced-motion:reduce){
-  html[data-nexus-hue-shift] body::before,html[data-nexus-hue-shift] body::after{animation:none!important}
+  html[data-nexus-hue-shift="on"] body::before,html[data-nexus-hue-shift="on"] body::after{animation:none!important}
 }
 html[data-nexus-motion="reduced"] body::before,html[data-nexus-motion="reduced"] body::after{animation:none!important}
 
