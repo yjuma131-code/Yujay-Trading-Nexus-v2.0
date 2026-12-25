@@ -30,7 +30,7 @@ export function PerformanceCentre({ trades = [] }) {
   const recent = [...closed].slice(0, 10).reverse()
   const maxAbs = Math.max(1, ...recent.map(t => Math.abs(Number(t.profitLoss))))
   return <section className="panel">
-    <span className="eyebrow">YUJAY INSIGHTS / PERFORMANCE</span><h2>Performance centre</h2>
+    <span className="eyebrow">NEXUSEL INSIGHTS / PERFORMANCE</span><h2>Performance centre</h2>
     <p className="muted">A factual review of the closed trades recorded in your journal. Results are only as complete as the data you enter.</p>
     <div className="stats-grid module-stats">
       <Stat label="Net recorded P/L" value={money(stats.net)} note={closed.length + ' closed trades with P/L'} icon={Wallet} />
@@ -395,11 +395,11 @@ export function CommunityHub({ user }) {
   }
 
   const moderator = ['moderator','admin'].includes(profile?.role)
-  if (!user?.id) return <section className="panel community-panel"><span className="eyebrow">YUJAY COMMUNITY</span><h2>Community</h2><div className="community-empty">Sign in to join discussions and view member posts.</div></section>
+  if (!user?.id) return <section className="panel community-panel"><span className="eyebrow">NEXUSEL COMMUNITY</span><h2>Community</h2><div className="community-empty">Sign in to join discussions and view member posts.</div></section>
 
   return <section className="panel community-panel">
     <div className="community-heading">
-      <div><span className="eyebrow">YUJAY COMMUNITY / MEMBER NETWORK</span><h2>Community</h2><p>Share ideas, learn together and discuss your trading process. No guaranteed-profit claims or requests for account credentials.</p></div>
+      <div><span className="eyebrow">NEXUSEL COMMUNITY / MEMBER NETWORK</span><h2>Community</h2><p>Share ideas, learn together and discuss your trading process. No guaranteed-profit claims or requests for account credentials.</p></div>
       <button className="community-refresh" type="button" onClick={loadFeed} aria-label="Refresh community feed">↻ Refresh</button>
     </div>
     <div className="community-toolbar"><span className="community-avatar">{(profile?.display_name || 'T').slice(0,1).toUpperCase()}</span><div><b>{profile?.display_name || 'Your profile'}</b><small>{moderator ? 'Community moderator' : 'Community member'}</small></div><span className="community-member-tag">{moderator ? profile.role.toUpperCase() : "MEMBER"}</span></div>
@@ -560,7 +560,7 @@ export function SettingsCentre({ user }) {
     <div className="module-metric-grid settings-details"><div><small>Display name</small><b>{user?.user_metadata?.full_name || user?.user_metadata?.name || 'Not provided'}</b></div><div><small>Email address</small><b>{user?.email || 'Unavailable'}</b></div><div><small>Account ID</small><b>{user?.id ? user.id.slice(0, 8) + '…' : 'Unavailable'}</b></div></div>
     <NexusPreferences />
     <div className="module-note"><b>Password and sign-in</b><p>Request a password reset link for the email address on this account. Google sign-in users can continue managing their Google password through Google.</p><button className="primary-button" type="button" onClick={sendReset} disabled={busy || !user?.email}>{busy ? 'Requesting…' : 'Email me a password reset link'}</button>{message && <p className="module-success">{message}</p>}{error && <p className="assistant-error">{error}</p>}</div>
-    <p className="disclaimer"><ShieldCheck size={16} /> Keep your password private. YUJAY support will never need your password or one-time sign-in code.</p>
+    <p className="disclaimer"><ShieldCheck size={16} /> Keep your password private. NEXUSEL support will never need your password or one-time sign-in code.</p>
   </section>
 }
 
@@ -582,7 +582,7 @@ export function HelpLegal() {
   return <section className="panel">
     <span className="eyebrow">SUPPORT / POLICIES</span><h2>Help &amp; legal</h2>
     <div className="lesson-list">
-      <details className="legal-topic" open><summary>How to use YUJAY<ChevronRight size={15}/></summary><p>Start in the Nexus Terminal to inspect a chart, prepare your plan in Nexus Labs, calculate position risk, then record the result in Nexus Journal. Review your process in Nexus Insights.</p></details>
+      <details className="legal-topic" open><summary>How to use NEXUSEL<ChevronRight size={15}/></summary><p>Start in the Nexus Terminal to inspect a chart, prepare your plan in Nexus Labs, calculate position risk, then record the result in Nexus Journal. Review your process in Nexus Insights.</p></details>
       <details className="legal-topic" open><summary>Data and accuracy<ChevronRight size={15}/></summary><p>Market quotes and candles are third-party indicative data. They may be delayed, stale, incomplete or unavailable and can differ from your broker. Always verify executable prices with your broker.</p></details>
       <details className="legal-topic" open><summary>Privacy and account data<ChevronRight size={15}/></summary><p>Your journal is associated with your signed-in account and protected by database row-level security. Do not record passwords, payment details or other secrets in journal notes.</p></details>
       <details className="legal-topic" open><summary>Risk disclosure<ChevronRight size={15}/></summary><p>Trading leveraged products can result in losses, including losses that may exceed expectations. Educational material and AI-generated explanations are not personalised financial advice, trade instructions or guarantees of profit.</p></details>
