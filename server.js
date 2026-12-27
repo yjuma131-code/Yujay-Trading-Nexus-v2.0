@@ -50,7 +50,7 @@ app.get('/api/economic-calendar', async (_req, res) => {
   }
   try {
     const upstream = await fetch('https://nfs.faireconomy.media/ff_calendar_thisweek.json', {
-      headers: { Accept: 'application/json', 'User-Agent': 'YUJAY-Trading-Nexus/2.0' },
+      headers: { Accept: 'application/json', 'User-Agent': 'Nexusel/2.0' },
       signal: AbortSignal.timeout(12000)
     });
     const payload = await upstream.json().catch(() => null);
@@ -85,7 +85,7 @@ app.use('/api/chat', (req, res, next) => {
 app.use('/api/chat', async (req, res, next) => {
   const authorization = req.headers.authorization || '';
   const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match) return res.status(401).json({ error: 'Please sign in to use YUJAY Trading Nexus.' });
+  if (!match) return res.status(401).json({ error: 'Please sign in to use Nexusel.' });
   try {
     const { data, error } = await authClient.auth.getUser(match[1]);
     if (error || !data?.user) return res.status(401).json({ error: 'Your session is invalid or expired. Please sign in again.' });
@@ -277,17 +277,17 @@ function requireMt5Store(res) {
   res.status(503).json({ error: 'Persistent MT5 storage is not configured on the server.' });
   return false;
 }
-function requireYujayUser(req, res, next) {
+function requireNexuselUser(req, res, next) {
   const match = String(req.headers.authorization || '').match(/^Bearer\s+(.+)$/i);
-  if (!match) return res.status(401).json({ error: 'Sign in to YUJAY first.' });
+  if (!match) return res.status(401).json({ error: 'Sign in to Nexusel first.' });
   authClient.auth.getUser(match[1]).then(({ data, error }) => {
-    if (error || !data?.user) return res.status(401).json({ error: 'Your YUJAY session is invalid or expired.' });
+    if (error || !data?.user) return res.status(401).json({ error: 'Your Nexusel session is invalid or expired.' });
     req.authUser = data.user;
     next();
-  }).catch(() => res.status(401).json({ error: 'Could not verify your YUJAY session.' }));
+  }).catch(() => res.status(401).json({ error: 'Could not verify your Nexusel session.' }));
 }
 
-app.post('/api/mt5/pairing/create', requireYujayUser, async (req, res) => {
+app.post('/api/mt5/pairing/create', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   if (!mt5Limit('pair-create:' + req.authUser.id, 5)) return res.status(429).json({ error: 'Too many pairing attempts. Wait one minute.' });
   const now = new Date();
@@ -418,7 +418,7 @@ app.post('/api/mt5/heartbeat', async (req, res) => {
 
 // Secure command-queue foundation. Queueing is separate from execution: the MT5
 // terminal poll remains hard-disabled until its independent risk/execution layer is tested.
-app.post('/api/mt5/commands/queue', requireYujayUser, async (req, res) => {
+app.post('/api/mt5/commands/queue', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   if (!mt5Limit('mt5-command-queue:' + req.authUser.id, 10)) {
     return res.status(429).json({ error: 'Too many command requests. Wait before trying again.' });
@@ -683,7 +683,7 @@ app.post('/api/mt5/deals/sync', async (req, res) => {
   return res.json({ ok: true, received: rows.length, inserted: data?.length ?? 0, orderExecution: 'disabled' });
 });
 
-app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
+app.get('/api/mt5/status', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const { data, error } = await mt5Admin.from('mt5_sessions')
     .select('token_hash,broker_server,account_login,environment,last_seen_at,account_snapshot,created_at')
@@ -709,7 +709,7 @@ app.get('/api/mt5/status', requireYujayUser, async (req, res) => {
   return res.json({ sessions, orderExecution: 'disabled', persistence: 'supabase' });
 });
 
-app.post('/api/mt5/sessions/revoke', requireYujayUser, async (req, res) => {
+app.post('/api/mt5/sessions/revoke', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const sessionRef = typeof req.body?.sessionRef === 'string' ? req.body.sessionRef.trim().toLowerCase() : '';
   if (!/^[a-f0-9]{64}$/.test(sessionRef)) {
@@ -747,7 +747,7 @@ app.post('/api/mt5/sessions/revoke', requireYujayUser, async (req, res) => {
 });
 
 
-app.get('/api/nexus/agents/config', requireYujayUser, async (req, res) => {
+app.get('/api/nexus/agents/config', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const { data, error } = await mt5Admin.from('nexus_agent_configs')
     .select('agent,enabled,symbol,timeframe,next_run_at,last_run_at,last_status,last_error,updated_at')
@@ -757,7 +757,7 @@ app.get('/api/nexus/agents/config', requireYujayUser, async (req, res) => {
   return res.json({ configs: data || [], scheduling: 'server_side', executionEnabled: false });
 });
 
-app.post('/api/nexus/agents/config', requireYujayUser, async (req, res) => {
+app.post('/api/nexus/agents/config', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const config = {
     agent: typeof req.body?.agent === 'string' ? req.body.agent : '',
@@ -789,7 +789,7 @@ app.post('/api/nexus/agents/config', requireYujayUser, async (req, res) => {
   return res.json({ config: data, intervalSeconds: interval, scheduling: 'server_side', executionEnabled: false });
 });
 
-app.get('/api/nexus/agents/runs', requireYujayUser, async (req, res) => {
+app.get('/api/nexus/agents/runs', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   const { data, error } = await mt5Admin.from('nexus_agent_runs')
     .select('id,agent,symbol,timeframe,decision,confluence_score,run_status,analysis,data_source,error_message,created_at')
@@ -1052,7 +1052,7 @@ app.post('/api/nexus/internal/agent-cycle', async (req, res) => {
   return res.json({ ok: true, due: due?.length || 0, processed, skipped, failures, paperMonitoring, executionEnabled: false });
 });
 
-app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
+app.post('/api/nexus/analyze', requireNexuselUser, async (req, res) => {
   const agent = typeof req.body?.agent === 'string' ? req.body.agent : 'day';
   const symbol = typeof req.body?.symbol === 'string' ? req.body.symbol.slice(0, 30) : 'XAU/USD';
   const timeframe = typeof req.body?.timeframe === 'string' && MARKET_INTERVALS.has(req.body.timeframe)
@@ -1230,7 +1230,7 @@ app.post('/api/nexus/analyze', requireYujayUser, async (req, res) => {
   }
 });
 
-app.post('/api/nexus/learning/close', requireYujayUser, async (req, res) => {
+app.post('/api/nexus/learning/close', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   if (!mt5Limit('learning-close:' + req.authUser.id, 30)) {
     return res.status(429).json({ error: 'Learning update limit reached. Please wait before trying again.' });
@@ -1276,7 +1276,7 @@ app.post('/api/nexus/learning/close', requireYujayUser, async (req, res) => {
   return res.json({ saved: true, record: data, executionEnabled: false });
 });
 
-app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
+app.get('/api/nexus/learning/summary', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   if (!mt5Limit('learning-summary:' + req.authUser.id, 30)) {
     return res.status(429).json({ error: 'Learning summary limit reached. Please wait before trying again.' });
@@ -1328,7 +1328,7 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
   });
 });
 
-app.delete('/api/nexus/learning/paper-trades', requireYujayUser, async (req, res) => {
+app.delete('/api/nexus/learning/paper-trades', requireNexuselUser, async (req, res) => {
   if (!requireMt5Store(res)) return;
   if (!mt5Limit('learning-clear-paper-trades:' + req.authUser.id, 3)) {
     return res.status(429).json({ error: 'Trade-history clearing limit reached. Please wait before trying again.' });
@@ -1348,7 +1348,7 @@ app.delete('/api/nexus/learning/paper-trades', requireYujayUser, async (req, res
   return res.json({ cleared: (data || []).length, executionEnabled: false });
 });
 
-app.get('/api/nexus/knowledge', requireYujayUser, (req, res) => {
+app.get('/api/nexus/knowledge', requireNexuselUser, (req, res) => {
   const agent = typeof req.query.agent === 'string' ? req.query.agent : 'day';
   const knowledge = getNexusKnowledge(agent);
   if (!knowledge) return res.status(400).json({ error: 'Choose a valid Nexus agent.' });
@@ -1371,7 +1371,7 @@ app.get('/api/health', (_req, res) => {
 
 const voiceTokenRequests = new Map();
 
-app.post('/api/voice/token', requireYujayUser, async (req, res) => {
+app.post('/api/voice/token', requireNexuselUser, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return res.status(503).json({ error: 'Live voice is not configured on the server.' });
@@ -1405,7 +1405,7 @@ app.post('/api/voice/token', requireYujayUser, async (req, res) => {
   }
 
   const systemInstruction = [
-    'You are YUJAY Trading Nexus, a warm, confident, natural-sounding voice conversation partner and trading educator.',
+    'You are Nexusel, a warm, confident, natural-sounding voice conversation partner and trading educator.',
     'Speak like a thoughtful human coach: friendly, calm, clear, expressive, concise, and never robotic or overly formal. Use natural pauses and conversational phrasing. Avoid reading markdown, symbols, or long lists aloud.',
     'The active instrument is ' + instrument + ' and timeframe is ' + interval + '.',
     marketContext,
@@ -1471,7 +1471,7 @@ app.post('/api/chat', async (req, res) => {
 
   const body = {
     systemInstruction: {
-      parts: [{ text: `You are YUJAY Trading Nexus AI, an educational trading assistant. For this turn, the active instrument is ${instrument} and timeframe is ${interval}; these values have been resolved from the latest request (and selector defaults only when the user did not specify them). Always analyse the instrument and timeframe explicitly requested in the latest user message, even if earlier conversation turns or the selector used a different market. Never remain locked to a previous instrument. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. For every current-market analysis, finish with a clearly separated section titled TRADE DECISION and include exactly one primary label on its own line in this format: TRADE DECISION: BUY, TRADE DECISION: SELL, TRADE DECISION: WAIT, or TRADE DECISION: NO TRADE. Choose BUY or SELL only when candle evidence supports a defined setup; otherwise choose WAIT or NO TRADE. Follow with a short reason and conditions/invalidation. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
+      parts: [{ text: `You are Nexusel AI, an educational trading assistant. For this turn, the active instrument is ${instrument} and timeframe is ${interval}; these values have been resolved from the latest request (and selector defaults only when the user did not specify them). Always analyse the instrument and timeframe explicitly requested in the latest user message, even if earlier conversation turns or the selector used a different market. Never remain locked to a previous instrument. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. For every current-market analysis, finish with a clearly separated section titled TRADE DECISION and include exactly one primary label on its own line in this format: TRADE DECISION: BUY, TRADE DECISION: SELL, TRADE DECISION: WAIT, or TRADE DECISION: NO TRADE. Choose BUY or SELL only when candle evidence supports a defined setup; otherwise choose WAIT or NO TRADE. Follow with a short reason and conditions/invalidation. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
     },
     contents: [...safeHistory, { role: 'user', parts: [{ text: message }] }],
     generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
@@ -1527,5 +1527,5 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 app.listen(PORT, HOST, () => {
-  console.log(`YUJAY Trading Nexus running on http://${HOST}:${PORT}`);
+  console.log(`Nexusel running on http://${HOST}:${PORT}`);
 });
