@@ -26,6 +26,7 @@ jobs:
         with:
           ref: nexusel-glass-integration
           fetch-depth: 0
+          persist-credentials: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -45,13 +46,14 @@ jobs:
             exit 1
           fi
           echo "Found design project at: $ROOT"
-          rsync -a --delete-excluded \
+          rsync -a \
             --exclude='.git/' \
             --exclude='node_modules/' \
             --exclude='dist/' \
             --exclude='NEXUSEL-glass-design-preview.zip' \
             "$ROOT/" ./
           test -f src/nexusel-laptop-glass.css
+          test -d .git
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
