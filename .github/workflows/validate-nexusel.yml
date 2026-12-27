@@ -1,0 +1,39 @@
+name: Validate Nexusel application
+
+on:
+  push:
+    branches:
+      - nexusel-glass-integration
+    paths:
+      - '.github/workflows/validate-nexusel.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'server.js'
+      - 'index.html'
+      - 'src/**'
+  pull_request:
+    branches:
+      - nexusel-glass-integration
+    paths:
+      - 'package.json'
+      - 'package-lock.json'
+      - 'server.js'
+      - 'index.html'
+      - 'src/**'
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
