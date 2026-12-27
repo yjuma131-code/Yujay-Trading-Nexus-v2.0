@@ -1306,6 +1306,7 @@ app.get('/api/nexus/learning/summary', requireYujayUser, async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   return res.json({
     ...buildLearningSummary(data || []),
+    history: (data || []).filter(row => row.closed_at && ['win', 'loss', 'breakeven'].includes(row.status)).map(row => ({ agent: row.agent, status: row.status, closed_at: row.closed_at })),
     actualTradeHistory: {
       source: 'MT5 terminal deal history',
       totalClosedDeals: actualDeals.length,

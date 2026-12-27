@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import Performance from './Performance.jsx'
 import MarketWorkspace from './MarketWorkspace.jsx'
 import ChartSkillsLab from './ChartSkillsLab.jsx'
 import TradeTelemetryJournal from './TradeTelemetryJournal.jsx'
@@ -6,7 +7,7 @@ import TradePlanner from './TradePlanner.jsx'
 import Academy from './Academy.jsx'
 import Auth from './Auth.jsx'
 import NexusAgents from './NexusAgents.jsx'
-import { PerformanceCentre, EconomicCalendar, BrokerDirectory, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
+import { EconomicCalendar, BrokerDirectory, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
 import CommunitySection from './CommunitySection.jsx'
 import NexusLiveVoice from './NexusLiveVoice.jsx'
 import { supabase } from './lib/supabase.js'
@@ -55,7 +56,7 @@ const navigation = [
   { id: 'risk', label: 'Risk calculator', icon: Calculator },
   { id: 'planner', label: 'Trade planner', icon: ClipboardCheck },
   { id: 'journal', label: 'Nexus Journal', icon: BookOpen },
-  { id: 'performance', label: 'Nexus Insights', icon: LineChart },
+  { id: 'performance', label: 'Performance', icon: LineChart },
   { id: 'academy', label: 'Nexus Academy', icon: GraduationCap },
   { id: 'calendar', label: 'Economic calendar', icon: CalendarDays },
   { id: 'mt5', label: 'MT5 Connection', icon: Cable },
@@ -64,6 +65,7 @@ const navigation = [
   { id: 'settings', label: 'Settings', icon: Settings },
   { id: 'help', label: 'Help & legal', icon: LifeBuoy },
 ]
+const menuGroups = [['Trade', ['overview','markets','journal','risk','planner','mt5']], ['AI', ['assistant','agents']], ['Learn', ['academy','analysis','performance','calendar']], ['Connect', ['community','brokers']], ['Account', ['settings','security','help']]]
 
 const instruments = ['XAU/USD', 'XAG/USD', 'EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CAD', 'USD/CHF', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'US30', 'US500', 'US100', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA']
 const WATCHLIST_SYMBOLS = ['EUR/USD', 'GBP/USD', 'USD/JPY', 'AUD/USD', 'USD/CHF', 'USD/CAD', 'NZD/USD', 'EUR/GBP', 'EUR/JPY', 'GBP/JPY', 'AUD/JPY', 'EUR/AUD', 'GBP/AUD', 'USD/SGD', 'XAU/USD', 'XAG/USD', 'BTC/USDT', 'ETH/USDT', 'SOL/USDT', 'US500', 'US100', 'US30', 'UK100', 'GER40', 'AAPL', 'MSFT', 'NVDA', 'AMZN', 'TSLA'];
@@ -270,34 +272,6 @@ function Overview({ onNavigate, onSelectMarket, trades, userId, initialWatchlist
 
   const CurrentSlideIcon = slides[activeSlide].icon
   return <div className="nexus-home">
-    <section className={`nexus-home-slider slide-tone-${slides[activeSlide].tone}`} aria-label="Explore NEXUSEL" aria-roledescription="carousel">
-      <div className="nexus-home-slider-glow" aria-hidden="true" />
-      <div className="nexus-home-slide-copy" key={activeSlide}>
-        <div className="nexus-kicker"><span className="nexus-kicker-dot" /> {slides[activeSlide].kicker}</div>
-        <h1>{slides[activeSlide].title}</h1>
-        <p>{slides[activeSlide].description}</p>
-        <div className="nexus-hero-actions">
-          <button className="nexus-primary-cta" onClick={() => onNavigate(slides[activeSlide].route)}>{slides[activeSlide].action} <ArrowUpRight size={17} /></button>
-        </div>
-        <div className="nexus-home-slider-controls" aria-label="Choose a homepage slide">
-          <button type="button" className="nexus-slide-arrow" aria-label="Previous slide" onClick={previousSlide}><ChevronRight className="nexus-slide-prev" size={18} /></button>
-          {slides.map((slide, index) => <button type="button" key={slide.route} className={activeSlide === index ? 'nexus-slide-dot active' : 'nexus-slide-dot'} aria-label={`Show slide ${index + 1}: ${slide.title}`} aria-pressed={activeSlide === index} onClick={() => setActiveSlide(index)}><span>0{index + 1}</span></button>)}
-          <button type="button" className="nexus-slide-arrow" aria-label="Next slide" onClick={nextSlide}><ChevronRight size={18} /></button>
-        </div>
-      </div>
-      <div className={`nexus-home-slide-art art-${slides[activeSlide].tone}`} key={`art-${activeSlide}`} aria-hidden="true">
-        <div className="nexus-slide-art-orbit orbit-a" />
-        <div className="nexus-slide-art-orbit orbit-b" />
-        {activeSlide === 0 && <div className="nexus-candles"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
-        {activeSlide === 1 && <div className="nexus-robot-rings"><i /><i /><i /></div>}
-        {activeSlide === 2 && <div className="nexus-academy-pages"><i /><i /><i /></div>}
-        {activeSlide === 3 && <div className="nexus-community-nodes"><i /><i /><i /><i /><i /></div>}
-        <div className="nexus-slide-icon-wrap"><CurrentSlideIcon size={activeSlide === 0 ? 76 : 88} strokeWidth={1.35} /></div>
-        <span className="nexus-slide-art-label">{slides[activeSlide].visual}</span>
-        <span className="nexus-slide-art-index">0{activeSlide + 1}<i />04</span>
-      </div>
-      <div className="nexus-home-slider-progress" aria-hidden="true"><i key={activeSlide} /></div>
-    </section>
 
     <section className="nexus-home-watchlist" aria-label="Your market watchlist">
       <div className="nexus-home-watchlist-heading">
@@ -314,23 +288,14 @@ function Overview({ onNavigate, onSelectMarket, trades, userId, initialWatchlist
         </div>
       </div>}
     </section>
-
-    <div className="nexus-capability-rail">
-      <span>BUILT AROUND YOUR PROCESS</span>
-      <div><CandlestickChart size={16} /><b>MARKET ACCESS</b></div><i />
-      <div><Bot size={16} /><b>AI INTELLIGENCE</b></div><i />
-      <div><ShieldCheck size={16} /><b>RISK DISCIPLINE</b></div><i />
-      <div><Users size={16} /><b>GLOBAL COMMUNITY</b></div>
-    </div>
-
-    <div className="nexus-bottom-note"><span>YN</span><p>One connected space to <b>analyse</b>, <b>learn</b> and <b>trade with intention.</b></p><button onClick={() => onNavigate('markets')}>Enter the platform <ArrowUpRight size={15} /></button></div>
   </div>
 }
+const readSavedPref = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem('yujay-nexus-preferences-v1') || '{}')[key]; return v === undefined || v === null || v === '' ? fallback : String(v) } catch { return fallback } }
 function RiskCalculator() {
   const [balance, setBalance] = useState('25')
-  const [risk, setRisk] = useState('1')
+  const [risk, setRisk] = useState(() => readSavedPref('riskDefaultPercent', '1'))
   const [stop, setStop] = useState('20')
-  const [rr, setRr] = useState('2')
+  const [rr, setRr] = useState(() => readSavedPref('riskDefaultRr', '2'))
   const result = useMemo(() => {
     const b = Number(balance), r = Number(risk), s = Number(stop), reward = Number(rr)
     if (!Number.isFinite(b) || !Number.isFinite(r) || !Number.isFinite(s) || !Number.isFinite(reward) || b <= 0 || r <= 0 || r > 100 || s <= 0 || reward <= 0) return null
@@ -539,7 +504,7 @@ function App() {
   const [accountMessage, setAccountMessage] = useState('')
   const [assistantQuestion, setAssistantQuestion] = useState('')
   const [assistantInstrument, setAssistantInstrument] = useState('XAU/USD')
-  const [assistantInterval, setAssistantInterval] = useState('1h')
+  const [assistantInterval, setAssistantInterval] = useState(() => readSavedPref('assistantInterval', '1h'))
   const [assistantMessages, setAssistantMessages] = useState([])
   const [assistantLoading, setAssistantLoading] = useState(false)
   const [assistantError, setAssistantError] = useState('')
@@ -773,7 +738,7 @@ function App() {
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="NEXUSEL" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
       <div className="nav-label">WORKSPACE</div>
-      <nav>{navigation.map(item => { const Icon = item.icon; return <button key={item.id} className={'nav-item ' + (active === item.id ? 'active' : '')} onClick={() => navigate(item.id)}><Icon size={18} /><span>{item.label}</span></button> })}</nav>
+      <nav>{menuGroups.flatMap(([group, ids]) => [<span key={group} className="nx-group">{group}</span>, ...ids.map(id => { const item = navigation.find(n => n.id === id); const Icon = item.icon; return <button key={item.id} className={'nav-item ' + (active === item.id ? 'active' : '')} onClick={() => navigate(item.id)}><Icon size={18} /><span>{item.label}</span></button> })])}</nav>
       <div className="sidebar-bottom"><small className="version">NEXUSEL · v2.0</small></div>
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
@@ -866,7 +831,7 @@ function App() {
           <p className="disclaimer"><ShieldCheck size={16} /> Educational use only. Market data is indicative and may differ from your broker. Verify prices before trading. Trading involves risk.</p>
         </section>}
         {active === 'academy' && <Academy />}
-        {active === 'performance' && <PerformanceCentre trades={trades} />}
+        {active === 'performance' && <Performance trades={trades} />}
         {active === 'calendar' && <EconomicCalendar />}
         {active === 'brokers' && <BrokerDirectory />}
         {active === 'community' && <CommunitySection user={user} />}
@@ -876,6 +841,9 @@ function App() {
         <footer className="page-footer">NEXUSEL <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
       </div>
     </main>
+    <nav className="nx-tabbar" aria-label="Main tabs">
+      {[['overview','Home'],['journal','Journal'],['assistant','Nexus AI'],['risk','Risk'],['markets','Terminal']].map(([id,label]) => { const Icon = navigation.find(item => item.id === id)?.icon; return <button type="button" key={id} className={'nx-tab' + (id === 'assistant' ? ' nx-tab-ai' : '') + (active === id ? ' active' : '')} aria-current={active === id ? 'page' : undefined} onClick={() => navigate(id)}><span className="nx-tab-icon">{Icon && <Icon size={21} />}</span><span>{label}</span></button> })}
+    </nav>
   </div>
 }
 

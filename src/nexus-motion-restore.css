@@ -152,7 +152,7 @@ html[data-nexus-motion="reduced"][data-nexus-ambient="off"] .nx-ambient-bg{
 .sidebar .nav-item svg{width:16px!important;height:16px!important;flex:0 0 16px!important}
 .sidebar .sidebar-bottom{flex:0 0 auto!important;margin-top:4px!important;padding-top:5px!important}
 .sidebar .secure-note{display:none!important}
-.sidebar .version{padding:6px 5px 0!important;font-size:9px!important}
+.sidebar .version{padding:6px 5px 0!important;font-size:12px!important}
 @media(max-width:640px){
   .sidebar{width:min(270px,86vw)!important;padding:12px 13px max(10px,env(safe-area-inset-bottom))!important}
   .sidebar .brand{height:70px!important;min-height:70px!important;flex-basis:70px!important;padding-bottom:7px!important}
@@ -182,7 +182,7 @@ html[data-nexus-motion="reduced"][data-nexus-ambient="off"] .nx-ambient-bg{
   align-items:center;text-align:center;
 }
 .cinematic-overline{
-  color:#8da8c3;font-size:clamp(8px,1.7vw,10px);font-weight:700;
+  color:#8da8c3;font-size:12px;font-weight:700;
   letter-spacing:.28em;opacity:0;animation:cinematicFadeUp .8s .35s both;
 }
 .cinematic-wordmark{
@@ -206,7 +206,7 @@ html[data-nexus-motion="reduced"][data-nexus-ambient="off"] .nx-ambient-bg{
 .cinematic-line-two{animation:cinematicPhrase 2.1s 4.05s both}
 .cinematic-line-three{animation:cinematicPhrase 2.1s 6.05s both}
 .cinematic-caption{
-  margin-top:35px;color:#718ba5;font-size:8px;font-weight:700;
+  margin-top:35px;color:#718ba5;font-size:12px;font-weight:700;
   letter-spacing:.25em;opacity:0;animation:cinematicFadeUp .8s 7.5s both;
 }
 .cinematic-caption i{padding:0 5px;color:#4d91c4;font-style:normal}

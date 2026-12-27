@@ -10,7 +10,7 @@ import './academy-expansion.css'
 import ChartSkillsLab from './ChartSkillsLab.jsx'
 import { extraCurriculum, StudyTools, KnowledgeExam, PaperTradingLab, StructureLab, LessonGuide } from './academy-expansion.jsx'
 
-const curriculum = [
+export const curriculum = [
   { id:'foundations', title:'Trading foundations', level:'FOUNDATION', lessons:[
     ['How financial markets work','Understand participants, instruments, exchanges, brokers and why prices change.'],
     ['Forex market essentials','Currency pairs, base and quote currencies, pips, lots, spreads and sessions.'],

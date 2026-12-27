@@ -64,16 +64,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--nx-violet)!important;
 .nexus-settings-group{padding:18px;border:1px solid var(--nx-line);border-radius:16px;background:rgba(10,8,20,.38)}
 .nexus-settings-group>header{display:flex;align-items:center;gap:10px;margin-bottom:14px;color:var(--nx-violet-bright)}
 .nexus-settings-group>header b{display:block;color:var(--nx-text);font-size:14px}
-.nexus-settings-group>header small{display:block;color:var(--nx-muted);font-size:11px;margin-top:3px}
+.nexus-settings-group>header small{display:block;color:var(--nx-muted);font-size:12px;margin-top:3px}
 .nexus-settings-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .nexus-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 13px;border:1px solid rgba(174,151,255,.12);border-radius:12px;background:rgba(255,255,255,.025)}
 .nexus-setting span{display:grid;gap:4px}
 .nexus-setting b{font-size:12px;color:var(--nx-text)}
-.nexus-setting small{font-size:10px;line-height:1.45;color:var(--nx-muted)}
-.nexus-setting select{max-width:155px;padding:8px 10px;font-size:11px}
+.nexus-setting small{font-size:12px;line-height:1.45;color:var(--nx-muted)}
+.nexus-setting select{max-width:155px;padding:8px 10px;font-size:12px}
 .nexus-setting input[type=checkbox]{width:18px;height:18px;accent-color:#9b7bf4;flex:none}
 .nexus-settings-save{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.nexus-settings-save small{color:#a99bd4;font-size:11px}
+.nexus-settings-save small{color:#a99bd4;font-size:12px}
 @media(max-width:760px){.nexus-settings-grid{grid-template-columns:1fr}.nexus-setting{padding:11px}.panel{padding:17px!important}.page-content{padding:20px 14px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
@@ -204,7 +204,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .nexus-theme-control{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px;border:1px solid var(--nx-line);border-radius:13px;background:rgba(255,255,255,.025);grid-column:1/-1}
 .nexus-theme-control>span{display:grid;gap:4px}
 .nexus-theme-control b{font-size:12px;color:var(--nx-text)}
-.nexus-theme-control small{max-width:480px;font-size:10px;line-height:1.5;color:var(--nx-muted)}
+.nexus-theme-control small{max-width:480px;font-size:12px;line-height:1.5;color:var(--nx-muted)}
 .nexus-theme-pickers{display:flex;align-items:center;gap:9px;flex:none}
 .nexus-theme-pickers input[type=color]{width:44px;height:40px;padding:3px;border-radius:10px;cursor:pointer}
 .nexus-theme-pickers input[type=text]{width:100px;padding:9px 10px;font:12px ui-monospace,monospace;text-transform:uppercase}
@@ -781,7 +781,7 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
   border-radius:13px;
   color:#B8D7EA;
   background:rgba(20,54,78,.35);
-  font-size:11px;
+  font-size:12px;
 }
 .page-content .nexus-reset-appearance:hover{
   background:rgba(20,90,141,.24);

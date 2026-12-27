@@ -33,8 +33,8 @@
 .nexus-slide-orbit-one{transform:rotateX(65deg) rotateZ(-25deg)}
 .nexus-slide-orbit-two{width:285px;height:285px;transform:rotateX(68deg) rotateZ(45deg);animation-direction:reverse;opacity:.55}
 .nexus-slide-visual-core{z-index:1;width:126px;height:126px;border-radius:32px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;background:linear-gradient(145deg,#233c52,#101923);border:1px solid rgba(168,205,236,.38);box-shadow:0 0 65px rgba(48,126,190,.2);transform:rotate(-8deg);animation:nexusCoreFloat 5s ease-in-out infinite}
-.nexus-slide-visual-core span{font-size:34px;font-weight:800;letter-spacing:-3px;color:#dceaf5}.nexus-slide-visual-core small{font-size:8px;letter-spacing:2px;color:#91b4d1}
-.nexus-slide-visual-tag,.nexus-slide-visual-index{position:absolute;z-index:2;color:#a9c5dc;font-size:10px;letter-spacing:2px}
+.nexus-slide-visual-core span{font-size:34px;font-weight:800;letter-spacing:-3px;color:#dceaf5}.nexus-slide-visual-core small{font-size:12px;letter-spacing:2px;color:#91b4d1}
+.nexus-slide-visual-tag,.nexus-slide-visual-index{position:absolute;z-index:2;color:#a9c5dc;font-size:12px;letter-spacing:2px}
 .nexus-slide-visual-tag{top:22px;left:22px}.nexus-slide-visual-index{right:22px;bottom:20px;display:flex;align-items:center;gap:8px}.nexus-slide-visual-index i{width:30px;height:1px;background:#5d91ba}
 .nexus-slide-visual-1{background:radial-gradient(circle at 50% 48%,rgba(80,155,202,.2),transparent 48%),linear-gradient(145deg,#10202b,#0a111a)}
 .nexus-slide-visual-2{background:radial-gradient(circle at 50% 48%,rgba(93,126,186,.2),transparent 48%),linear-gradient(145deg,#151c30,#0a111a)}
@@ -45,7 +45,7 @@
 .nexus-slide-controls{display:flex;align-items:center;gap:9px;margin-top:28px}
 .nexus-slide-arrow{width:36px;height:36px;border:1px solid rgba(155,185,210,.22);border-radius:50%;background:rgba(255,255,255,.035);color:#c8d8e5;display:grid;place-items:center;cursor:pointer}
 .nexus-slide-prev{transform:rotate(180deg)}
-.nexus-slide-dot{height:34px;min-width:34px;padding:0 9px;border:1px solid transparent;border-radius:18px;background:transparent;color:#7f91a2;cursor:pointer;font-size:10px;letter-spacing:1px}
+.nexus-slide-dot{height:34px;min-width:34px;padding:0 9px;border:1px solid transparent;border-radius:18px;background:transparent;color:#7f91a2;cursor:pointer;font-size:12px;letter-spacing:1px}
 .nexus-slide-dot.active{background:rgba(92,151,197,.15);border-color:rgba(118,174,215,.35);color:#d8e8f4}
 .watchlist-expand-button{display:inline-flex;align-items:center;gap:6px;margin:8px 0 12px;padding:7px 10px;border:1px solid rgba(135,169,198,.2);border-radius:9px;background:rgba(255,255,255,.035);color:#b7cce0;font-size:12px;cursor:pointer}
 .watchlist-chevron-open{transform:rotate(90deg)}

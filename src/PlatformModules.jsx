@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Bell, Activity, ArrowUpRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
+import { Bell, Activity, Palette, Sparkles, Calculator, Search, ArrowUpRight, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight, ExternalLink, RefreshCw, ShieldCheck, TrendingDown, TrendingUp, Users, Wallet } from 'lucide-react'
 import { supabase } from './lib/supabase.js'
 
 function Stat({ label, value, note, icon: Icon }) {
@@ -437,7 +437,8 @@ const DEFAULT_NEXUS_PREFS = {
   bullishWickColor: '#26a69a', bearishWickColor: '#ef5350',
   chartGridVisible: true, chartGridStyle: 'dotted',
   chartShowVolume: true, chartShowLegend: true,
-  chartShowTopToolbar: true, chartShowSideToolbar: true
+  chartShowTopToolbar: true, chartShowSideToolbar: true,
+  assistantInterval: '1h', riskDefaultPercent: '1', riskDefaultRr: '2', journalUnit: 'USD'
 }
 function clampPreference(value, fallback, min, max) {
   const number = Number(value)
@@ -529,8 +530,29 @@ function NexusPreferences() {
   }, [prefs.accentColor, prefs.accentColor2, prefs.accentColor3, prefs.accentColor4, prefs.accentCount, prefs.themeMode, prefs.glowIntensity, prefs.glassBlur, prefs.glassOpacity, prefs.animationSpeed, prefs.autoShiftColors, prefs.ambientEnabled, prefs.glassStyle])
   const toggle = (key, title, note) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><input type="checkbox" checked={!!prefs[key]} onChange={e => change(key, e.target.checked)} /></label>
   const choice = (key, title, note, options) => <label className="nexus-setting"><span><b>{title}</b><small>{note}</small></span><select value={prefs[key]} onChange={e => change(key, e.target.value)}>{options.map(v => <option key={v.value} value={v.value}>{v.label}</option>)}</select></label>
-  return <div className="nexus-preferences">
-    <section className="nexus-settings-group"><header><Activity size={18}/><span><b>Workspace &amp; appearance</b><small>Control how the Nexus interface feels and behaves.</small></span></header><div className="nexus-settings-grid">
+  const pages = [
+    { id: 'appearance', label: 'Appearance', note: 'Theme, colours, glass and motion', icon: Palette, words: 'theme dark light colour glass blur opacity animation motion background accent density spacing' },
+    { id: 'chart', label: 'Chart', note: 'Candles, grid, toolbars, defaults', icon: TrendingUp, words: 'chart candle timeframe grid volume legend toolbar bullish bearish wick' },
+    { id: 'alerts', label: 'Notifications', note: 'Sounds, browser alerts, summary', icon: Bell, words: 'notification alert sound browser weekly summary' },
+    { id: 'assistant', label: 'AI assistant', note: 'Starting timeframe for the chat', icon: Sparkles, words: 'ai assistant chat timeframe' },
+    { id: 'risk', label: 'Risk and journal', note: 'Default risk, reward ratio, units', icon: Calculator, words: 'risk reward ratio percent calculator journal currency unit' },
+    { id: 'safety', label: 'Safeguards', note: 'Confirmations and market status', icon: ShieldCheck, words: 'confirm important actions market status safeguards' }
+  ]
+  const [page, setPage] = useState(null)
+  const [search, setSearch] = useState('')
+  const q = search.trim().toLowerCase()
+  const shown = q ? pages.filter(x => (x.label + ' ' + x.note + ' ' + x.words).toLowerCase().includes(q)) : pages
+  const current = pages.find(x => x.id === page) || (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(min-width: 1024px)').matches ? pages[0] : null)
+  const select = (key, title, note, options) => choice(key, title, note, options)
+  return <div className={'nexus-preferences nx-prefs-split' + (current ? ' has-page' : '')}>
+    <nav className="nx-prefs-list" aria-label="Settings categories">
+      <label className="nx-prefs-search"><Search size={16} /><input type="search" placeholder="Search settings" value={search} onChange={e => setSearch(e.target.value)} aria-label="Search settings" /></label>
+      {shown.length === 0 && <p className="muted nx-prefs-empty">No settings match that search.</p>}
+      {shown.map(x => { const Icon = x.icon; return <button type="button" key={x.id} className={'nx-prefs-item' + (current?.id === x.id ? ' active' : '')} onClick={() => setPage(x.id)}><span className="nx-prefs-icon"><Icon size={18} /></span><span className="nx-prefs-text"><b>{x.label}</b><small>{x.note}</small></span><ChevronRight size={16} /></button> })}
+    </nav>
+    <div className="nx-prefs-pane">
+      {current && <button type="button" className="nx-prefs-back" onClick={() => setPage('')}><ChevronLeft size={16} /> All settings</button>}
+      {current?.id === 'appearance' && <section className="nexus-settings-group"><header><span><b>Appearance</b><small>Theme, colours, glass and motion.</small></span></header><div className="nexus-settings-grid">
       {choice('density','Workspace spacing','Choose the amount of space between panels.',[{value:'comfortable',label:'Comfortable'},{value:'compact',label:'Compact'}])}
       {toggle('reduceMotion','Reduce animations','Limit motion effects across the interface.')}
       {toggle('ambientEnabled','Ambient background','Show or hide the moving background atmosphere.')}
@@ -553,8 +575,8 @@ function NexusPreferences() {
           <button type="button" aria-label="Rose and violet preset" onClick={()=>applyPreset('#EC4899','#8B5CF6')}><i style={{background:'linear-gradient(135deg,#EC4899,#8B5CF6)'}}/></button>
         </div>
       </div>
-      <label className="nexus-theme-control"><span><b>Accent preview</b><small>Active controls, navigation and focus indicators follow the primary glow.</small></span><span className="nexus-accent-preview" style={{background:`linear-gradient(135deg,${prefs.accentColor},${prefs.accentColor2},${Number(prefs.accentCount)>=3?prefs.accentColor3:prefs.accentColor},${Number(prefs.accentCount)>=4?prefs.accentColor4:prefs.accentColor2})`}}/></label></div><div className="nexus-section-actions"><button className="primary-button" type="button" onClick={save}>Save appearance</button><button className="nexus-reset-appearance" type="button" onClick={resetAppearance}>Restore appearance defaults</button>{saved && <small role="status">Settings saved on this device.</small>}</div></section>
-    <section className="nexus-settings-group"><header><TrendingUp size={18}/><span><b>Trading terminal</b><small>Set your preferred starting chart view and action safeguards.</small></span></header><div className="nexus-settings-grid">
+      <label className="nexus-theme-control"><span><b>Accent preview</b><small>Active controls, navigation and focus indicators follow the primary glow.</small></span><span className="nexus-accent-preview" style={{background:`linear-gradient(135deg,${prefs.accentColor},${prefs.accentColor2},${Number(prefs.accentCount)>=3?prefs.accentColor3:prefs.accentColor},${Number(prefs.accentCount)>=4?prefs.accentColor4:prefs.accentColor2})`}}/></label></div></section>}
+      {current?.id === 'chart' && <section className="nexus-settings-group"><header><span><b>Chart</b><small>Your starting chart view and colours.</small></span></header><div className="nexus-settings-grid">
       {choice('defaultTimeframe','Default timeframe','Initial timeframe when opening a chart.',[{value:'15m',label:'15 minutes'},{value:'1H',label:'1 hour'},{value:'4H',label:'4 hours'},{value:'1D',label:'Daily'},{value:'1W',label:'Weekly'}])}
       {choice('chartStyle','Chart style','Preferred chart presentation.',[{value:'candles',label:'Candlesticks'},{value:'line',label:'Line'}])}
       <div className="nexus-glass-customizer nexus-chart-customizer">
@@ -573,13 +595,26 @@ function NexusPreferences() {
         {toggle('chartShowLegend','Chart legend','Show or hide the chart legend.')}
         {toggle('chartShowTopToolbar','Top chart toolbar','Show or hide the top chart toolbar.')}
         {toggle('chartShowSideToolbar','Side drawing toolbar','Show or hide the side drawing toolbar.')}
-      </div>
-      {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
-      {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}</div><p className="disclaimer">These preferences change the starting display only. They do not change agent strategy, broker execution, position sizing or risk limits.</p><div className="nexus-section-actions"><button className="primary-button" type="button" onClick={save}>Save terminal settings</button>{saved && <small role="status">Settings saved on this device.</small>}</div></section>
-    <section className="nexus-settings-group"><header><Bell size={18}/><span><b>Notifications</b><small>Choose which optional alerts Nexus may show.</small></span></header><div className="nexus-settings-grid">
+      </div></div></section>}
+      {current?.id === 'alerts' && <section className="nexus-settings-group"><header><span><b>Notifications</b><small>Choose which optional alerts Nexus may show.</small></span></header><div className="nexus-settings-grid">
       {toggle('browserAlerts','Browser notifications','Allow supported browser notifications when permission is granted.')}
       {toggle('soundAlerts','Sound alerts','Enable optional in-app alert sounds when supported.')}
-      {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div><div className="nexus-section-actions"><button className="primary-button" type="button" onClick={save}>Save notifications</button>{saved && <small role="status">Settings saved on this device.</small>}</div></section>
+      {toggle('weeklySummary','Weekly activity summary','Show a weekly recap inside the platform when available.')}</div></section>}
+      {current?.id === 'assistant' && <section className="nexus-settings-group"><header><span><b>AI assistant</b><small>How the assistant chat starts.</small></span></header><div className="nexus-settings-grid">
+        {select('assistantInterval','Starting timeframe','Timeframe the assistant uses until you change it.',[{value:'1m',label:'1 minute'},{value:'5m',label:'5 minutes'},{value:'15m',label:'15 minutes'},{value:'30m',label:'30 minutes'},{value:'1h',label:'1 hour'},{value:'4h',label:'4 hours'}])}
+      </div></section>}
+      {current?.id === 'risk' && <section className="nexus-settings-group"><header><span><b>Risk and journal</b><small>Starting values for the risk calculator and journal.</small></span></header><div className="nexus-settings-grid">
+        {select('riskDefaultPercent','Default risk per trade','Starting value in the risk calculator.',[{value:'0.5',label:'0.5%'},{value:'1',label:'1%'},{value:'2',label:'2%'},{value:'3',label:'3%'}])}
+        {select('riskDefaultRr','Default reward ratio','Starting reward target in the risk calculator.',[{value:'1',label:'1 : 1'},{value:'1.5',label:'1 : 1.5'},{value:'2',label:'1 : 2'},{value:'3',label:'1 : 3'}])}
+        {select('journalUnit','Journal units','How the journal shows results at first.',[{value:'USD',label:'Money (USD)'},{value:'R',label:'Risk multiples (R)'}])}
+      </div><p className="disclaimer">These only change starting values. They never change your recorded trades.</p></section>}
+      {current?.id === 'safety' && <section className="nexus-settings-group"><header><span><b>Safeguards</b><small>Prompts and status messages.</small></span></header><div className="nexus-settings-grid">
+        {toggle('confirmBeforeActions','Confirm important actions','Keep confirmation prompts for consequential actions.')}
+        {toggle('showMarketStatus','Show market status','Display market availability and connection state.')}
+      </div></section>}
+      {current && <div className="nx-prefs-savebar"><div className="nexus-section-actions"><button className="primary-button" type="button" onClick={save}>Save changes</button>{saved && <small role="status">Saved on this device.</small>}</div></div>}
+      {!current && <p className="muted nx-prefs-hint">Pick a category to see its settings.</p>}
+    </div>
   </div>
 }
 

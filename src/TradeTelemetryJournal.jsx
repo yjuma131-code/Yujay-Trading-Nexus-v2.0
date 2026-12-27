@@ -41,7 +41,7 @@ function Sparkline({ values, secondValues=[] }) {
 }
 
 export default function TradeTelemetryJournal({ trades, setTrades, userId }) {
-  const [unit,setUnit]=useState('USD')
+  const [unit,setUnit]=useState(()=>{try{return JSON.parse(localStorage.getItem('yujay-nexus-preferences-v1')||'{}').journalUnit==='R'?'R':'USD'}catch{return 'USD'}})
   const [query,setQuery]=useState('')
   const [setupFilter,setSetupFilter]=useState('')
   const [ruleFilter,setRuleFilter]=useState('')
