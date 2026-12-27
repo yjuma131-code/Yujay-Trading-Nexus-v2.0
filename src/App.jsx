@@ -272,6 +272,34 @@ function Overview({ onNavigate, onSelectMarket, trades, userId, initialWatchlist
 
   const CurrentSlideIcon = slides[activeSlide].icon
   return <div className="nexus-home">
+    <section className={`nexus-home-slider slide-tone-${slides[activeSlide].tone}`} aria-label="Explore NEXUSEL" aria-roledescription="carousel">
+      <div className="nexus-home-slider-glow" aria-hidden="true" />
+      <div className="nexus-home-slide-copy" key={activeSlide}>
+        <div className="nexus-kicker"><span className="nexus-kicker-dot" /> {slides[activeSlide].kicker}</div>
+        <h1>{slides[activeSlide].title}</h1>
+        <p>{slides[activeSlide].description}</p>
+        <div className="nexus-hero-actions">
+          <button className="nexus-primary-cta" onClick={() => onNavigate(slides[activeSlide].route)}>{slides[activeSlide].action} <ArrowUpRight size={17} /></button>
+        </div>
+        <div className="nexus-home-slider-controls" aria-label="Choose a homepage slide">
+          <button type="button" className="nexus-slide-arrow" aria-label="Previous slide" onClick={previousSlide}><ChevronRight className="nexus-slide-prev" size={18} /></button>
+          {slides.map((slide, index) => <button type="button" key={slide.route} className={activeSlide === index ? 'nexus-slide-dot active' : 'nexus-slide-dot'} aria-label={`Show slide ${index + 1}: ${slide.title}`} aria-pressed={activeSlide === index} onClick={() => setActiveSlide(index)}><span>0{index + 1}</span></button>)}
+          <button type="button" className="nexus-slide-arrow" aria-label="Next slide" onClick={nextSlide}><ChevronRight size={18} /></button>
+        </div>
+      </div>
+      <div className={`nexus-home-slide-art art-${slides[activeSlide].tone}`} key={`art-${activeSlide}`} aria-hidden="true">
+        <div className="nexus-slide-art-orbit orbit-a" />
+        <div className="nexus-slide-art-orbit orbit-b" />
+        {activeSlide === 0 && <div className="nexus-candles"><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /><i /></div>}
+        {activeSlide === 1 && <div className="nexus-robot-rings"><i /><i /><i /></div>}
+        {activeSlide === 2 && <div className="nexus-academy-pages"><i /><i /><i /></div>}
+        {activeSlide === 3 && <div className="nexus-community-nodes"><i /><i /><i /><i /><i /></div>}
+        <div className="nexus-slide-icon-wrap"><CurrentSlideIcon size={activeSlide === 0 ? 76 : 88} strokeWidth={1.35} /></div>
+        <span className="nexus-slide-art-label">{slides[activeSlide].visual}</span>
+        <span className="nexus-slide-art-index">0{activeSlide + 1}<i />04</span>
+      </div>
+      <div className="nexus-home-slider-progress" aria-hidden="true"><i key={activeSlide} /></div>
+    </section>
 
     <section className="nexus-home-watchlist" aria-label="Your market watchlist">
       <div className="nexus-home-watchlist-heading">
@@ -288,6 +316,16 @@ function Overview({ onNavigate, onSelectMarket, trades, userId, initialWatchlist
         </div>
       </div>}
     </section>
+
+    <div className="nexus-capability-rail">
+      <span>BUILT AROUND YOUR PROCESS</span>
+      <div><CandlestickChart size={16} /><b>MARKET ACCESS</b></div><i />
+      <div><Bot size={16} /><b>AI INTELLIGENCE</b></div><i />
+      <div><ShieldCheck size={16} /><b>RISK DISCIPLINE</b></div><i />
+      <div><Users size={16} /><b>GLOBAL COMMUNITY</b></div>
+    </div>
+
+    <div className="nexus-bottom-note"><span>YN</span><p>One connected space to <b>analyse</b>, <b>learn</b> and <b>trade with intention.</b></p><button onClick={() => onNavigate('markets')}>Enter the platform <ArrowUpRight size={15} /></button></div>
   </div>
 }
 const readSavedPref = (key, fallback) => { try { const v = JSON.parse(localStorage.getItem('yujay-nexus-preferences-v1') || '{}')[key]; return v === undefined || v === null || v === '' ? fallback : String(v) } catch { return fallback } }
