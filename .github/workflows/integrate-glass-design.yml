@@ -1,0 +1,77 @@
+name: Integrate Nexusel glass design archive
+
+on:
+  push:
+    branches:
+      - nexusel-glass-integration
+    paths:
+      - '.github/workflows/integrate-glass-design.yml'
+      - 'NEXUSEL-glass-design-preview.zip'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: nexusel-glass-design-integration
+  cancel-in-progress: false
+
+jobs:
+  extract-and-validate:
+    if: "!startsWith(github.event.head_commit.message, 'chore: integrate glass design archive')"
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out integration branch
+        uses: actions/checkout@v4
+        with:
+          ref: nexusel-glass-integration
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Extract design archive safely
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -f NEXUSEL-glass-design-preview.zip
+          mkdir -p /tmp/nexusel-design-archive
+          unzip -q NEXUSEL-glass-design-preview.zip -d /tmp/nexusel-design-archive
+          ROOT="$(find /tmp/nexusel-design-archive -type f -name package.json -print -quit | xargs -r dirname)"
+          if [ -z "$ROOT" ] || [ ! -d "$ROOT/src" ]; then
+            echo "::error::Could not locate the project root and src folder inside the design ZIP."
+            exit 1
+          fi
+          echo "Found design project at: $ROOT"
+          rsync -a --delete-excluded \
+            --exclude='.git/' \
+            --exclude='node_modules/' \
+            --exclude='dist/' \
+            --exclude='NEXUSEL-glass-design-preview.zip' \
+            "$ROOT/" ./
+          test -f src/nexusel-laptop-glass.css
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Build production bundle
+        run: npm run build
+
+      - name: Commit integrated design to this branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No extracted design changes to commit."
+            exit 0
+          fi
+          git commit -m "chore: integrate glass design archive"
+          git push origin HEAD:nexusel-glass-integration
