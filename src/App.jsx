@@ -549,7 +549,7 @@ function App() {
   const [assistantError, setAssistantError] = useState('')
   const [assistantExpanded, setAssistantExpanded] = useState(false)
   const [liveVoiceState, setLiveVoiceState] = useState('idle')
-  const [showWelcome, setShowWelcome] = useState(true)
+  const [showWelcome, setShowWelcome] = useState(false)
   const [isWelcomeExiting, setIsWelcomeExiting] = useState(false)
   const welcomeExitStarted = useRef(false)
   const welcomeExitTimer = useRef(null)

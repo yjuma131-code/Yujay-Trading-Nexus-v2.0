@@ -144,3 +144,13 @@ details[open] > summary::after{ content:'\2212'; }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
 }
+
+/* Animations paused for smoothness. Delete this block to bring them back.
+   Lesson chart playback is left alone. */
+.nx-ambient-bg .nx-ambient-orb,.nx-ambient-bg .nx-ambient-roller{ display:none !important; }
+*:not([class*="theatre"] *):not([class*="nx-csl"] *):not([class*="pattern"] *),*::before,*::after{
+  animation-duration:.01ms !important; animation-delay:0s !important; animation-iteration-count:1 !important;
+  transition-duration:.01ms !important; transition-delay:0s !important; scroll-behavior:auto !important;
+}
+*{ --nx-tilt-x:0deg !important; --nx-tilt-y:0deg !important; }
+.panel,.nx-card,.nax-panel,.tt-card,.stat-card{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
