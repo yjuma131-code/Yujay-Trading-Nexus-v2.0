@@ -1,0 +1,26 @@
+name: Site checks
+on:
+  push:
+    branches: [nexusel-polish]
+  workflow_dispatch:
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save @playwright/test@1.55.0
+      - run: npx playwright install --with-deps chromium
+      - name: Wait for the preview to redeploy
+        run: sleep 180
+      - run: npx playwright test
+      - name: Lighthouse report
+        if: always()
+        run: npx --yes lighthouse@12.8.2 https://nexusel-polish-preview.onrender.com --chrome-flags="--headless=new" --output=html --output-path=lighthouse.html
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: lighthouse.html
