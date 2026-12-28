@@ -1,0 +1,146 @@
+/* NEXUSEL polish foundation
+   Loads last. One type pair, one calm palette, a short scale for corners, spacing and layers.
+   It defines variables the older files used without defining, and tidies cards, forms and focus. */
+
+:root{
+  /* Type */
+  --nx-font-body:'Inter','DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --nx-font-display:'Sora','Space Grotesk','Inter',system-ui,sans-serif;
+  --nx-font-mono:'JetBrains Mono','DM Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+
+  /* Type scale */
+  --nx-text-xs:12px;
+  --nx-text-sm:13.5px;
+  --nx-text-md:15px;
+  --nx-text-lg:18px;
+  --nx-text-xl:clamp(20px,2.4vw,26px);
+  --nx-text-2xl:clamp(26px,3.4vw,38px);
+
+  /* Spacing */
+  --nx-space-1:4px; --nx-space-2:8px; --nx-space-3:12px; --nx-space-4:16px;
+  --nx-space-5:20px; --nx-space-6:28px; --nx-space-7:40px;
+
+  /* Corners: four sizes only */
+  --nx-radius-sm:8px; --nx-radius-md:12px; --nx-radius-lg:16px; --nx-radius-pill:999px;
+
+  /* Calm palette: deep slate with one teal accent */
+  --nx-bg:#0b0f14;
+  --nx-surface:#121821;
+  --nx-surface-2:#171f2a;
+  --nx-panel-soft:#141b25;
+  --nx-input:#0e141c;
+  --nx-line:rgba(148,163,184,.16);
+  --nx-border:rgba(148,163,184,.16);
+  --nx-border-strong:rgba(148,163,184,.30);
+  --nx-text:#e6ebf2;
+  --nx-muted:#93a1b5;
+  --nx-subtle:#6b7a8f;
+  --nx-accent:#2dd4bf;
+  --nx-accent-strong:#14b8a6;
+  --nx-accent-ink:#04201c;
+  --nx-up:#34d399;
+  --nx-down:#f87171;
+  --nx-warn:#fbbf24;
+  --nx-danger:#f87171;
+
+  /* Aliases the older files reference without ever defining */
+  --surface:var(--nx-surface);
+  --input:var(--nx-input);
+  --border-color:var(--nx-border);
+  --danger:var(--nx-danger);
+  --progress:0%;
+  --nx-tilt-x:0deg; --nx-tilt-y:0deg; --nx-glare-x:50%; --nx-glare-y:50%;
+
+  /* Layers: one clear order */
+  --nx-z-sticky:20; --nx-z-nav:40; --nx-z-drawer:60; --nx-z-modal:100; --nx-z-toast:200;
+
+  /* Motion */
+  --nx-ease:cubic-bezier(.2,.7,.2,1);
+  --nx-fast:140ms; --nx-med:220ms;
+}
+
+html{ -webkit-text-size-adjust:100%; }
+body{
+  font-family:var(--nx-font-body);
+  font-size:var(--nx-text-md);
+  line-height:1.55;
+  color:var(--nx-text);
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+  font-feature-settings:'cv11','ss01';
+}
+
+/* Headings share one voice */
+h1,h2,h3{ font-family:var(--nx-font-display); letter-spacing:-.015em; line-height:1.18; text-wrap:balance; }
+h1{ font-size:var(--nx-text-2xl); font-weight:600; }
+h2{ font-size:var(--nx-text-xl); font-weight:600; }
+h3{ font-size:var(--nx-text-lg); font-weight:600; }
+h4{ font-family:var(--nx-font-body); font-size:var(--nx-text-md); font-weight:600; }
+p,li{ text-wrap:pretty; }
+
+/* Small labels: readable, not tiny */
+.eyebrow,.nx-kicker{ font-size:var(--nx-text-xs); font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--nx-accent); }
+.muted,.subtle,.nax-muted{ color:var(--nx-muted); }
+
+/* Numbers line up in tables, prices and stats */
+.stat-card strong,.nax-metric,.nax-aside-metric,td,th,.tt-card strong{ font-variant-numeric:tabular-nums; }
+code,kbd,pre,.mono{ font-family:var(--nx-font-mono); font-size:.92em; }
+
+/* One card shape */
+.panel,.nx-card,.nax-panel,.tt-card,.stat-card,.pulse-person-card,.nexus-feature-card{
+  border-radius:var(--nx-radius-lg);
+}
+
+/* Form controls: comfortable, consistent, easy to tap */
+input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea{
+  font-family:var(--nx-font-body);
+  font-size:max(16px,var(--nx-text-md));  /* 16px stops iPhone zoom on focus */
+  border-radius:var(--nx-radius-md);
+  min-height:44px;
+}
+textarea{ min-height:88px; line-height:1.5; }
+button,.primary-button,.nx-primary,.nax-primary,.assistant-tool-button{
+  font-family:var(--nx-font-body);
+  font-weight:600;
+  border-radius:var(--nx-radius-md);
+  min-height:40px;
+  transition:background var(--nx-fast) var(--nx-ease),border-color var(--nx-fast) var(--nx-ease),transform var(--nx-fast) var(--nx-ease);
+}
+button:active{ transform:translateY(1px); }
+button:disabled{ cursor:not-allowed; opacity:.55; }
+
+/* Keyboard focus is always visible */
+:where(a,button,input,select,textarea,summary,[tabindex]):focus-visible{
+  outline:2px solid var(--nx-accent);
+  outline-offset:2px;
+}
+
+/* Disclosure sections that replace long scrolling */
+details > summary{ cursor:pointer; list-style:none; }
+details > summary::-webkit-details-marker{ display:none; }
+details > summary::after{ content:'+'; float:right; color:var(--nx-muted); font-weight:500; transition:transform var(--nx-med) var(--nx-ease); }
+details[open] > summary::after{ content:'\2212'; }
+
+/* Horizontal tab strip used by the new page tabs: scrolls sideways on phones, no wrapping */
+.nx-tabs{ display:flex; gap:var(--nx-space-2); overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:var(--nx-space-1); margin-bottom:var(--nx-space-4); border-bottom:1px solid var(--nx-line); }
+.nx-tabs::-webkit-scrollbar{ display:none; }
+.nx-tab{ flex:0 0 auto; padding:10px 14px; border:0; background:transparent; color:var(--nx-muted); font-weight:600; border-radius:var(--nx-radius-md) var(--nx-radius-md) 0 0; border-bottom:2px solid transparent; min-height:44px; }
+.nx-tab:hover{ color:var(--nx-text); }
+.nx-tab[aria-selected='true']{ color:var(--nx-text); border-bottom-color:var(--nx-accent); }
+
+/* Tighter vertical rhythm so pages are shorter */
+.page-content{ padding-block:var(--nx-space-4); }
+.page-content > * + *{ margin-top:var(--nx-space-4); }
+
+/* Phones: tighter cards, no sideways scroll */
+@media (max-width:640px){
+  .panel,.nx-card,.nax-panel,.tt-card{ padding:var(--nx-space-4); }
+  .page-content{ padding-inline:var(--nx-space-3); }
+  img,svg,video,canvas{ max-width:100%; }
+  table{ display:block; overflow-x:auto; }
+}
+
+/* Respect people who ask for less motion */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}
