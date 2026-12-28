@@ -2,25 +2,25 @@
    Applied as a scoped visual layer over the existing React application.
    Existing routes, components, integrations and trading behaviour remain intact. */
 :root{
-  --nx-theme-accent-1:#7c3aed;
-  --nx-theme-accent-2:#2563eb;
+  --nx-theme-accent-1:#4ddac8;
+  --nx-theme-accent-2:#39d7c2;
   --nx-theme-glow:.42;
   --nx-theme-blur:22px;
   --nx-glass-opacity:.34;
   --nx-animation-speed:14s;
   --nx-orb-blur:88px;
-  --nx-glass-line:rgba(190,210,235,.14);
-  --nx-glass-edge:rgba(225,240,255,.19);
-  --nx-glass-panel:rgba(12,18,30,.52);
-  --nx-glass-panel-deep:rgba(7,12,22,.72);
+  --nx-glass-line:rgba(107,209,196,.14);
+  --nx-glass-edge:rgba(236,239,244,.19);
+  --nx-glass-panel:rgba(15,20,27,.52);
+  --nx-glass-panel-deep:rgba(10,14,19,.72);
 }
 body{
-  background-color:#07060d!important;
+  background-color:#07090c!important;
   background-image:
     radial-gradient(ellipse at 10% 15%,color-mix(in srgb,var(--nx-theme-accent-1) 30%,transparent),transparent 43%),
     radial-gradient(ellipse at 90% 82%,color-mix(in srgb,var(--nx-theme-accent-2) 28%,transparent),transparent 47%),
     radial-gradient(ellipse at 54% 46%,color-mix(in srgb,var(--nx-theme-accent-1) 10%,transparent),transparent 59%),
-    #07060d!important;
+    #07090c!important;
   background-attachment:fixed!important;
 }
 body::before{
@@ -66,7 +66,7 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
 .page-content .welcome,.page-content .nexus-home-slider{
   background:
     radial-gradient(ellipse at 82% 12%,color-mix(in srgb,var(--nx-theme-accent-1) 24%,transparent),transparent 44%),
-    linear-gradient(130deg,rgba(22,25,42,.76),rgba(7,12,22,.58))!important;
+    linear-gradient(130deg,rgba(23,31,41,.76),rgba(10,14,19,.58))!important;
   border:1px solid color-mix(in srgb,var(--nx-theme-accent-1) 34%,var(--nx-glass-line))!important;
   border-top-color:var(--nx-glass-edge)!important;
   border-radius:26px!important;
@@ -97,7 +97,7 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
   box-shadow:0 9px 26px color-mix(in srgb,var(--nx-theme-accent-1) 22%,transparent)!important;
 }
 .page-content :is(input,select,textarea){
-  background:rgba(5,9,17,.58)!important;
+  background:rgba(8,10,14,.58)!important;
   border-color:var(--nx-glass-line)!important;
   border-radius:12px!important;
   backdrop-filter:blur(10px);
@@ -133,13 +133,13 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
 .nexus-glass-presets button{width:29px;height:29px;padding:3px;border:1px solid var(--nx-glass-line);border-radius:50%;background:rgba(255,255,255,.05)}
 .nexus-glass-presets button:hover{border-color:var(--nx-theme-accent-1);transform:scale(1.08)}
 .nexus-glass-presets .nexus-rgb-preset{position:relative;overflow:hidden;border-color:rgba(255,255,255,.34);box-shadow:0 0 16px rgba(34,197,94,.16)}
-.nexus-glass-presets .nexus-rgb-preset i{background:linear-gradient(110deg,#22c55e 0%,#a3e635 16%,#facc15 32%,#f97316 48%,#ec4899 64%,#8b5cf6 80%,#06b6d4 92%,#22c55e 100%);background-size:300% 100%;animation:nxRgbSpectrum 4s linear infinite}
+.nexus-glass-presets .nexus-rgb-preset i{background:linear-gradient(110deg,#22c55e 0%,#a3e635 16%,#facc15 32%,#f97316 48%,#ec4899 64%,#5edecd 80%,#06b6d4 92%,#22c55e 100%);background-size:300% 100%;animation:nxRgbSpectrum 4s linear infinite}
 @keyframes nxRgbSpectrum{0%{background-position:0% 50%}100%{background-position:300% 50%}}
 .nexus-glass-presets i{display:block;width:100%;height:100%;border-radius:50%}
 .nexus-accent-preview{width:28px;height:28px;display:inline-block;flex:none;border-radius:50%;box-shadow:0 0 20px color-mix(in srgb,var(--nx-theme-accent-1) 35%,transparent)}
 .nexus-settings-save{border-radius:16px!important}
 @media(max-width:760px){
-  .sidebar{background:rgba(7,11,19,.88)!important}
+  .sidebar{background:rgba(9,12,17,.88)!important}
   .page-content :is(.panel,.stat-card,.quick-card,.nax-card,.tt-card,.planner-plan){border-radius:17px!important}
   .nexus-glass-color-row{grid-template-columns:minmax(0,1fr)}
 }
@@ -150,7 +150,7 @@ html[data-nexus-motion="reduced"] body::before{animation:none!important}
 /* NEXUS AURORA GLASS FINISH — animated light + softly bevelled glass */
 :root{
   --nx-glass-radius:26px;
-  --nx-glass-rim:rgba(202,224,255,.30);
+  --nx-glass-rim:rgba(221,227,236,.30);
   --nx-glass-highlight:rgba(255,255,255,.13);
   --nx-glass-depth:0 24px 64px rgba(0,0,0,.38),0 5px 18px rgba(0,0,0,.22),inset 0 1.5px 0 rgba(255,255,255,.12),inset 0 -1px 0 rgba(255,255,255,.035);
 }
@@ -208,7 +208,7 @@ body::after{z-index:0}
   position:relative;
   isolation:isolate;
   border-radius:var(--nx-glass-radius)!important;
-  border:1px solid rgba(193,218,242,.20)!important;
+  border:1px solid rgba(207,216,228,.20)!important;
   border-top-color:rgba(255,255,255,.27)!important;
   box-shadow:var(--nx-glass-depth)!important;
   transform-style:preserve-3d;
@@ -249,7 +249,7 @@ body::after{z-index:0}
 .nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
 .nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
 .legal-topic,.community-post,.community-compose,.community-guidelines){
-  background-color:rgba(8,15,26,var(--nx-glass-opacity,.34))!important;
+  background-color:rgba(12,16,22,var(--nx-glass-opacity,.34))!important;
   backdrop-filter:blur(var(--nx-theme-blur,24px)) saturate(155%)!important;
   -webkit-backdrop-filter:blur(var(--nx-theme-blur,24px)) saturate(155%)!important;
 }
@@ -267,7 +267,7 @@ body::after{z-index:0}
   box-shadow:0 28px 70px rgba(0,0,0,.40),0 0 26px color-mix(in srgb,var(--nx-theme-accent-1) 12%,transparent),inset 0 1.5px 0 rgba(255,255,255,.14)!important;
 }
 .sidebar,.topbar{
-  border-color:rgba(193,218,242,.17)!important;
+  border-color:rgba(207,216,228,.17)!important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 18px 48px rgba(0,0,0,.20)!important;
 }
 @media(max-width:760px){
@@ -287,7 +287,7 @@ html[data-nexus-motion="reduced"] body::before,html[data-nexus-motion="reduced"]
 .main-area{position:relative;z-index:1}
 .nx-ambient-bg{
   position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;
-  background:radial-gradient(ellipse at 50% 0%,rgba(54,36,96,.16),transparent 48%);
+  background:radial-gradient(ellipse at 50% 0%,rgba(36,96,88,.16),transparent 48%);
 }
 .nx-ambient-orb{
   position:absolute;display:block;border-radius:50%;filter:blur(88px);
@@ -296,26 +296,26 @@ html[data-nexus-motion="reduced"] body::before,html[data-nexus-motion="reduced"]
 .nx-ambient-orb-one{
   width:min(42vw,520px);height:min(42vw,520px);min-width:260px;min-height:260px;
   left:-13%;top:-15%;
-  background:radial-gradient(circle,color-mix(in srgb,var(--nx-theme-accent-1) 74%,#a78bfa),transparent 70%);
+  background:radial-gradient(circle,color-mix(in srgb,var(--nx-theme-accent-1) 74%,#5edecd),transparent 70%);
   animation:nxOrbitalDriftOne calc(var(--nx-animation-speed,14s) * 1.35) ease-in-out infinite alternate;
 }
 .nx-ambient-orb-two{
   width:min(48vw,590px);height:min(48vw,590px);min-width:280px;min-height:280px;
   right:-16%;bottom:-20%;
-  background:radial-gradient(circle,color-mix(in srgb,var(--nx-theme-accent-2) 68%,#7251c8),transparent 70%);
+  background:radial-gradient(circle,color-mix(in srgb,var(--nx-theme-accent-2) 68%,#51c8b8),transparent 70%);
   animation:nxOrbitalDriftTwo calc(var(--nx-animation-speed,14s) * 1.7) ease-in-out infinite alternate;
 }
 .nx-ambient-orb-three{
   width:min(30vw,360px);height:min(30vw,360px);min-width:220px;min-height:220px;
   left:38%;top:36%;
-  background:radial-gradient(circle,rgba(133,103,214,.20),transparent 70%);
+  background:radial-gradient(circle,rgba(102,214,199,.20),transparent 70%);
   animation:nxOrbitalDriftThree calc(var(--nx-animation-speed,14s) * 2.1) ease-in-out infinite alternate;
 }
 .nx-ambient-roller{
   position:absolute;width:180vmax;height:180vmax;left:50%;top:50%;
   transform:translate(-50%,-50%);
   opacity:calc(var(--nx-theme-glow,.42) * .20);
-  background:conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(139,92,246,.18) 54deg,transparent 112deg,rgba(90,70,170,.16) 205deg,transparent 270deg,rgba(167,139,250,.10) 320deg,transparent 360deg);
+  background:conic-gradient(from 0deg at 50% 50%,transparent 0deg,rgba(94,222,205,.18) 54deg,transparent 112deg,rgba(86,114,154,.16) 205deg,transparent 270deg,rgba(94,222,205,.10) 320deg,transparent 360deg);
   animation:nxRollerSpin calc(var(--nx-animation-speed,14s) * 2.1) linear infinite;
   will-change:transform;
 }
@@ -355,7 +355,7 @@ html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
 
 /* User-controlled ambience and glass finish; defaults preserve the existing look. */
 html[data-nexus-ambient="off"] .nx-ambient-bg{display:none!important}
-html[data-nexus-ambient="off"] body{background-image:none!important;background-color:#07060d!important}
+html[data-nexus-ambient="off"] body{background-image:none!important;background-color:#07090c!important}
 html[data-nexus-ambient="off"] body::before,
 html[data-nexus-ambient="off"] body::after{opacity:0!important;animation:none!important}
 html[data-nexus-glass-style="light"]{--nx-glass-style-opacity:.78;--nx-glass-style-blur:.82;--nx-glass-radius:22px}
@@ -367,7 +367,7 @@ html[data-nexus-glass-style="solid"]{--nx-glass-style-opacity:2.2;--nx-glass-sty
 .nexus-settings-group,.nexus-home,.nexus-home-watchlist,.nexus-slide-showcase,
 .nexus-slide-visual,.module-note,.nexus-settings-save,.econ-global-calendar,
 .legal-topic,.community-post,.community-compose,.community-guidelines){
-  background-color:rgba(8,15,26,calc(var(--nx-glass-opacity,.34) * var(--nx-glass-style-opacity,1)))!important;
+  background-color:rgba(12,16,22,calc(var(--nx-glass-opacity,.34) * var(--nx-glass-style-opacity,1)))!important;
   backdrop-filter:blur(calc(var(--nx-theme-blur,24px) * var(--nx-glass-style-blur,1))) saturate(155%)!important;
   -webkit-backdrop-filter:blur(calc(var(--nx-theme-blur,24px) * var(--nx-glass-style-blur,1))) saturate(155%)!important;
 }
@@ -401,8 +401,8 @@ html[data-nexus-hue-shift="off"] .nx-ambient-roller{animation-name:nxRollerSpin}
 }
 .nx-ambient-roller{
   background:conic-gradient(from 0deg at 50% 50%,
-    transparent 0deg,rgba(124,58,237,.22) 34deg,transparent 66deg,
-    rgba(37,99,235,.22) 102deg,transparent 136deg,
+    transparent 0deg,rgba(77,218,200,.22) 34deg,transparent 66deg,
+    rgba(57,215,194,.22) 102deg,transparent 136deg,
     rgba(6,182,212,.20) 166deg,transparent 198deg,
     rgba(236,72,153,.19) 228deg,transparent 258deg,
     rgba(249,115,22,.17) 288deg,transparent 318deg,
@@ -450,7 +450,7 @@ html[data-nexus-motion="reduced"] .nx-ambient-roller{animation:none!important}
   z-index:0;
   inset:-35% -55%;
   pointer-events:none;
-  background:linear-gradient(112deg,transparent 40%,rgba(126,194,255,.035) 48%,rgba(189,225,255,.12) 50%,rgba(126,194,255,.035) 52%,transparent 60%);
+  background:linear-gradient(112deg,transparent 40%,rgba(94,222,205,.035) 48%,rgba(213,220,231,.12) 50%,rgba(94,222,205,.035) 52%,transparent 60%);
   transform:translateX(-55%) rotate(-8deg);
   animation:nexusCinematicSweep 7.5s 1.2s ease-in-out infinite;
 }
@@ -497,7 +497,7 @@ html[data-nexus-motion="reduced"] .page-content .nx-tilt-active{animation:none!i
 .nexus-settings-group{padding:18px!important;margin:0 0 16px!important;display:flex!important;flex-direction:column!important;gap:13px!important}
 .nexus-settings-group>header{display:flex!important;align-items:center!important;gap:10px!important;padding:0 0 12px!important;border-bottom:1px solid var(--nx-glass-line)!important}
 .nexus-settings-group>header span{display:grid;gap:3px}
-.nexus-settings-group>header b{font-size:14px!important}
+.nexus-settings-group>header b{font-size:13.5px!important}
 .nexus-settings-group>header small{font-size:12px!important;color:var(--nx-muted)!important}
 .nexus-settings-grid{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))!important;gap:9px!important;align-items:stretch!important}
 .nexus-settings-grid>.nexus-glass-customizer{grid-column:1/-1!important}
@@ -526,30 +526,30 @@ html[data-nexus-motion="reduced"] .page-content .nx-tilt-active{animation:none!i
 .nexus-glass-presets button{width:31px!important;height:31px!important;border-radius:9px!important}
 .nexus-glass-presets i{border-radius:6px!important}
 .nexus-glass-customizer{gap:10px!important}
-html[data-nexus-theme="dark"] body{background:#020305!important;color:#f1f5fa!important}
+html[data-nexus-theme="dark"] body{background:#030304!important;color:#f3f5f8!important}
 html[data-nexus-theme="dark"] .app-shell,html[data-nexus-theme="dark"] .main-area{background:transparent!important}
-html[data-nexus-theme="dark"] .sidebar{background:linear-gradient(180deg,#05070a,#020305)!important;border-color:#171d26!important}
-html[data-nexus-theme="dark"] .topbar{background:rgba(3,5,8,.96)!important;border-color:#171d26!important}
-html[data-nexus-theme="dark"] .page-content :is(.panel,.stat-card,.quick-card,.nexus-settings-group,.module-disclosure,.nax-card,.tt-card,.planner-plan){background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.012)),rgba(3,5,9,.88)!important;border-color:rgba(170,195,220,.14)!important}
-html[data-nexus-theme="dark"] .nexus-settings-group{background:rgba(3,5,9,.91)!important}
-html[data-nexus-theme="light"] body{background:#f7f9fc!important;color:#172033!important}
+html[data-nexus-theme="dark"] .sidebar{background:linear-gradient(180deg,#05070a,#030304)!important;border-color:#171d26!important}
+html[data-nexus-theme="dark"] .topbar{background:rgba(4,5,7,.96)!important;border-color:#171d26!important}
+html[data-nexus-theme="dark"] .page-content :is(.panel,.stat-card,.quick-card,.nexus-settings-group,.module-disclosure,.nax-card,.tt-card,.planner-plan){background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(255,255,255,.012)),rgba(4,6,8,.88)!important;border-color:rgba(178,192,212,.14)!important}
+html[data-nexus-theme="dark"] .nexus-settings-group{background:rgba(4,6,8,.91)!important}
+html[data-nexus-theme="light"] body{background:#f8f9fb!important;color:#1b232f!important}
 html[data-nexus-theme="light"] body::before,html[data-nexus-theme="light"] body::after{opacity:.28!important;filter:blur(60px) saturate(120%)!important}
-html[data-nexus-theme="light"] .app-shell,html[data-nexus-theme="light"] .main-area{background:transparent!important;color:#172033!important}
-html[data-nexus-theme="light"] .sidebar{background:rgba(250,252,255,.96)!important;border-color:#d9e1ec!important;color:#172033!important}
-html[data-nexus-theme="light"] .topbar{background:rgba(255,255,255,.94)!important;border-color:#dce4ee!important;color:#172033!important}
+html[data-nexus-theme="light"] .app-shell,html[data-nexus-theme="light"] .main-area{background:transparent!important;color:#1b232f!important}
+html[data-nexus-theme="light"] .sidebar{background:rgba(252,252,253,.96)!important;border-color:#dbe1ea!important;color:#1b232f!important}
+html[data-nexus-theme="light"] .topbar{background:rgba(255,255,255,.94)!important;border-color:#dee4ec!important;color:#1b232f!important}
 html[data-nexus-theme="light"] .breadcrumb,html[data-nexus-theme="light"] .nav-item,html[data-nexus-theme="light"] .sidebar .version{color:#526176!important}
 html[data-nexus-theme="light"] .nav-item.active{color:var(--nx-theme-accent-1)!important}
-html[data-nexus-theme="light"] .page-content :is(.panel,.stat-card,.quick-card,.nexus-settings-group,.module-disclosure,.nax-card,.tt-card,.planner-plan,.nexus-home){background:rgba(255,255,255,.88)!important;border-color:#dce4ee!important;color:#172033!important;box-shadow:0 12px 34px rgba(28,49,77,.09)!important}
+html[data-nexus-theme="light"] .page-content :is(.panel,.stat-card,.quick-card,.nexus-settings-group,.module-disclosure,.nax-card,.tt-card,.planner-plan,.nexus-home){background:rgba(255,255,255,.88)!important;border-color:#dee4ec!important;color:#1b232f!important;box-shadow:0 12px 34px rgba(38,50,67,.09)!important}
 html[data-nexus-theme="light"] .nexus-settings-group{background:rgba(255,255,255,.93)!important}
-html[data-nexus-theme="light"] .nexus-setting,html[data-nexus-theme="light"] .nexus-glass-color-row .nexus-theme-control,html[data-nexus-theme="light"] .nexus-glass-range,html[data-nexus-theme="light"] .nexus-glass-shift,html[data-nexus-theme="light"] .nexus-theme-mode,html[data-nexus-theme="light"] .nexus-accent-count{background:#f5f8fc!important;border-color:#dce4ee!important;color:#172033!important}
-html[data-nexus-theme="light"] .nexus-setting b,html[data-nexus-theme="light"] .nexus-glass-color-row .nexus-theme-control b,html[data-nexus-theme="light"] .nexus-glass-range b,html[data-nexus-theme="light"] .nexus-glass-shift b,html[data-nexus-theme="light"] .nexus-theme-mode b,html[data-nexus-theme="light"] .nexus-accent-count b{color:#172033!important}
+html[data-nexus-theme="light"] .nexus-setting,html[data-nexus-theme="light"] .nexus-glass-color-row .nexus-theme-control,html[data-nexus-theme="light"] .nexus-glass-range,html[data-nexus-theme="light"] .nexus-glass-shift,html[data-nexus-theme="light"] .nexus-theme-mode,html[data-nexus-theme="light"] .nexus-accent-count{background:#f7f8fa!important;border-color:#dee4ec!important;color:#1b232f!important}
+html[data-nexus-theme="light"] .nexus-setting b,html[data-nexus-theme="light"] .nexus-glass-color-row .nexus-theme-control b,html[data-nexus-theme="light"] .nexus-glass-range b,html[data-nexus-theme="light"] .nexus-glass-shift b,html[data-nexus-theme="light"] .nexus-theme-mode b,html[data-nexus-theme="light"] .nexus-accent-count b{color:#1b232f!important}
 html[data-nexus-theme="light"] .nexus-setting small,html[data-nexus-theme="light"] .nexus-glass-color-row .nexus-theme-control small,html[data-nexus-theme="light"] .nexus-glass-shift small,html[data-nexus-theme="light"] .nexus-theme-mode small,html[data-nexus-theme="light"] .nexus-accent-count small{color:#63738a!important}
 html[data-nexus-theme="light"] .page-content :is(h1,h2,h3,h4,p,label,small,.muted){color:inherit}
-html[data-nexus-theme="light"] .nexus-theme-mode-options button,html[data-nexus-theme="light"] .nexus-accent-count button{color:#25334a;background:#fff;border-color:#d5deea}
+html[data-nexus-theme="light"] .nexus-theme-mode-options button,html[data-nexus-theme="light"] .nexus-accent-count button{color:#283547;background:#fff;border-color:#d7dee8}
 html[data-nexus-theme="light"] .nexus-glass-presets>span{color:#526176!important}
 html[data-nexus-theme="light"] .nexus-glass-range output{color:var(--nx-theme-accent-1)!important}
 html[data-nexus-theme="light"] .page-content .disclaimer{color:#64748b!important}
-html[data-nexus-theme="light"] .page-content .panel h2,html[data-nexus-theme="light"] .page-content .panel h3{color:#172033!important}
+html[data-nexus-theme="light"] .page-content .panel h2,html[data-nexus-theme="light"] .page-content .panel h3{color:#1b232f!important}
 @media(max-width:760px){
  .nexus-settings-group{padding:13px!important}
  .nexus-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
