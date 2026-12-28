@@ -9,6 +9,13 @@ import './nexus-glass-upgrade.css'
 import './nexus-motion-restore.css'
 import './nexusel-laptop-glass.css'
 import './nexus-polish.css'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
+
+// Smooth wheel and trackpad scrolling. Touch scrolling stays native.
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  new Lenis({ autoRaf: true, allowNestedScroll: true, lerp: 0.12 })
+}
 
 // Restore saved appearance before the first React paint. Invalid stored numbers fall back safely.
 const clampPreference = (value, fallback, min, max) => {
