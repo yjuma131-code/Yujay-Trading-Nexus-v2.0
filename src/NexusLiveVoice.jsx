@@ -1,3 +1,4 @@
+import { friendly } from './lib/friendly.js'
 import { useEffect, useRef, useState } from 'react'
 import { Mic, MicOff, AudioLines, LoaderCircle } from 'lucide-react'
 
@@ -317,7 +318,7 @@ export default function NexusLiveVoice({ accessToken, instrument, interval, onTr
       </span>
     </button>
     <div className={'nexus-live-voice-label ' + state} aria-live="polite">{label}</div>
-    {error && <p className="nexus-live-voice-error" role="alert">{error}</p>}
+    {error && <p className="nexus-live-voice-error" role="alert">{friendly(error)}</p>}
     <p className="nexus-live-voice-hint">Two-way voice · Interrupt any time · End when finished</p>
   </div>
 }

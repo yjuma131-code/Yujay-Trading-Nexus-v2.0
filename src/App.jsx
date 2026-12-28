@@ -1,3 +1,4 @@
+import { friendly } from './lib/friendly.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Performance from './Performance.jsx'
 import MarketWorkspace from './MarketWorkspace.jsx'
@@ -481,7 +482,7 @@ function MT5Connection({ accessToken }) {
     </div>
 
     {notice && <p className="mt5-feedback mt5-feedback-success" role="status">{notice}</p>}
-    {error && <p className="mt5-feedback mt5-feedback-error" role="alert">{error}</p>}
+    {error && <p className="mt5-feedback mt5-feedback-error" role="alert">{friendly(error)}</p>}
 
     <div className="mt5-instructions">
       <span className="eyebrow">STEP 2 · PAIR YOUR MT5 TERMINAL</span>
@@ -847,7 +848,7 @@ function App() {
             })}
             {assistantLoading && <div className="assistant-thinking">NEXUSEL AI is thinking…</div>}
           </div>
-          {assistantError && <p className="assistant-error" role="alert">{assistantError}</p>}
+          {assistantError && <p className="assistant-error" role="alert">{friendly(assistantError)}</p>}
           <form className="assistant-compose" onSubmit={sendAssistantMessage}>
             <label className="assistant-label">Your question<textarea rows="3" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} maxLength={4000} placeholder="Ask about trading, technical analysis or risk management…" /></label>
             <div className="assistant-compose-actions">
