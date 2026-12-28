@@ -11,6 +11,15 @@ import './nexusel-laptop-glass.css'
 import './nexus-polish.css'
 import Lenis from 'lenis'
 import 'lenis/dist/lenis.css'
+import * as Sentry from '@sentry/react'
+import { Toaster } from 'sonner'
+import { createRoot as createToastRoot } from 'react-dom/client'
+
+// Error reporting switches on once VITE_SENTRY_DSN is set in Render.
+if (import.meta.env.VITE_SENTRY_DSN) Sentry.init({ dsn: import.meta.env.VITE_SENTRY_DSN, sendDefaultPii: false })
+
+const toastHost = document.body.appendChild(document.createElement('div'))
+createToastRoot(toastHost).render(<Toaster theme="dark" position="top-center" />)
 
 // Smooth wheel and trackpad scrolling. Touch scrolling stays native.
 if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
