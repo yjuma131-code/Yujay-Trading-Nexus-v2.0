@@ -154,3 +154,16 @@ details[open] > summary::after{ content:'\2212'; }
 }
 *{ --nx-tilt-x:0deg !important; --nx-tilt-y:0deg !important; }
 .panel,.nx-card,.nax-panel,.tt-card,.stat-card{ backdrop-filter:none !important; -webkit-backdrop-filter:none !important; }
+
+/* Community: compact cards so there is less scrolling */
+.pulse-column{ display:flex; flex-direction:column; gap:var(--nx-space-2); }
+.pulse-column > *{ margin-block:0 !important; }
+.pulse-person-card,.pulse-group-card{ padding:var(--nx-space-3) !important; gap:var(--nx-space-2); }
+.pulse-person-card{ flex-wrap:wrap; }
+.pulse-compose{ padding:var(--nx-space-3) !important; }
+.pulse-compose textarea{ min-height:56px; }
+.pulse-more{ position:relative; }
+.pulse-more > summary{ padding:8px 10px; color:var(--nx-muted); }
+.pulse-more > summary::after,.pulse-more[open] > summary::after{ content:none; }
+.pulse-more > div{ display:flex; gap:var(--nx-space-2); padding-top:var(--nx-space-2); }
+.pulse-sent > summary{ padding:var(--nx-space-3) 0; font-weight:600; }
