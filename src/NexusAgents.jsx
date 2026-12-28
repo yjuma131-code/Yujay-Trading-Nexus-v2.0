@@ -30,6 +30,7 @@ function getTradePipResult(trade) {
 
 export default function NexusAgents() {
   const [page,setPage] = useState('home')
+  const [homeTab,setHomeTab] = useState('agents')
   const [account,setAccount] = useState('demo')
   const [configs,setConfigs] = useState(defaults)
   const [saved,setSaved] = useState(false)
@@ -380,9 +381,14 @@ export default function NexusAgents() {
   return <section className="panel nax"><style>{css}</style>
     {page==='home'?<>
       <div className="nax-hero"><div><span className="eyebrow">NEXUS AUTONOMOUS TRADING</span><h2>Your AI trading desk</h2><p>Choose a specialist agent to open its own workspace. Each agent has its own instrument selection, risk amount, position sizing, account profile and activity area.</p></div><div className="nax-icon"><Bot size={25}/></div></div>
+      <div className="nx-tabs" role="tablist" aria-label="AI trading desk sections">{[['agents','Agents'],['accounts','Broker accounts'],['performance','Performance']].map(([id,label])=><button type="button" role="tab" className="nx-tab" key={id} aria-selected={homeTab===id} onClick={()=>setHomeTab(id)}>{label}</button>)}</div>
+      {homeTab==='agents'&&<>
       <div className="nax-grid">{AGENTS.map(a=><button type="button" className="nax-card" key={a.id} onClick={()=>setPage(a.id)}><div className="top"><Bot size={22}/><Activity size={16}/></div><small>{a.tag}</small><h3>{a.name}</h3><p>{a.subtitle}</p><span className="nax-muted">Open {a.name} workspace →</span></button>)}</div>
       <div className="nax-warning"><AlertTriangle size={17}/><span><b>MT5 terminal connection detected; trading is not enabled.</b> The connector currently reports heartbeat status only. Verified account and broker contract data must be received and checked by the server before any agent can be considered ready. No live or demo orders can be placed.</span></div>
-      <details className="nax-panel-disclosure" open><summary>Broker accounts<ChevronRight size={16}/></summary><div className="nax-panel">
+      <div className="nax-account"><label htmlFor="nax-account">Account environment</label><select id="nax-account" value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account · test first</option><option value="live">Live account · protected</option></select><span className="nax-muted">Both environments are supported in the design; execution is not active yet.</span></div>
+      <div className="nax-actions"><button type="button" className="nax-primary" onClick={save}><Save size={15}/> Save account and agent setup</button>{saved&&<span className="nax-ok">Saved on this device.</span>}</div>
+      </>}
+      {homeTab==='accounts'&&<div className="nax-panel">
         <div className="nax-subhead"><div><span className="nax-tag">MULTI-BROKER CONNECTION MANAGER</span><h2>Your broker accounts</h2><p>Connect your own MT5 accounts from brokers that provide MetaTrader 5. Each connection belongs to your Nexus login.</p></div><button type="button" className="nax-secondary" onClick={loadMt5Sessions} disabled={mt5Loading}><RefreshCw size={13}/> {mt5Loading?'Checking…':'Refresh'}</button></div>
         {mt5Error&&<p className="nax-warning" role="alert">{mt5Error}</p>}
         <div className="nax-warning"><LockKeyhole size={16}/><span>Do not enter your broker password on this website or send it to anyone. Log in to your own broker account inside MT5 first. Nexus pairs with the running terminal using a one-time code; it does not need your MetaQuotes account.</span></div>
@@ -419,9 +425,8 @@ export default function NexusAgents() {
           </>;
         })()}
         <p className="nax-muted">Current support: broker accounts that can log in through MT5. Direct broker APIs and cloud-hosted MT5 terminals are separate future integrations. A connection shown here does not mean automated trading is enabled.</p>
-      </div></details>
-      <div className="nax-account"><label htmlFor="nax-account">Account environment</label><select id="nax-account" value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account · test first</option><option value="live">Live account · protected</option></select><span className="nax-muted">Both environments are supported in the design; execution is not active yet.</span></div>
-      <details className="nax-panel-disclosure"><summary>Agent performance<ChevronRight size={16}/></summary><div className="nax-panel">
+      </div>}
+      {homeTab==='performance'&&<div className="nax-panel">
         <div className="nax-subhead"><div><span className="nax-tag">NEXUSEL LEARNING ENGINE</span><h2>Agent performance</h2><p>Recorded analysis and trade outcomes. These statistics do not predict future results.</p></div><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh'}</button></div>
         {learningError&&<p className="nax-warning" role="alert">{learningError}</p>}
         {learningLoading&&!learning?<p className="nax-muted">Loading your private learning history…</p>:learning?<>
@@ -469,8 +474,7 @@ export default function NexusAgents() {
             })}
           <p className="nax-muted">{learning.note} Minimum evidence before strategy review: {learning.learningPolicy?.minimumEvidenceBeforeReview ?? 30} closed outcomes. Rules are not changed automatically.</p>
         </>:<p className="nax-muted">Sign in and refresh to load your Learning Engine data.</p>}
-      </div></details>
-      <div className="nax-actions"><button type="button" className="nax-primary" onClick={save}><Save size={15}/> Save account and agent setup</button>{saved&&<span className="nax-ok">Saved on this device.</span>}</div>
+      </div>}
     </>:page==='history'?<>
       <button type="button" className="nax-back" onClick={()=>setPage(historyAgentId)}><ArrowLeft size={16}/> Back to {AGENTS.find(item=>item.id===historyAgentId)?.name||'AI agent'}</button>
       <div className="nax-subhead"><div><span className="nax-tag">COMPLETE PAPER-TRADE RECORD</span><h2>{AGENTS.find(item=>item.id===historyAgentId)?.name||'AI Agent'} · Trade History</h2><p>All simulated trades for this agent, newest first. Records remain here after they leave the main five-trade view.</p></div><button type="button" className="nax-clear" onClick={clearAllPaperTrades} disabled={clearingTrades}>{clearingTrades?'Clearing…':'Clear all trades'}</button></div>
