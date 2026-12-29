@@ -5,6 +5,7 @@ import {
   CircleHelp, Clock3, Compass, GraduationCap, Layers3, LockKeyhole, Play, RotateCcw,
   Search, ShieldCheck, Sparkles, Target, TrendingUp, Trophy, Wallet, X
 } from 'lucide-react'
+import AcademyHome from './AcademyHome.jsx'
 import './academy.css'
 import './academy-expansion.css'
 import ChartSkillsLab from './ChartSkillsLab.jsx'
@@ -331,17 +332,7 @@ export default function Academy() {
       <button type="button" className="nx-contrast-toggle" aria-pressed={highContrast} onClick={()=>setHighContrast(v=>!v)}><ShieldCheck size={14}/>{highContrast?'Standard contrast':'High contrast'}</button>
     </nav>
     {notice&&<div className="nx-academy-notice"><Check size={15}/>{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={14}/></button></div>}
-    {section==='home'&&<main className="nx-academy-content nxa-home">
-      <article className="nxa-progress"><span>Course progress</span><strong>{progress}%</strong><div className="nxa-bar"><i style={{width:progress+'%'}}/></div>
-        <dl><div><dt>{validCompleted.length}</dt><dd>completed</dd></div><div><dt>{totalLessons-validCompleted.length}</dt><dd>remaining</dd></div><div><dt>{bestExamScore*10}%</dt><dd>best exam</dd></div></dl></article>
-      <button type="button" className="nxa-continue" onClick={()=>nextLesson?openLesson(nextLesson.course,nextLesson.index):setSection('assessment')}>
-        <span className="nxa-continue-icon"><Play size={18}/></span>
-        <span className="nxa-continue-copy"><small>{nextLesson?'CONTINUE LEARNING':'NEXT STEP'}</small><strong>{nextLesson?nextLesson.lesson[0]:'Take your knowledge exam'}</strong><em>{nextLesson?nextLesson.course.title+' · '+nextLesson.lesson[1]:'Check what you have learned so far.'}</em></span>
-        <span className="nxa-continue-action">{nextLesson?'Continue':'Start'} <ArrowRight size={15}/></span>
-      </button>
-      <div className="nxa-tiles">{[['curriculum','Courses',curriculum.length+' learning tracks',BookOpen],['chart','Chart','Candlesticks and drawing tools',Activity],['simulator','Simulator','Practise with virtual money',TrendingUp],['study','Study tools','Flashcards and glossary',BrainCircuit],['assessment','Exam','Test what you have learned',Trophy]].map(([id,label,text,Icon])=><button type="button" className="nxa-tile" key={id} onClick={()=>setSection(id)}><Icon size={20}/><strong>{label}</strong><small>{text}</small></button>)}</div>
-      <p className="nxa-note">Education, not financial advice. Trading involves risk.</p>
-    </main>}
+    {section==='home'&&<AcademyHome curriculum={curriculum} completed={validCompleted} progress={progress} bestScore={bestExamScore*10} openLesson={openLesson} setSection={setSection}/>}
     {section==='curriculum'&&<main className="nx-academy-content nx-course-workspace">
       <div className="nx-section-heading"><div><span className="nx-kicker">YOUR LEARNING LIBRARY</span><h2>Choose what to learn.</h2><p>Select one course, then choose one topic. Nothing else competes for your attention.</p></div></div>
       <div className="nx-course-picker">
