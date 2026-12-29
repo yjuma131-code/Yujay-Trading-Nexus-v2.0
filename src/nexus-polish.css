@@ -124,9 +124,9 @@ details[open] > summary::after{ content:'\2212'; }
 /* Horizontal tab strip used by the new page tabs: scrolls sideways on phones, no wrapping */
 .nx-tabs{ display:flex; gap:var(--nx-space-2); overflow-x:auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; padding-bottom:var(--nx-space-1); margin-bottom:var(--nx-space-4); border-bottom:1px solid var(--nx-line); }
 .nx-tabs::-webkit-scrollbar{ display:none; }
-.nx-tab{ flex:0 0 auto; padding:10px 14px; border:0; background:transparent; color:var(--nx-muted); font-weight:600; border-radius:var(--nx-radius-md) var(--nx-radius-md) 0 0; border-bottom:2px solid transparent; min-height:44px; }
-.nx-tab:hover{ color:var(--nx-text); }
-.nx-tab[aria-selected='true']{ color:var(--nx-text); border-bottom-color:var(--nx-accent); }
+.nx-tabs .nx-tab{ flex:0 0 auto; padding:10px 14px; border:0; background:transparent; color:var(--nx-muted); font-weight:600; border-radius:var(--nx-radius-md) var(--nx-radius-md) 0 0; border-bottom:2px solid transparent; min-height:44px; }
+.nx-tabs .nx-tab:hover{ color:var(--nx-text); }
+.nx-tabs .nx-tab[aria-selected='true']{ color:var(--nx-text); border-bottom-color:var(--nx-accent); }
 
 /* Tighter vertical rhythm so pages are shorter */
 .page-content{ padding-block:var(--nx-space-4); }
@@ -216,7 +216,6 @@ body .auth-page .auth-footnote{ display:block; text-align:center; color:var(--nx
 .nx-home-recent li{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--nx-line); }
 .nx-home-recent small{ display:block; color:var(--nx-muted); }
 .nx-home-more > summary{ padding:var(--nx-space-3) 0; font-weight:600; }
-.nx-bottom-nav{ display:none; }
 @media (min-width:700px){
   .nx-home{ grid-template-columns:repeat(12,minmax(0,1fr)); }
   .nx-home > *{ grid-column:1 / -1; }
@@ -229,9 +228,6 @@ body .auth-page .auth-footnote{ display:block; text-align:center; color:var(--nx
 }
 @media (max-width:699px){
   .page-content{ padding-inline:16px; padding-bottom:calc(92px + env(safe-area-inset-bottom,0px)); }
-  .nx-bottom-nav{ display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); position:fixed; z-index:var(--nx-z-sticky); left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom,0px)); padding:6px; background:rgba(23,31,42,.96); border:1px solid var(--nx-border-strong); border-radius:22px; }
-  .nx-bottom-nav button{ display:grid; justify-items:center; gap:2px; min-height:48px; padding:4px 0; background:none; border:0; color:var(--nx-muted); font-size:11px; }
-  .nx-bottom-nav button[aria-current='page']{ color:var(--nx-accent); }
 }
 
 /* Laptop design: plum glass dashboard */
@@ -382,3 +378,6 @@ body .auth-page .auth-footnote{ display:block; text-align:center; color:var(--nx
   .nxa-hero h1{ font-size:32px !important; }
   pre,table{ max-width:100%; overflow-x:auto; }
 }
+
+/* Keep the app's own phone tab bar clear of content, matched to the calm palette */
+@media (max-width:699px){ .app-shell .nx-tabbar{ background:#171f2a; border:1px solid var(--nx-border-strong); } .app-shell .nx-tabbar .nx-tab.active{ color:var(--nx-accent); } }

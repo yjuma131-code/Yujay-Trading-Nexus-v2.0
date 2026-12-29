@@ -1,7 +1,6 @@
 import { lazy, Suspense } from 'react'
 import LaptopDashboard from './LaptopDashboard.jsx'
 import HomeDashboard from './HomeDashboard.jsx'
-import { House as NavHome, GraduationCap as NavAcademy, NotebookPen as NavJournal, Users as NavCommunity, Menu as NavMenu } from 'lucide-react'
 import { friendly } from './lib/friendly.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import ChartSkillsLab from './ChartSkillsLab.jsx'
@@ -796,7 +795,6 @@ function App() {
       <nav>{menuGroups.flatMap(([group, ids]) => [<span key={group} className="nx-group">{group}</span>, ...ids.map(id => { const item = navigation.find(n => n.id === id); const Icon = item.icon; return <button key={item.id} className={'nav-item ' + (active === item.id ? 'active' : '')} onClick={() => navigate(item.id)}><Icon size={18} /><span>{item.label}</span></button> })])}</nav>
       <div className="sidebar-bottom"><small className="version">NEXUSEL · v2.0</small></div>
     </aside>
-    <nav className="nx-bottom-nav" aria-label="Quick navigation">{[['overview', 'Home', NavHome], ['academy', 'Academy', NavAcademy], ['journal', 'Journal', NavJournal], ['community', 'Community', NavCommunity]].map(([id, label, Icon]) => <button type="button" key={id} aria-current={active === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon size={20} /><span>{label}</span></button>)}<button type="button" onClick={() => setMenuOpen(true)}><NavMenu size={20} /><span>More</span></button></nav>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
       <a className="nx-skip" href="#main-content">Skip to content</a>
