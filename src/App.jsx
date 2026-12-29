@@ -1,3 +1,4 @@
+import QuickSwitcher from './QuickSwitcher.jsx'
 import { lazy, Suspense } from 'react'
 import LaptopDashboard from './LaptopDashboard.jsx'
 import HomeDashboard from './HomeDashboard.jsx'
@@ -818,7 +819,7 @@ function App() {
           </div>
           <button type="button" className="profile-signout" onClick={async () => { setProfileOpen(false); try { const { error } = await supabase.auth.signOut(); if (error) throw error; setTrades([]); } catch (error) { setAccountMessage("Sign out failed: " + (error.message || "Please try again.")); } }}><LogOut size={16} /> Sign out</button>
         </div>}
-      </div></header>
+      </div><QuickSwitcher items={navigation} onNavigate={navigate} /></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content" id="main-content" tabIndex={-1}>
         <Suspense fallback={<p className="nx-loading" role="status">Loading…</p>}>

@@ -16,7 +16,7 @@ jobs:
         run: node --test src/lib/*.test.js
       - name: Build
         run: npm run build
-      - run: npm install --no-save @playwright/test@1.55.0
+      - run: npm install --no-save @playwright/test@1.55.0 @axe-core/playwright@4.10.2
       - run: npx playwright install --with-deps chromium
       - name: Wait for the preview to redeploy
         run: sleep 180

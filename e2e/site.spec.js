@@ -22,3 +22,11 @@ test('no sideways scrolling on a phone', async ({ page }) => {
   await expect(page.locator('.auth-card')).toBeVisible({ timeout: 90000 })
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
+
+test('sign-in page has no serious accessibility problems', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('.auth-card')).toBeVisible({ timeout: 90000 })
+  const { default: AxeBuilder } = await import('@axe-core/playwright')
+  const { violations } = await new AxeBuilder({ page }).analyze()
+  expect(violations.filter(v => v.impact === 'serious' || v.impact === 'critical').map(v => v.id + ': ' + v.nodes[0].target)).toEqual([])
+})

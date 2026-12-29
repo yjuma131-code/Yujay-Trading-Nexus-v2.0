@@ -381,3 +381,16 @@ body .auth-page .auth-footnote{ display:block; text-align:center; color:var(--nx
 
 /* Keep the app's own phone tab bar clear of content, matched to the calm palette */
 @media (max-width:699px){ .app-shell .nx-tabbar{ background:#171f2a; border:1px solid var(--nx-border-strong); } .app-shell .nx-tabbar .nx-tab.active{ color:var(--nx-accent); } }
+
+/* Quick page search (Ctrl or Cmd + K) */
+.nx-quick-open{ display:none; }
+@media (min-width:900px){
+  .nx-quick-open{ display:flex; align-items:center; gap:8px; margin-left:auto; padding:0 12px; background:var(--nx-surface); border:1px solid var(--nx-line); color:var(--nx-muted); }
+  .nx-quick-open kbd{ font-size:12px; padding:1px 6px; border:1px solid var(--nx-border-strong); border-radius:6px; }
+}
+.nx-quick{ width:min(520px,92vw); max-height:70vh; margin:12vh auto auto; padding:12px; background:var(--nx-surface); color:var(--nx-text); border:1px solid var(--nx-border-strong); border-radius:16px; }
+.nx-quick::backdrop{ background:rgba(0,0,0,.6); }
+.nx-quick input{ width:100%; padding:0 14px; background:var(--nx-input); color:var(--nx-text); border:1px solid var(--nx-line); }
+.nx-quick ul{ list-style:none; margin:8px 0 0; padding:0; }
+.nx-quick li button{ width:100%; text-align:left; padding:0 12px; background:none; border:0; color:var(--nx-text); }
+.nx-quick li button:hover,.nx-quick li button:focus-visible{ background:var(--nx-surface-2); }
