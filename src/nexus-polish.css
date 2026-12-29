@@ -394,3 +394,7 @@ body .auth-page .auth-footnote{ display:block; text-align:center; color:var(--nx
 .nx-quick ul{ list-style:none; margin:8px 0 0; padding:0; }
 .nx-quick li button{ width:100%; text-align:left; padding:0 12px; background:none; border:0; color:var(--nx-text); }
 .nx-quick li button:hover,.nx-quick li button:focus-visible{ background:var(--nx-surface-2); }
+
+/* Readable main buttons everywhere: dark text on a solid accent (contrast checked) */
+body .primary-button,body .auth-page .primary-button.auth-submit{ background:var(--nx-accent) !important; background-image:none !important; color:var(--nx-accent-ink) !important; }
+body .primary-button *{ color:inherit !important; }
