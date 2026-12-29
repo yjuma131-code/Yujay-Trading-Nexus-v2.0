@@ -1,3 +1,4 @@
+import LaptopDashboard from './LaptopDashboard.jsx'
 import HomeDashboard from './HomeDashboard.jsx'
 import { House as NavHome, GraduationCap as NavAcademy, NotebookPen as NavJournal, Users as NavCommunity, Menu as NavMenu } from 'lucide-react'
 import { friendly } from './lib/friendly.js'
@@ -520,6 +521,13 @@ function MT5Connection({ accessToken }) {
 }
 
 function App() {
+  const [isLaptop, setIsLaptop] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1100px)')
+    const update = () => setIsLaptop(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   const [active, setActive] = useState(() => ['/feed', '/community'].includes(window.location.pathname) ? 'community' : 'overview')
   useEffect(() => {
     const syncRoute = () => {
@@ -808,7 +816,7 @@ function App() {
       </div></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content">
-        {active === 'overview' && <><HomeDashboard trades={trades} name={(user?.user_metadata?.full_name || '').split(' ')[0]} onNavigate={navigate} /><details className="nx-home-more"><summary>Markets and watchlist</summary><Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} userId={user?.id} initialWatchlist={user?.user_metadata?.homepage_watchlist} /></details></>}
+        {active === 'overview' && <>{isLaptop ? <LaptopDashboard trades={trades} name={(user?.user_metadata?.full_name || '').split(' ')[0]} watchlist={user?.user_metadata?.homepage_watchlist} onNavigate={navigate} onSelectMarket={openMarketChart} /> : <HomeDashboard trades={trades} name={(user?.user_metadata?.full_name || '').split(' ')[0]} onNavigate={navigate} />}<details className="nx-home-more"><summary>Markets and watchlist</summary><Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} userId={user?.id} initialWatchlist={user?.user_metadata?.homepage_watchlist} /></details></>}
         {active === 'risk' && <RiskCalculator />}
         {active === 'planner' && <TradePlanner userId={user.id} />}
         {active === 'journal' && <TradeTelemetryJournal trades={trades} setTrades={setTrades} userId={user.id} />}
