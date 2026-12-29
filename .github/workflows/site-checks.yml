@@ -11,6 +11,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: npm install
+      - name: Unit tests
+        run: node --test src/lib/*.test.js
+      - name: Build
+        run: npm run build
       - run: npm install --no-save @playwright/test@1.55.0
       - run: npx playwright install --with-deps chromium
       - name: Wait for the preview to redeploy
