@@ -1,14 +1,11 @@
+import QuickSwitcher from './QuickSwitcher.jsx'
+import { lazy, Suspense } from 'react'
+import LaptopDashboard from './LaptopDashboard.jsx'
+import HomeDashboard from './HomeDashboard.jsx'
+import { friendly } from './lib/friendly.js'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import Performance from './Performance.jsx'
-import MarketWorkspace from './MarketWorkspace.jsx'
 import ChartSkillsLab from './ChartSkillsLab.jsx'
-import TradeTelemetryJournal from './TradeTelemetryJournal.jsx'
-import TradePlanner from './TradePlanner.jsx'
-import Academy from './Academy.jsx'
 import Auth from './Auth.jsx'
-import NexusAgents from './NexusAgents.jsx'
-import { EconomicCalendar, BrokerDirectory, SettingsCentre, SecurityCentre, HelpLegal } from './PlatformModules.jsx'
-import CommunitySection from './CommunitySection.jsx'
 import NexusLiveVoice from './NexusLiveVoice.jsx'
 import { supabase } from './lib/supabase.js'
 import * as signalR from '@microsoft/signalr'
@@ -18,6 +15,19 @@ import {
   Bot, CandlestickChart, Trash2, Target, GraduationCap,
   UserRound, ChevronDown, LogOut, Mail, CalendarDays, Building2, Users, Settings, Shield, LifeBuoy, LineChart, Cable
 } from 'lucide-react'
+
+const Performance = lazy(() => import('./Performance.jsx'))
+const MarketWorkspace = lazy(() => import('./MarketWorkspace.jsx'))
+const TradeTelemetryJournal = lazy(() => import('./TradeTelemetryJournal.jsx'))
+const TradePlanner = lazy(() => import('./TradePlanner.jsx'))
+const Academy = lazy(() => import('./Academy.jsx'))
+const NexusAgents = lazy(() => import('./NexusAgents.jsx'))
+const CommunitySection = lazy(() => import('./CommunitySection.jsx'))
+const EconomicCalendar = lazy(() => import('./PlatformModules.jsx').then(m => ({ default: m.EconomicCalendar })))
+const BrokerDirectory = lazy(() => import('./PlatformModules.jsx').then(m => ({ default: m.BrokerDirectory })))
+const SettingsCentre = lazy(() => import('./PlatformModules.jsx').then(m => ({ default: m.SettingsCentre })))
+const SecurityCentre = lazy(() => import('./PlatformModules.jsx').then(m => ({ default: m.SecurityCentre })))
+const HelpLegal = lazy(() => import('./PlatformModules.jsx').then(m => ({ default: m.HelpLegal })))
 
 function NexusAmbientBackground() {
   return <div className="nx-ambient-bg" aria-hidden="true">
@@ -481,7 +491,7 @@ function MT5Connection({ accessToken }) {
     </div>
 
     {notice && <p className="mt5-feedback mt5-feedback-success" role="status">{notice}</p>}
-    {error && <p className="mt5-feedback mt5-feedback-error" role="alert">{error}</p>}
+    {error && <p className="mt5-feedback mt5-feedback-error" role="alert">{friendly(error)}</p>}
 
     <div className="mt5-instructions">
       <span className="eyebrow">STEP 2 · PAIR YOUR MT5 TERMINAL</span>
@@ -517,6 +527,13 @@ function MT5Connection({ accessToken }) {
 }
 
 function App() {
+  const [isLaptop, setIsLaptop] = useState(() => window.matchMedia('(min-width: 1100px)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1100px)')
+    const update = () => setIsLaptop(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
   const [active, setActive] = useState(() => ['/feed', '/community'].includes(window.location.pathname) ? 'community' : 'overview')
   useEffect(() => {
     const syncRoute = () => {
@@ -548,7 +565,7 @@ function App() {
   const [assistantError, setAssistantError] = useState('')
   const [assistantExpanded, setAssistantExpanded] = useState(false)
   const [liveVoiceState, setLiveVoiceState] = useState('idle')
-  const [showWelcome, setShowWelcome] = useState(true)
+  const [showWelcome, setShowWelcome] = useState(false)
   const [isWelcomeExiting, setIsWelcomeExiting] = useState(false)
   const welcomeExitStarted = useRef(false)
   const welcomeExitTimer = useRef(null)
@@ -781,6 +798,7 @@ function App() {
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
     <main className="main-area">
+      <a className="nx-skip" href="#main-content">Skip to content</a>
       <header className="topbar"><button type="button" className="menu-button" onClick={() => setMenuOpen(open => !open)} aria-label={menuOpen ? "Close menu" : "Open menu"} aria-expanded={menuOpen}><Menu /></button><div className="breadcrumb">Workspace <span>/</span> {current?.label}</div><div className="account-actions">
         <button type="button" className="profile-trigger" aria-label="Open account menu" aria-expanded={profileOpen} onClick={() => setProfileOpen(open => !open)}>
           {user.user_metadata?.avatar_url || user.user_metadata?.picture
@@ -801,10 +819,11 @@ function App() {
           </div>
           <button type="button" className="profile-signout" onClick={async () => { setProfileOpen(false); try { const { error } = await supabase.auth.signOut(); if (error) throw error; setTrades([]); } catch (error) { setAccountMessage("Sign out failed: " + (error.message || "Please try again.")); } }}><LogOut size={16} /> Sign out</button>
         </div>}
-      </div></header>
+      </div><QuickSwitcher items={navigation} onNavigate={navigate} /></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
-      <div className="page-content">
-        {active === 'overview' && <Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} userId={user?.id} initialWatchlist={user?.user_metadata?.homepage_watchlist} />}
+      <div className="page-content" id="main-content" tabIndex={-1}>
+        <Suspense fallback={<p className="nx-loading" role="status">Loading…</p>}>
+        {active === 'overview' && <>{isLaptop ? <LaptopDashboard trades={trades} name={(user?.user_metadata?.full_name || '').split(' ')[0]} watchlist={user?.user_metadata?.homepage_watchlist} onNavigate={navigate} onSelectMarket={openMarketChart} /> : <HomeDashboard trades={trades} name={(user?.user_metadata?.full_name || '').split(' ')[0]} onNavigate={navigate} />}<details className="nx-home-more"><summary>Markets and watchlist</summary><Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} userId={user?.id} initialWatchlist={user?.user_metadata?.homepage_watchlist} /></details></>}
         {active === 'risk' && <RiskCalculator />}
         {active === 'planner' && <TradePlanner userId={user.id} />}
         {active === 'journal' && <TradeTelemetryJournal trades={trades} setTrades={setTrades} userId={user.id} />}
@@ -847,7 +866,7 @@ function App() {
             })}
             {assistantLoading && <div className="assistant-thinking">NEXUSEL AI is thinking…</div>}
           </div>
-          {assistantError && <p className="assistant-error" role="alert">{assistantError}</p>}
+          {assistantError && <p className="assistant-error" role="alert">{friendly(assistantError)}</p>}
           <form className="assistant-compose" onSubmit={sendAssistantMessage}>
             <label className="assistant-label">Your question<textarea rows="3" value={assistantQuestion} onChange={e => setAssistantQuestion(e.target.value)} maxLength={4000} placeholder="Ask about trading, technical analysis or risk management…" /></label>
             <div className="assistant-compose-actions">
@@ -877,6 +896,7 @@ function App() {
         {active === 'settings' && <SettingsCentre user={user} />}
         {active === 'help' && <HelpLegal />}
         <footer className="page-footer">NEXUSEL <span>•</span> Educational tools, not financial advice. Trading involves risk.</footer>
+        </Suspense>
       </div>
     </main>
     <nav className="nx-tabbar" aria-label="Main tabs">

@@ -1,6 +1,7 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
+import ErrorBoundary from './ErrorBoundary.jsx'
 import './index.css'
 import './branding.css'
 import './community.css'
@@ -8,6 +9,23 @@ import './nexus-design-system.css'
 import './nexus-glass-upgrade.css'
 import './nexus-motion-restore.css'
 import './nexusel-laptop-glass.css'
+import './nexus-polish.css'
+import Lenis from 'lenis'
+import 'lenis/dist/lenis.css'
+import * as Sentry from '@sentry/react'
+import { Toaster } from 'sonner'
+import { createRoot as createToastRoot } from 'react-dom/client'
+
+// Error reporting switches on once VITE_SENTRY_DSN is set in Render.
+if (import.meta.env.VITE_SENTRY_DSN) Sentry.init({ dsn: import.meta.env.VITE_SENTRY_DSN, sendDefaultPii: false })
+
+const toastHost = document.body.appendChild(document.createElement('div'))
+createToastRoot(toastHost).render(<Toaster theme="dark" position="top-center" />)
+
+// Smooth wheel and trackpad scrolling. Touch scrolling stays native.
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  new Lenis({ autoRaf: true, allowNestedScroll: true, lerp: 0.12 })
+}
 
 // Restore saved appearance before the first React paint. Invalid stored numbers fall back safely.
 const clampPreference = (value, fallback, min, max) => {
@@ -50,6 +68,6 @@ try {
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
-    <App />
+    <ErrorBoundary><App /></ErrorBoundary>
   </React.StrictMode>,
 )

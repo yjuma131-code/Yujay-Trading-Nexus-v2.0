@@ -1,3 +1,4 @@
+import { friendly } from './lib/friendly.js'
 import { useEffect, useMemo, useState } from 'react'
 import { supabase } from './lib/supabase.js'
 import { calculateRiskPlan, NEXUS_DEMO_RISK_POLICY } from './lib/nexusRiskEngine.js'
@@ -30,6 +31,7 @@ function getTradePipResult(trade) {
 
 export default function NexusAgents() {
   const [page,setPage] = useState('home')
+  const [homeTab,setHomeTab] = useState('agents')
   const [account,setAccount] = useState('demo')
   const [configs,setConfigs] = useState(defaults)
   const [saved,setSaved] = useState(false)
@@ -380,12 +382,17 @@ export default function NexusAgents() {
   return <section className="panel nax"><style>{css}</style>
     {page==='home'?<>
       <div className="nax-hero"><div><span className="eyebrow">NEXUS AUTONOMOUS TRADING</span><h2>Your AI trading desk</h2><p>Choose a specialist agent to open its own workspace. Each agent has its own instrument selection, risk amount, position sizing, account profile and activity area.</p></div><div className="nax-icon"><Bot size={25}/></div></div>
+      <div className="nx-tabs" role="tablist" aria-label="AI trading desk sections">{[['agents','Agents'],['accounts','Broker accounts'],['performance','Performance']].map(([id,label])=><button type="button" role="tab" className="nx-tab" key={id} aria-selected={homeTab===id} onClick={()=>setHomeTab(id)}>{label}</button>)}</div>
+      {homeTab==='agents'&&<>
       <div className="nax-grid">{AGENTS.map(a=><button type="button" className="nax-card" key={a.id} onClick={()=>setPage(a.id)}><div className="top"><Bot size={22}/><Activity size={16}/></div><small>{a.tag}</small><h3>{a.name}</h3><p>{a.subtitle}</p><span className="nax-muted">Open {a.name} workspace →</span></button>)}</div>
-      <div className="nax-warning"><AlertTriangle size={17}/><span><b>MT5 terminal connection detected; trading is not enabled.</b> The connector currently reports heartbeat status only. Verified account and broker contract data must be received and checked by the server before any agent can be considered ready. No live or demo orders can be placed.</span></div>
-      <details className="nax-panel-disclosure" open><summary>Broker accounts<ChevronRight size={16}/></summary><div className="nax-panel">
+      <p className="nax-muted">Preview mode: no live or demo orders are placed.</p>
+      <div className="nax-account"><label htmlFor="nax-account">Account environment</label><select id="nax-account" value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account · test first</option><option value="live">Live account · protected</option></select><span className="nax-muted">Both environments are supported in the design; execution is not active yet.</span></div>
+      <div className="nax-actions"><button type="button" className="nax-primary" onClick={save}><Save size={15}/> Save account and agent setup</button>{saved&&<span className="nax-ok">Saved on this device.</span>}</div>
+      </>}
+      {homeTab==='accounts'&&<div className="nax-panel">
         <div className="nax-subhead"><div><span className="nax-tag">MULTI-BROKER CONNECTION MANAGER</span><h2>Your broker accounts</h2><p>Connect your own MT5 accounts from brokers that provide MetaTrader 5. Each connection belongs to your Nexus login.</p></div><button type="button" className="nax-secondary" onClick={loadMt5Sessions} disabled={mt5Loading}><RefreshCw size={13}/> {mt5Loading?'Checking…':'Refresh'}</button></div>
-        {mt5Error&&<p className="nax-warning" role="alert">{mt5Error}</p>}
-        <div className="nax-warning"><LockKeyhole size={16}/><span>Do not enter your broker password on this website or send it to anyone. Log in to your own broker account inside MT5 first. Nexus pairs with the running terminal using a one-time code; it does not need your MetaQuotes account.</span></div>
+        {mt5Error&&<p className="nax-muted" role="status">{friendly(mt5Error)}</p>}
+        <p className="nax-muted">Do not enter your broker password on this website or send it to anyone. Log in to your own broker account inside MT5 first. Nexus pairs with the running terminal using a one-time code; it does not need your MetaQuotes account.</p>
         <div className="nax-actions"><button type="button" className="nax-primary" onClick={createPairingCode} disabled={pairingLoading}><Link2 size={15}/>{pairingLoading?'Generating…':'Connect an MT5 account'}</button></div>
         {pairingCode&&<div style={{marginTop:13}}>
           <div className="nax-code"><div><small className="nax-muted">ONE-TIME PAIRING CODE · EXPIRES IN 5 MINUTES</small><strong>{pairingCode}</strong></div><button type="button" className="nax-secondary" onClick={()=>{navigator.clipboard?.writeText(pairingCode)}}><Copy size={13}/> Copy code</button></div>
@@ -419,11 +426,10 @@ export default function NexusAgents() {
           </>;
         })()}
         <p className="nax-muted">Current support: broker accounts that can log in through MT5. Direct broker APIs and cloud-hosted MT5 terminals are separate future integrations. A connection shown here does not mean automated trading is enabled.</p>
-      </div></details>
-      <div className="nax-account"><label htmlFor="nax-account">Account environment</label><select id="nax-account" value={account} onChange={e=>{setAccount(e.target.value);setSaved(false)}}><option value="demo">Demo account · test first</option><option value="live">Live account · protected</option></select><span className="nax-muted">Both environments are supported in the design; execution is not active yet.</span></div>
-      <details className="nax-panel-disclosure"><summary>Agent performance<ChevronRight size={16}/></summary><div className="nax-panel">
+      </div>}
+      {homeTab==='performance'&&<div className="nax-panel">
         <div className="nax-subhead"><div><span className="nax-tag">NEXUSEL LEARNING ENGINE</span><h2>Agent performance</h2><p>Recorded analysis and trade outcomes. These statistics do not predict future results.</p></div><button type="button" className="nax-secondary" onClick={loadLearning} disabled={learningLoading}>{learningLoading?'Refreshing…':'Refresh'}</button></div>
-        {learningError&&<p className="nax-warning" role="alert">{learningError}</p>}
+        {learningError&&<p className="nax-muted" role="status">{friendly(learningError)}</p>}
         {learningLoading&&!learning?<p className="nax-muted">Loading your private learning history…</p>:learning?<>
           <div className="nax-result">
             <div className="nax-metric"><small>Recorded signals</small><strong>{learning.total?.signals ?? 0}</strong></div>
@@ -469,12 +475,11 @@ export default function NexusAgents() {
             })}
           <p className="nax-muted">{learning.note} Minimum evidence before strategy review: {learning.learningPolicy?.minimumEvidenceBeforeReview ?? 30} closed outcomes. Rules are not changed automatically.</p>
         </>:<p className="nax-muted">Sign in and refresh to load your Learning Engine data.</p>}
-      </div></details>
-      <div className="nax-actions"><button type="button" className="nax-primary" onClick={save}><Save size={15}/> Save account and agent setup</button>{saved&&<span className="nax-ok">Saved on this device.</span>}</div>
+      </div>}
     </>:page==='history'?<>
       <button type="button" className="nax-back" onClick={()=>setPage(historyAgentId)}><ArrowLeft size={16}/> Back to {AGENTS.find(item=>item.id===historyAgentId)?.name||'AI agent'}</button>
       <div className="nax-subhead"><div><span className="nax-tag">COMPLETE PAPER-TRADE RECORD</span><h2>{AGENTS.find(item=>item.id===historyAgentId)?.name||'AI Agent'} · Trade History</h2><p>All simulated trades for this agent, newest first. Records remain here after they leave the main five-trade view.</p></div><button type="button" className="nax-clear" onClick={clearAllPaperTrades} disabled={clearingTrades}>{clearingTrades?'Clearing…':'Clear all trades'}</button></div>
-      {learningError&&<p className="nax-warning" role="alert">{learningError}</p>}
+      {learningError&&<p className="nax-muted" role="status">{friendly(learningError)}</p>}
       {learningLoading&&!learning?<p className="nax-muted">Loading complete trade history…</p>:(()=>{
         const historyTrades=[...(learning?.paperTradeHistory?.records||learning?.recentRecords||[])].filter(record=>record.agent===historyAgentId&&record.market_context?.paperTrade===true).sort((a,b)=>Date.parse(b.created_at||0)-Date.parse(a.created_at||0));
         const wins=historyTrades.filter(trade=>trade.status==='win').length;
@@ -502,24 +507,24 @@ export default function NexusAgents() {
       </div>
       <button type="button" className="nax-back" onClick={()=>setPage('home')}><ArrowLeft size={16}/> All AI agents</button>
       <div className="nax-subhead"><div><span className="nax-tag">{agent.tag}</span><h2>{agent.name}</h2><p>{agent.description}</p></div><div className="nax-agent-state"><span className={'nax-state-pill'+(config.enabled?' on':'')}>{config.enabled?'AUTO-MONITORING':'STOPPED'}</span><button type="button" className={'nax-toggle'+(config.enabled?' stop':'')} onClick={async()=>{const next={...config,enabled:!config.enabled};setConfigs(old=>({...old,[agent.id]:next}));setSaved(false);try{await persistAgentConfig(agent.id,next);setAnalysisError('')}catch(error){setConfigs(old=>({...old,[agent.id]:{...old[agent.id],enabled:config.enabled}}));setAnalysisError(error.message||'Agent schedule could not be updated.')}}}>{config.enabled?'Stop monitoring':'Start monitoring'}</button></div></div>
-      <div className="nax-warning"><AlertTriangle size={17}/><span>This is the <b>{agent.name}</b> workspace. Settings and calculations are preparation only until MT5 supplies verified account and instrument contract data.</span></div>
-      <details className="nax-panel-disclosure"><summary>Broker assignment<ChevronRight size={16}/></summary><div className="nax-panel"><h3><Bot size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Broker account assignment · {agent.name}</h3><div className="nax-fields"><label className="nax-field">Choose this agent's broker account<select value={config.sessionRef||''} onChange={e=>update('sessionRef',e.target.value)}><option value="">Select a connected MT5 account</option>{mt5Sessions.map(session=><option key={session.sessionRef} value={session.sessionRef}>{session.brokerServer||'MT5 broker'} · {session.accountLogin||'Account'} · {session.connected?'Online':'Offline'}</option>)}</select><small>Each AI agent can be assigned to one of your own connected broker accounts. This is an account display preference only. Analysis scheduling is server-side; no order routing or execution is enabled.</small></label><div className="nax-field"><span>Connection availability</span><small>{mt5Sessions.length===0?'No MT5 accounts are paired yet. Return to Your broker accounts and connect one.':'Your paired accounts appear in the selector. An offline terminal cannot receive broker-side orders.'}</small></div></div><div className="nax-warning"><LockKeyhole size={16}/><span>Never enter your broker password here. Log in through the broker's MT5 terminal and pair it with the one-time Nexus code. Order execution remains disabled.</span></div></div></details>
+      
+      <details className="nax-panel-disclosure"><summary>Broker assignment<ChevronRight size={16}/></summary><div className="nax-panel"><h3><Bot size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Broker account assignment · {agent.name}</h3><div className="nax-fields"><label className="nax-field">Choose this agent's broker account<select value={config.sessionRef||''} onChange={e=>update('sessionRef',e.target.value)}><option value="">Select a connected MT5 account</option>{mt5Sessions.map(session=><option key={session.sessionRef} value={session.sessionRef}>{session.brokerServer||'MT5 broker'} · {session.accountLogin||'Account'} · {session.connected?'Online':'Offline'}</option>)}</select><small>Each AI agent can be assigned to one of your own connected broker accounts. This is an account display preference only. Analysis scheduling is server-side; no order routing or execution is enabled.</small></label><div className="nax-field"><span>Connection availability</span><small>{mt5Sessions.length===0?'No MT5 accounts are paired yet. Return to Your broker accounts and connect one.':'Your paired accounts appear in the selector. An offline terminal cannot receive broker-side orders.'}</small></div></div><p className="nax-muted">Never enter your broker password here. Log in through the broker's MT5 terminal and pair it with the one-time Nexus code. Order execution remains disabled.</p></div></details>
       <details className="nax-panel-disclosure"><summary>Native market analysis<ChevronRight size={16}/></summary><div className="nax-panel"><h3><Activity size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Native market analysis · {agent.name}</h3>
         <div className="nax-metric" style={{marginBottom:12}}><small>Automatic monitoring · {agent.id==='scalper'?'every 60 seconds':agent.id==='day'?'every 5 minutes':'every 15 minutes'}</small><strong>{config.enabled?(monitorStatus==='error'?'NEEDS ATTENTION':'RUNNING'):'STOPPED'}</strong><p className="nax-muted">{monitorLastRun?'Last check: '+new Date(monitorLastRun).toLocaleString():'No automatic check yet.'} · Analysis runs on the server schedule and is recorded for this account. It uses indicative BiQuote candles, not broker-executable prices.</p></div>
         <p className="nax-muted">Run the NEXUSEL native strategy against recent closed market candles for this agent's selected instrument and timeframe. Manual analysis can be saved to learning history; automatic monitoring checks do not create repetitive records. No orders are placed or prepared.</p>
         <div className="nax-actions"><button type="button" className="nax-primary" onClick={runAgentAnalysis} disabled={analysisLoading}><Activity size={15}/>{analysisLoading?'Analysing market…':'Run market analysis'}</button><span className="nax-muted">Source: BiQuote indicative candles · 180-bar request</span></div>
-        {analysisError&&<p className="nax-warning" role="alert">{analysisError}</p>}
+        {analysisError&&<p className="nax-muted" role="status">{friendly(analysisError)}</p>}
         {analysisResults[agent.id]&&(()=>{const result=analysisResults[agent.id].analysis;return <div style={{marginTop:14}}>
           <div className="nax-result"><div className="nax-metric"><small>Decision</small><strong>{result.decision||'WAIT'}</strong></div><div className="nax-metric"><small>Confluence</small><strong>{result.confluenceScore??0}/{result.maxConfluenceScore??5}</strong></div><div className="nax-metric"><small>Last closed price</small><strong>{result.indicators?.lastClosedPrice??'—'}</strong></div></div>
           {result.setup&&<div className="nax-result"><div className="nax-metric"><small>Entry reference</small><strong>{result.setup.entryReference}</strong></div><div className="nax-metric"><small>Stop loss</small><strong>{result.setup.stopLoss}</strong></div><div className="nax-metric"><small>Take profit</small><strong>{result.setup.takeProfit}</strong></div></div>}
           <p className="nax-muted"><b>Analysis reasons</b></p><ul className="nax-steps">{(result.reasons||[]).map((reason,index)=><li key={index}>{reason}</li>)}</ul>
           <p className="nax-muted">{result.confidenceMeaning||'Confluence is not a probability of profit.'} · {analysisResults[agent.id].market?.priceType||'Indicative market data'} · {result.analysedAt?new Date(result.analysedAt).toLocaleString():''}</p>
-          <p className="nax-warning"><LockKeyhole size={15}/><span>This is a research signal only. Verify it against your broker's MT5 prices. Spread, slippage, commission, news, contract specifications and margin are not yet validated. No order has been sent.</span></p>
+          <p className="nax-muted">Research signal only. Check prices in MT5. No order has been sent.</p>
           {['BUY','SELL'].includes(String(result.decision||'').toUpperCase()) && Number(result.confluenceScore)>=4 && result.setup && <div className="nax-panel" style={{marginTop:12}}>
             <h3><ShieldCheck size={16} style={{verticalAlign:'-3px',marginRight:7}}/>Demo command pipeline test</h3>
             <p className="nax-muted">This stores the signal in the demo command queue for integration testing only. The terminal may receive this command only for preflight checks. Order execution is disabled, so no broker order can be placed. The command expires after five minutes.</p>
             <button type="button" className="nax-secondary" onClick={queueDemoPreflight} disabled={queueingCommand}><LockKeyhole size={14}/>{queueingCommand?'Queueing test command…':'Queue demo preflight (no order)'}</button>
-            {commandQueueError&&<p className="nax-warning" role="alert">{commandQueueError}</p>}
+            {commandQueueError&&<p className="nax-muted" role="status">{friendly(commandQueueError)}</p>}
             {commandQueueResult&&<p className="nax-muted" role="status">Command {commandQueueResult.command?.status||'stored'} · {commandQueueResult.duplicate?'Existing command reused.':'New command created.'} · Preflight-only delivery · Execution disabled · No order sent.</p>}
           </div>}
           <div className="nax-panel" style={{marginTop:14}}>

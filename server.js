@@ -1,3 +1,4 @@
+import { applyOutcomeFeedback } from './src/lib/nexusFeedback.js';
 import 'dotenv/config';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
@@ -880,22 +881,24 @@ async function monitorAllOpenPaperTrades() {
 
 async function getNexusSignalEligibility({ userId, agent, symbol }) {
   const { data: records, error } = await mt5Admin.from('nexus_learning_records')
-    .select('id,status,direction,created_at,market_context')
+    .select('id,status,direction,created_at,closed_at,outcome_r,market_context')
     .eq('user_id', userId)
     .eq('agent', agent)
     .eq('symbol', symbol)
     .order('created_at', { ascending: false })
     .limit(500);
   if (error) throw new Error('Signal frequency history could not be checked.');
-  return evaluateNexusSignalEligibility({
+  const eligibility = evaluateNexusSignalEligibility({
     agent,
     records: records || [],
     now: new Date(),
     timeZone: process.env.NEXUS_SIGNAL_TIME_ZONE || 'Africa/Blantyre'
   });
+  return { ...eligibility, history: records || [] };
 }
 
-function enforceNexusSignalEligibility(analysis, eligibility) {
+function enforceNexusSignalEligibility(analysis, { history, ...eligibility }) {
+  applyOutcomeFeedback(analysis, history);
   analysis.signalEligibility = eligibility;
   if (!eligibility.allowed && ['BUY', 'SELL'].includes(String(analysis.decision || '').toUpperCase())) {
     analysis.decision = 'WAIT';

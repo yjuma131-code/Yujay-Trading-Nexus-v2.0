@@ -195,14 +195,14 @@ export function EconomicCalendar() {
       <div className="econ-filter-label">Event focus</div><div className="econ-filter-tabs econ-category-tabs" role="group" aria-label="Filter by event type">{calendarCategories.map(item=><button type="button" key={item.id} className={category===item.id?'selected':''} onClick={()=>setCategory(item.id)}>{item.label}</button>)}</div>
     </div>
     <div className="econ-event-list" aria-live="polite">
-      {loading ? <div className="econ-calendar-state">Loading global economic events…</div> : error ? <div className="econ-calendar-state error"><b>Calendar temporarily unavailable</b><span>{error}</span><button type="button" onClick={()=>loadEvents(true)}>Try again</button></div> : filteredEvents.length ? filteredEvents.map((event,index)=><CalendarEvent event={event} key={event.id || event.date+'-'+(event.title||event.event)+'-'+index}/>) : <div className="econ-calendar-state">No matching events for this day and filter. Use the date controls or choose another event focus.</div>}
+      {loading ? <div className="econ-calendar-state">Loading global economic events…</div> : error ? <div className="econ-calendar-state error"><b>Calendar is not available right now</b><button type="button" onClick={()=>loadEvents(true)}>Try again</button></div> : filteredEvents.length ? filteredEvents.map((event,index)=><CalendarEvent event={event} key={event.id || event.date+'-'+(event.title||event.event)+'-'+index}/>) : <div className="econ-calendar-state">No matching events for this day and filter. Use the date controls or choose another event focus.</div>}
     </div>
     <p className="econ-calendar-footnote">The compact event feed covers the provider's current weekly window. Some releases may not include an actual figure. Event times are displayed in your browser's local time.</p>
     <details className="econ-global-calendar" open>
       <summary><span><CalendarDays size={17}/> Full global calendar</span><small>Browse dates, currencies and event importance</small><ChevronRight size={17}/></summary>
       <p className="econ-global-calendar-note">Use the calendar's own date controls to move between earlier releases and upcoming events. Its filters let you narrow the schedule by affected currencies and importance.</p>
       <div className="econ-global-calendar-frame">
-        {globalCalendarStatus === 'error' && <div className="econ-calendar-state error">The global calendar widget could not be loaded. The weekly event feed above remains available.</div>}
+        {globalCalendarStatus === 'error' && null}
         <div ref={globalCalendarRef} className="econ-global-calendar-widget" aria-label="Interactive global economic calendar" />
       </div>
     </details>

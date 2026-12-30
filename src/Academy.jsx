@@ -5,6 +5,7 @@ import {
   CircleHelp, Clock3, Compass, GraduationCap, Layers3, LockKeyhole, Play, RotateCcw,
   Search, ShieldCheck, Sparkles, Target, TrendingUp, Trophy, Wallet, X
 } from 'lucide-react'
+import AcademyHome from './AcademyHome.jsx'
 import './academy.css'
 import './academy-expansion.css'
 import ChartSkillsLab from './ChartSkillsLab.jsx'
@@ -326,28 +327,12 @@ export default function Academy() {
     setNotice('Paper-trade scenario recorded. No order was sent to a broker.')
   }
   return <div className={highContrast?"nx-academy nx-high-contrast":"nx-academy"}>
-    <div className="nx-academy-topline"><div className="nx-academy-brand"><div className="nx-academy-mark">N</div><div><span>NEXUSEL</span><strong>ACADEMY <i> / LEARNING SYSTEM</i></strong></div></div><div className="nx-academy-top-actions"><button type="button" className="nx-contrast-toggle" aria-pressed={highContrast} onClick={()=>setHighContrast(v=>!v)}><ShieldCheck size={14}/>{highContrast?"Standard contrast":"High contrast"}</button><div className="nx-academy-status"><span/><small>LEARNING ENVIRONMENT ONLINE</small></div></div></div>
-    <header className="nx-simple-hero">
-      <div><span className="nx-kicker">NEXUSEL ACADEMY</span><h1>Learn trading, <em>step by step.</em></h1><p>Clear lessons, practical exercises and tools to help you build confidence.</p></div>
-      <div className="nx-simple-progress"><strong>{progress}%</strong><span>course progress</span><div><i style={{width:progress+'%'}}/></div></div>
-    </header>
     <nav className="nx-academy-nav" aria-label="Academy sections">
       {[['home','Home',Compass],['curriculum','Courses',BookOpen],['chart','Chart',Activity],['simulator','Simulator',TrendingUp],['study','Study tools',BrainCircuit],['assessment','Exam',Trophy]].map(([id,label,Icon])=><button key={id} className={section===id||section==='lesson'&&id==='curriculum'?'active':''} onClick={()=>setSection(id)}><Icon size={15}/><span>{label}</span></button>)}
+      <button type="button" className="nx-contrast-toggle" aria-pressed={highContrast} onClick={()=>setHighContrast(v=>!v)}><ShieldCheck size={14}/>{highContrast?'Standard contrast':'High contrast'}</button>
     </nav>
     {notice&&<div className="nx-academy-notice"><Check size={15}/>{notice}<button onClick={()=>setNotice('')} aria-label="Dismiss"><X size={14}/></button></div>}
-    {section==='home'&&<main className="nx-academy-content nx-simple-home">
-      <div className="nx-home-heading"><div><span className="nx-kicker">YOUR LEARNING SPACE</span><h2>Welcome back.</h2><p>Choose where you want to continue.</p></div></div>
-      <button className="nx-continue-row" onClick={()=>nextLesson?openLesson(nextLesson.course,nextLesson.index):setSection('assessment')}>
-        <span className="nx-continue-icon"><Play size={17}/></span><span className="nx-continue-copy"><small>{nextLesson?'CONTINUE LEARNING':'NEXT STEP'}</small><strong>{nextLesson?nextLesson.lesson[0]:'Take your knowledge exam'}</strong><em>{nextLesson?nextLesson.course.title+' · '+nextLesson.lesson[1]:'Check what you have learned so far.'}</em></span><span className="nx-continue-action">{nextLesson?'Continue':'Start'} <ArrowRight size={15}/></span>
-      </button>
-      <div className="nx-home-links">
-        <button onClick={()=>setSection('curriculum')}><BookOpen size={18}/><span><strong>Browse courses</strong><small>Explore all {curriculum.length} learning tracks</small></span><ChevronRight size={17}/></button>
-        <button onClick={()=>setSection('chart')}><Activity size={18}/><span><strong>Chart & Technical Analysis</strong><small>Candlesticks, drawing tools and market structure</small></span><ChevronRight size={17}/></button>
-        <button onClick={()=>setSection('study')}><BrainCircuit size={18}/><span><strong>Review and study</strong><small>Flashcards, glossary and revision</small></span><ChevronRight size={17}/></button>
-      </div>
-      <div className="nx-simple-stats"><span><strong>{validCompleted.length}</strong> lessons completed</span><span><strong>{totalLessons-validCompleted.length}</strong> remaining</span><span><strong>{bestExamScore*10}%</strong> best exam score</span></div>
-      <div className="nx-disclaimer"><ShieldCheck size={17}/><span><strong>Education, not financial advice.</strong> Examples are illustrative. Trading involves risk and no strategy guarantees results.</span></div>
-    </main>}
+    {section==='home'&&<AcademyHome curriculum={curriculum} completed={validCompleted} progress={progress} bestScore={bestExamScore*10} openLesson={openLesson} setSection={setSection}/>}
     {section==='curriculum'&&<main className="nx-academy-content nx-course-workspace">
       <div className="nx-section-heading"><div><span className="nx-kicker">YOUR LEARNING LIBRARY</span><h2>Choose what to learn.</h2><p>Select one course, then choose one topic. Nothing else competes for your attention.</p></div></div>
       <div className="nx-course-picker">
