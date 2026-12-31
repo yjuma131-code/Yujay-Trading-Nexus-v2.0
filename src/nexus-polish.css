@@ -398,3 +398,12 @@ body .auth-page .auth-footnote{ display:block; text-align:center; color:var(--nx
 /* Readable main buttons everywhere: dark text on a solid accent (contrast checked) */
 body .primary-button,body .auth-page .primary-button.auth-submit{ background:var(--nx-accent) !important; background-image:none !important; color:var(--nx-accent-ink) !important; }
 body .primary-button *{ color:inherit !important; }
+
+/* Home screen: one focus number, one next step, calm cards, no glow */
+.nx-home .panel{ box-shadow:none; border-radius:var(--nx-radius-lg); }
+.nx-home-focus,.nx-home-next{ display:grid; gap:6px; padding:var(--nx-space-5); }
+.nx-home-focus small,.nx-home-next small{ color:var(--nx-muted); font-size:var(--nx-text-sm); }
+.nx-home-focus > strong{ font-family:var(--nx-font-display); font-size:clamp(40px,12vw,56px); line-height:1.1; overflow-wrap:anywhere; }
+.nx-home-focus p,.nx-home-next h3{ margin:0; }
+.nx-home-focus svg{ width:100%; height:96px; color:var(--nx-accent); margin-top:var(--nx-space-2); }
+.nx-home-next .primary-button{ width:100%; min-height:48px; margin-top:var(--nx-space-2); }
