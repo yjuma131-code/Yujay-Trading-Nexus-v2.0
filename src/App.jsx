@@ -38,22 +38,17 @@ function NexusAmbientBackground() {
   </div>
 }
 
-function WelcomeSplash({ onSkip, isExiting = false }) {
-  return <div className={`nexus-welcome nexus-cinematic-welcome${isExiting ? ' is-exiting' : ''}`} role="status" aria-live="polite" aria-label="Welcome to NEXUSEL">
-    <div className="cinematic-welcome-glow" aria-hidden="true" />
-    <div className="cinematic-welcome-content">
-      <span className="cinematic-overline">A NEW WAY TO APPROACH THE MARKETS</span>
-      <div className="cinematic-wordmark">NEXUSEL</div>
-      <div className="cinematic-rule" />
-      <div className="cinematic-story" aria-label="Think clearly. Trade with purpose. Grow with knowledge.">
-        <span className="cinematic-line cinematic-line-one">Think clearly.</span>
-        <span className="cinematic-line cinematic-line-two">Trade with purpose.</span>
-        <span className="cinematic-line cinematic-line-three">Grow with knowledge.</span>
-      </div>
-      <span className="cinematic-caption">TRADING <i>·</i> INTELLIGENCE <i>·</i> COMMUNITY</span>
-    </div>
-    <button type="button" className="nexus-welcome-skip" onClick={onSkip}>Skip intro</button>
-  </div>
+function SkeletonBlock({ className = '' }) {
+  return <span className={'nx-skeleton-block ' + className} aria-hidden="true" />
+}
+
+function SkeletonPage() {
+  return <section className="nx-skeleton-page" role="status" aria-label="Loading page content">
+    <div className="nx-skeleton-heading"><SkeletonBlock className="nx-skeleton-title" /><SkeletonBlock className="nx-skeleton-copy" /></div>
+    <div className="nx-skeleton-stats">{[1,2,3].map(item => <div className="nx-skeleton-card" key={item}><SkeletonBlock className="nx-skeleton-label" /><SkeletonBlock className="nx-skeleton-value" /><SkeletonBlock className="nx-skeleton-line" /></div>)}</div>
+    <div className="nx-skeleton-layout"><div className="nx-skeleton-card nx-skeleton-main"><SkeletonBlock className="nx-skeleton-label" /><SkeletonBlock className="nx-skeleton-chart" /><SkeletonBlock className="nx-skeleton-line" /><SkeletonBlock className="nx-skeleton-line short" /></div><div className="nx-skeleton-card nx-skeleton-side"><SkeletonBlock className="nx-skeleton-label" />{[1,2,3,4].map(item=><SkeletonBlock className="nx-skeleton-row" key={item}/>)}</div></div>
+    <span className="nx-skeleton-status">Loading workspace</span>
+  </section>
 }
 
 const navigation = [
@@ -241,7 +236,7 @@ function MarketTable({ onSelectMarket, symbols = WATCHLIST_SYMBOLS }) {
         <span className="live-price">{m.status !== 'unavailable' ? formatPrice(m.price) : 'Unavailable'}</span>
         <span className={m.changePct == null ? 'market-change muted' : m.changePct >= 0 ? 'positive market-change' : 'negative market-change'}>{m.changePct == null ? (m.status === 'closed' ? 'Market closed' : m.status === 'stale' ? 'Stale quote' : '—') : (m.changePct > 0 ? '+' : '') + m.changePct.toFixed(2) + '%'}</span>
       </div>)}
-      {loading && markets.length === 0 && <p className="muted watchlist-message">Loading live market quotes…</p>}
+      {loading && markets.length === 0 && <div className="nx-market-skeleton" role="status" aria-label="Loading market quotes">{[1,2,3].map(item => <div className="nx-market-skeleton-row" key={item}><i/><i/><i/></div>)}</div>}
       {!loading && markets.length === 0 && <p className="muted watchlist-message">Market data is temporarily unavailable. Please refresh shortly.</p>}
     </div>
     <p className="watchlist-meta">{updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for market data'} · Market data by BiQuote · {streaming ? 'live tick stream' : 'backup refresh every 30 seconds'}</p>
@@ -779,16 +774,16 @@ function App() {
     event.preventDefault()
     await askAssistant(assistantQuestion)
   }
-  if (!authReady) return <><NexusAmbientBackground />{showWelcome && <WelcomeSplash onSkip={dismissWelcome} isExiting={isWelcomeExiting} />}<div className="auth-loading">Loading NEXUSEL…</div></>
+  if (!authReady) return <><NexusAmbientBackground /><div className="auth-loading"><SkeletonPage /></div></>
   if (!user) return <>
     <NexusAmbientBackground />
     <Auth message={accountMessage} />
-    {showWelcome && <WelcomeSplash onSkip={dismissWelcome} isExiting={isWelcomeExiting} />}
+    
   </>
 
   return <div className="app-shell">
     <NexusAmbientBackground />
-    {showWelcome && <WelcomeSplash onSkip={dismissWelcome} isExiting={isWelcomeExiting} />}
+    
 
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="NEXUSEL" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
@@ -822,7 +817,7 @@ function App() {
       </div><QuickSwitcher items={navigation} onNavigate={navigate} /></header>
       {accountMessage && <div className="account-notice" role="status">{accountMessage}</div>}
       <div className="page-content" id="main-content" tabIndex={-1}>
-        <Suspense fallback={<p className="nx-loading" role="status">Loading…</p>}>
+        <Suspense fallback={<SkeletonPage />}>
         {active === 'overview' && <>{isLaptop ? <LaptopDashboard trades={trades} name={(user?.user_metadata?.full_name || '').split(' ')[0]} watchlist={user?.user_metadata?.homepage_watchlist} onNavigate={navigate} onSelectMarket={openMarketChart} /> : <HomeDashboard trades={trades} name={(user?.user_metadata?.full_name || '').split(' ')[0]} onNavigate={navigate} />}<details className="nx-home-more"><summary>Markets and watchlist</summary><Overview onNavigate={navigate} onSelectMarket={openMarketChart} trades={trades} userId={user?.id} initialWatchlist={user?.user_metadata?.homepage_watchlist} /></details></>}
         {active === 'risk' && <RiskCalculator />}
         {active === 'planner' && <TradePlanner userId={user.id} />}
