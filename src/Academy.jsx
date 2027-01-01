@@ -5,6 +5,7 @@ import {
   Lightbulb, MessageCircle, Search, Send, ShieldCheck, Sparkles, TrendingUp
 } from 'lucide-react'
 import './academy-coach.css'
+import LessonGuide from './academy-lesson-guide.jsx'
 import { curriculum as legacyCurriculum } from './academy-curriculum.js'
 
 // Reuse the complete preserved curriculum so the redesign does not discard courses or lessons.
@@ -13,7 +14,9 @@ const sections = legacyCurriculum.map(course => ({
   title: course.title,
   level: course.level,
   icon: 'book',
+  originalCourse: course,
   lessons: course.lessons.map((lesson, index) => ({
+    raw: lesson,
     title: lesson[0],
     summary: lesson[1],
     points: [
@@ -60,6 +63,7 @@ export default function Academy() {
   const [messages,setMessages] = useState([])
   const [loading,setLoading] = useState(false)
   const [error,setError] = useState('')
+  const [completedLessons,setCompletedLessons] = useState(()=>{try{return JSON.parse(localStorage.getItem('nexusel-academy-completed-v1')||'[]')}catch{return []}})
   const conversationRef = useRef(null)
   const section = sections.find(item=>item.id===sectionId) || sections[0]
   const lesson = section.lessons[Math.min(lessonIndex,section.lessons.length-1)]
@@ -94,6 +98,7 @@ export default function Academy() {
   }
 
   function changeSection(id) { setSectionId(id); setLessonIndex(0); setMessages([]); setError('') }
+  function completeLesson() { const key=sectionId+':'+lessonIndex; setCompletedLessons(current=>{const next=current.includes(key)?current:[...current,key]; try{localStorage.setItem('nexusel-academy-completed-v1',JSON.stringify(next))}catch{} return next}) }
   function moveLesson(direction) {
     const next=lessonIndex+direction
     if(next>=0&&next<section.lessons.length){setLessonIndex(next);setMessages([]);setError('')}
@@ -116,11 +121,7 @@ export default function Academy() {
         <article className="ac-lesson-card">
           <div className="ac-lesson-top"><span className="ac-lesson-count">LESSON {lessonIndex+1} OF {section.lessons.length}</span><span className="ac-topic-label">{section.title}</span></div>
           <h2>{lesson.title}</h2><p className="ac-summary">{lesson.summary}</p>
-          <div className="ac-learning-grid">
-            <div className="ac-keypoints"><h3><Lightbulb size={19}/> Key points</h3>{lesson.points.map(point=><p key={point}><Check size={16}/>{point}</p>)}</div>
-            <LessonChart/>
-          </div>
-          <div className="ac-example"><div className="ac-example-title"><TrendingUp size={18}/> Practical chart example</div><p>Use the chart as a visual study aid. Identify the pattern, describe the surrounding trend, and ask what would invalidate the idea before drawing a conclusion.</p></div>
+          <LessonGuide key={sectionId+':'+lessonIndex} course={section.originalCourse} lesson={lesson.raw} onComplete={completeLesson} completed={completedLessons.includes(sectionId+':'+lessonIndex)}/>
           <div className="ac-lesson-footer"><button disabled={lessonIndex===0} onClick={()=>moveLesson(-1)}><ArrowLeft size={16}/> Previous lesson</button><button onClick={()=>moveLesson(1)} disabled={lessonIndex===section.lessons.length-1}>Next lesson <ArrowRight size={16}/></button></div>
         </article>
       </section>
