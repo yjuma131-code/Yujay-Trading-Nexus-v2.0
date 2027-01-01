@@ -30,3 +30,224 @@
 .nx-lesson-pager button:disabled{opacity:.35;cursor:not-allowed}
 .nx-lesson-pager button.nx-primary{border-color:#8b35ff;background:linear-gradient(120deg,#7130d5,#4a1c9a);color:#fff}
 @media(max-width:650px){.nx-lesson-guide{margin-top:17px;padding:12px}.nx-lesson-step-copy{font-size:12px}.nx-topic-visual{padding:7px}.nx-lesson-pager button{padding:8px;font-size:10px}}
+
+
+/* NEXUSEL Academy visual alignment + compact Trading Coach */
+.ac-page{
+  --ac-bg:#08070f;
+  --ac-panel:rgba(19,15,31,.72);
+  --ac-line:rgba(164,132,255,.18);
+  --ac-purple:#9a78ff;
+  --ac-text:#f2effb;
+  --ac-muted:#aaa1bf;
+  color:var(--ac-text);
+}
+.ac-page:before{
+  background:
+    radial-gradient(ellipse at 18% 0%,rgba(111,69,190,.17),transparent 43%),
+    radial-gradient(ellipse at 88% 72%,rgba(93,54,145,.11),transparent 38%);
+}
+.ac-search{
+  background:rgba(17,13,27,.72);
+  border-color:rgba(164,132,255,.17);
+  color:#b8a3ff;
+  backdrop-filter:blur(16px);
+}
+.ac-search-results{background:#171222;border-color:#49366c}
+.ac-search-results button{border-color:#302542}
+.ac-search-results button:hover{background:#241a36}
+.ac-search-results small{color:#a99ac9}
+.ac-hero{
+  border-color:rgba(164,132,255,.2);
+  background:linear-gradient(118deg,rgba(47,30,76,.58),rgba(15,12,24,.78));
+  box-shadow:0 16px 44px rgba(0,0,0,.24);
+  backdrop-filter:blur(18px);
+}
+.ac-hero-copy h1 svg,.ac-footer svg{color:#aa8aff}
+.ac-eyebrow{color:#b8a2f4}
+.ac-hero-copy p{color:#b8b0ca}
+.ac-free-pill{
+  color:#d7caff;
+  border-color:rgba(164,132,255,.3);
+  background:rgba(75,51,116,.24);
+}
+.ac-free-banner{
+  border-color:rgba(164,132,255,.22);
+  background:linear-gradient(110deg,rgba(82,54,132,.28),rgba(31,23,48,.34));
+  backdrop-filter:blur(14px);
+}
+.ac-free-banner b{color:#e9ddff}
+.ac-free-banner small{color:#bdb3d2}
+.ac-section-tabs button{
+  border-color:rgba(164,132,255,.17);
+  background:rgba(25,20,38,.68);
+  color:#c3b9d8;
+}
+.ac-section-tabs button.active,.ac-section-tabs button:hover{
+  background:linear-gradient(120deg,#6542a8,#493078);
+  border-color:rgba(177,146,255,.55);
+  color:#fff;
+}
+.ac-lesson-card,.ac-coach-card{
+  border-color:rgba(164,132,255,.17);
+  background:linear-gradient(145deg,rgba(26,20,40,.82),rgba(13,11,21,.88));
+  box-shadow:0 12px 32px rgba(0,0,0,.2);
+  backdrop-filter:blur(16px);
+}
+.ac-lesson-count{
+  background:rgba(112,75,174,.78);
+  color:#f5efff;
+}
+.ac-topic-label{color:#b6a9cf}
+.ac-summary{color:#c6bed5}
+.ac-chart{
+  border-color:rgba(164,132,255,.2);
+  background:linear-gradient(145deg,#171126,#0d0b16);
+}
+.ac-chart-tag{
+  border-color:#7357aa;
+  background:#302147;
+}
+.ac-example{
+  border-color:rgba(164,132,255,.17);
+  background:rgba(30,23,45,.56);
+}
+.ac-example-title{color:#e4d9fa}
+.ac-example-title svg,.ac-keypoints p svg{color:#a98aff}
+.ac-keypoints p{color:#c8bfd8}
+.ac-lesson-footer button{
+  border-color:rgba(164,132,255,.23);
+  background:rgba(45,33,66,.58);
+  color:#e5dcf5;
+}
+.ac-lesson-footer button:not(:disabled):hover{background:#4b3673}
+.ac-coach-card{
+  min-height:0;
+  height:fit-content;
+  align-self:start;
+}
+.ac-coach-head{
+  padding:13px 14px;
+  gap:11px;
+  border-bottom-color:rgba(164,132,255,.14);
+  background:linear-gradient(110deg,rgba(100,72,151,.18),transparent);
+}
+.ac-coach-avatar{
+  width:44px;
+  height:44px;
+  border-radius:13px;
+  color:#e3d8ff;
+  background:linear-gradient(145deg,#60458e,#211a32);
+  border-color:rgba(177,146,255,.35);
+}
+.ac-coach-avatar svg{width:25px;height:25px}
+.ac-coach-head h2{font-size:17px}
+.ac-coach-head p{color:#c8b9e5}
+.ac-coach-head small{color:#a79bbd}
+.ac-coach-context{
+  padding:8px 12px;
+  border-bottom-color:rgba(164,132,255,.12);
+  color:#a99cbe;
+}
+.ac-coach-context svg{color:#ad91f4}
+.ac-coach-context b{color:#e2d8f4}
+.ac-conversation{
+  flex:0 1 auto;
+  height:190px;
+  min-height:145px;
+  max-height:260px;
+  padding:12px;
+  gap:9px;
+}
+.ac-coach-welcome{max-width:230px}
+.ac-coach-welcome svg{color:#aa8aff;width:23px;height:23px}
+.ac-coach-welcome b{color:#eee7fb;font-size:13px}
+.ac-coach-welcome p{color:#a99fbb;font-size:11px}
+.ac-coach-welcome strong{color:#ded1ff}
+.ac-message{font-size:11px;padding:9px 11px}
+.ac-message.user{
+  background:linear-gradient(130deg,#684b9d,#49336f);
+  color:#fff;
+}
+.ac-message.assistant{
+  background:rgba(44,34,62,.72);
+  border-color:rgba(164,132,255,.17);
+  color:#e7def4;
+}
+.ac-suggestions{gap:6px;padding:0 11px 10px}
+.ac-suggestions button{
+  border-color:rgba(164,132,255,.22);
+  background:rgba(91,67,132,.12);
+  color:#d0c2ec;
+  padding:6px 8px;
+  font-size:9px;
+}
+.ac-suggestions button:hover{background:rgba(108,79,157,.25)}
+.ac-compose{padding:0 11px 10px}
+.ac-compose input{
+  border-color:rgba(164,132,255,.2);
+  background:rgba(12,10,19,.72);
+  color:#f3effa;
+  padding:10px;
+}
+.ac-compose input:focus{border-color:#9b7be8}
+.ac-compose button{
+  background:linear-gradient(145deg,#8060bc,#594080);
+}
+.ac-coach-footnote{padding:0 12px 11px;color:#8f849f}
+.ac-error{
+  background:rgba(104,43,65,.28);
+  border-color:rgba(204,104,137,.32);
+  color:#f0b7c7;
+}
+.ac-footer{color:#9186a6}
+.nx-lesson-guide{
+  border-color:rgba(164,132,255,.17);
+  background:rgba(12,10,20,.48);
+}
+.nx-lesson-step-head .nx-kicker{color:#b8a2f4}
+.nx-topic-visual{
+  border-color:rgba(164,132,255,.2);
+  background:linear-gradient(145deg,#171126,#0d0b16);
+}
+.nx-lesson-step-copy{color:#d0c7df}
+.nx-lesson-step-copy .nx-guide-summary{
+  border-left-color:#9b7be8;
+  background:rgba(100,72,151,.13);
+  color:#cfc3e4;
+}
+.nx-lesson-step-copy ol li>span{background:#382850;color:#e6d9ff}
+.nx-lesson-step-copy ul li{
+  border-color:rgba(164,132,255,.14);
+  background:rgba(31,24,45,.48);
+}
+.nx-lesson-step-copy ul li:before{background:#b19aff}
+.nx-lesson-step-copy .nx-note{
+  border-color:rgba(164,132,255,.2);
+  background:rgba(37,28,53,.72);
+  color:#cfc2e5;
+}
+.nx-lesson-step-copy .nx-note svg{color:#b19aff}
+.nx-lesson-pager{border-top-color:rgba(164,132,255,.14)}
+.nx-lesson-pager>span{color:#9e91b6}
+.nx-lesson-pager button{
+  border-color:rgba(164,132,255,.2);
+  background:rgba(45,33,66,.58);
+  color:#e5dcf5;
+}
+.nx-lesson-pager button.nx-primary{
+  border-color:#8060bc;
+  background:linear-gradient(120deg,#7252aa,#4e3975);
+}
+@media(min-width:1051px){
+  .ac-workspace{grid-template-columns:minmax(0,1.7fr) minmax(285px,.78fr);align-items:start}
+}
+@media(max-width:1050px){
+  .ac-coach-card{min-height:0}
+  .ac-conversation{height:180px;max-height:240px}
+}
+@media(max-width:650px){
+  .ac-coach-card{min-height:0}
+  .ac-conversation{height:175px;min-height:140px;max-height:220px}
+  .ac-coach-head{padding:12px}
+}
