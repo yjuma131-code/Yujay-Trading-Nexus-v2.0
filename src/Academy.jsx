@@ -5,7 +5,7 @@ import {
   Lightbulb, MessageCircle, Search, Send, ShieldCheck, Sparkles, TrendingUp
 } from 'lucide-react'
 import './academy-coach.css'
-import { curriculum as legacyCurriculum } from './academy-legacy/Academy.jsx'
+import { curriculum as legacyCurriculum } from './academy-curriculum.js'
 
 // Reuse the complete preserved curriculum so the redesign does not discard courses or lessons.
 const sections = legacyCurriculum.map(course => ({
