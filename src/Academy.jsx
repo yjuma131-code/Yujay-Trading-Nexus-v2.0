@@ -32,8 +32,8 @@ const candles = [
 ]
 
 function LessonChart() {
-  return <div className="ac-chart" aria-label="Illustrative candlestick chart showing a bullish engulfing pattern">
-    <div className="ac-chart-tag">BULLISH ENGULFING</div>
+  return <div className="ac-chart" aria-label="Illustrative candlestick price action chart, not live market data">
+    <div className="ac-chart-tag">ILLUSTRATIVE PRICE ACTION</div>
     <svg viewBox="0 0 540 220" role="img" aria-hidden="true">
       {Array.from({length:5},(_,i)=><line key={'h'+i} x1="0" x2="540" y1={25+i*42} y2={25+i*42} className="ac-gridline"/>)}
       {Array.from({length:9},(_,i)=><line key={'v'+i} y1="0" y2="220" x1={i*67.5} x2={i*67.5} className="ac-gridline"/>)}
@@ -84,7 +84,7 @@ export default function Academy() {
       const {data:{session}}=await supabase.auth.getSession()
       if (!session?.access_token) throw new Error('Please sign in again to use your learning coach.')
       const contextualMessage = 'I am a student in the free NEXUSEL Trading Academy. Current section: '+section.title+'. Current lesson: '+lesson.title+'. Lesson summary: '+lesson.summary+'. Key points: '+lesson.points.join(' ')+' Student question: '+prompt+' Please teach clearly, use simple language, give a practical example where useful, and explain uncertainty. Do not present educational content as a guaranteed trading signal or personalized financial advice.'
-      const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({message:contextualMessage,mode:'academy',history:next.slice(-8).map(item=>({role:item.role==='assistant'?'model':'user',text:item.text}))})})
+      const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({message:contextualMessage,mode:'academy',history:messages.slice(-8).map(item=>({role:item.role==='assistant'?'model':'user',text:item.text}))})})
       const payload=await response.json().catch(()=>({}))
       if (!response.ok) throw new Error(payload.error||'The coach could not respond. Please try again.')
       setMessages(current=>[...current,{role:'assistant',text:payload.answer||'I could not prepare an answer just now.'}])
