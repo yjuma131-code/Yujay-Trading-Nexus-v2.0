@@ -8,6 +8,8 @@ import './academy-coach.css'
 import LessonGuide from './academy-lesson-guide.jsx'
 import { curriculum as legacyCurriculum } from './academy-curriculum.js'
 
+export const curriculum = legacyCurriculum
+
 // Reuse the complete preserved curriculum so the redesign does not discard courses or lessons.
 const sections = legacyCurriculum.map(course => ({
   id: course.id,
