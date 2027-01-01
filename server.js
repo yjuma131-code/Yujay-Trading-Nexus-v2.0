@@ -1452,6 +1452,7 @@ app.post('/api/chat', async (req, res) => {
   const instrument = resolveRequestedMarket(message, selectedInstrument);
   const interval = resolveRequestedInterval(message, selectedInterval);
   const history = Array.isArray(req.body?.history) ? req.body.history.slice(-8) : [];
+  const isAcademyMode = req.body?.mode === 'academy';
 
   if (!message) return res.status(400).json({ error: 'Please enter a question.' });
   if (message.length > 4000) return res.status(400).json({ error: 'Please keep each message under 4,000 characters.' });
@@ -1460,21 +1461,27 @@ app.post('/api/chat', async (req, res) => {
     .filter(item => item && ['user', 'model'].includes(item.role) && typeof item.text === 'string')
     .map(item => ({ role: item.role, parts: [{ text: item.text.slice(0, 2000) }] }));
 
-  let marketContext = 'Live market candles could not be retrieved for this instrument. Do not invent current prices or technical levels; explain the limitation.';
-  try {
-    const market = await getMarketCandles(instrument, interval, 80);
-    const recent = market.candles.slice(-40).map(c => ({
-      time: new Date(c.time * 1000).toISOString(),
-      open: c.open, high: c.high, low: c.low, close: c.close, isOpen: c.isOpen
-    }));
-    marketContext = `Market data source: BiQuote. Instrument: ${market.symbol}. Timeframe: ${interval}. Retrieved at: ${new Date().toISOString()}. These are indicative mid-price candles, not guaranteed executable broker prices. Candle data (oldest to newest): ${JSON.stringify(recent)}`;
-  } catch (error) {
-    console.error('AI market context unavailable:', error.message || 'provider_error');
+  let marketContext = 'Live market candles were not requested for this Academy lesson.';
+  if (!isAcademyMode) {
+    marketContext = 'Live market candles could not be retrieved for this instrument. Do not invent current prices or technical levels; explain the limitation.';
+    try {
+      const market = await getMarketCandles(instrument, interval, 80);
+      const recent = market.candles.slice(-40).map(c => ({
+        time: new Date(c.time * 1000).toISOString(),
+        open: c.open, high: c.high, low: c.low, close: c.close, isOpen: c.isOpen
+      }));
+      marketContext = `Market data source: BiQuote. Instrument: ${market.symbol}. Timeframe: ${interval}. Retrieved at: ${new Date().toISOString()}. These are indicative mid-price candles, not guaranteed executable broker prices. Candle data (oldest to newest): ${JSON.stringify(recent)}`;
+    } catch (error) {
+      console.error('AI market context unavailable:', error.message || 'provider_error');
+    }
   }
 
   const body = {
     systemInstruction: {
-      parts: [{ text: `You are Nexusel AI, an educational trading assistant. For this turn, the active instrument is ${instrument} and timeframe is ${interval}; these values have been resolved from the latest request (and selector defaults only when the user did not specify them). Always analyse the instrument and timeframe explicitly requested in the latest user message, even if earlier conversation turns or the selector used a different market. Never remain locked to a previous instrument. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. For every current-market analysis, finish with a clearly separated section titled TRADE DECISION and include exactly one primary label on its own line in this format: TRADE DECISION: BUY, TRADE DECISION: SELL, TRADE DECISION: WAIT, or TRADE DECISION: NO TRADE. Choose BUY or SELL only when candle evidence supports a defined setup; otherwise choose WAIT or NO TRADE. Follow with a short reason and conditions/invalidation. Keep answers practical and concise. This is educational information, not personalised financial advice.` }]
+      parts: [{ text: isAcademyMode
+        ? 'You are the NEXUSEL Trading Academy Coach. Teach the student using the current lesson and section context included in their message. Explain concepts in clear, simple language, build understanding step by step, and use practical hypothetical examples when helpful. Answer follow-up questions using the conversation history. Correct misconceptions kindly. Do not invent lesson facts, current prices, chart observations, or market news. Do not give personalized financial advice, guaranteed outcomes, or direct buy/sell instructions. Focus on education, risk awareness, and independent thinking. If a question moves beyond the lesson, explain the connection and guide the student back to the learning objective.'
+        : `You are Nexusel AI, an educational trading assistant. For this turn, the active instrument is ${instrument} and timeframe is ${interval}; these values have been resolved from the latest request (and selector defaults only when the user did not specify them). Always analyse the instrument and timeframe explicitly requested in the latest user message, even if earlier conversation turns or the selector used a different market. Never remain locked to a previous instrument. Use only the supplied market data for current-market analysis. ${marketContext} If market data is unavailable, explicitly say so and do not invent current prices, candles, news, indicators, support/resistance levels, or claim to see the user's chart. Always report the exact supplied instrument and timeframe; never claim the system is locked to another instrument. Analyse only what the supplied candles support; identify the timeframe and data limitations. Explain concepts clearly, distinguish facts from assumptions, discuss risk and invalidation, and never promise profits or guaranteed outcomes. Do not tell users to buy or sell as a certainty. For every current-market analysis, finish with a clearly separated section titled TRADE DECISION and include exactly one primary label on its own line in this format: TRADE DECISION: BUY, TRADE DECISION: SELL, TRADE DECISION: WAIT, or TRADE DECISION: NO TRADE. Choose BUY or SELL only when candle evidence supports a defined setup; otherwise choose WAIT or NO TRADE. Follow with a short reason and conditions/invalidation. Keep answers practical and concise. This is educational information, not personalised financial advice.`
+      }]
     },
     contents: [...safeHistory, { role: 'user', parts: [{ text: message }] }],
     generationConfig: { temperature: 0.3, maxOutputTokens: 1200 }
