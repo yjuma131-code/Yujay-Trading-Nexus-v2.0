@@ -5,32 +5,25 @@ import {
   Lightbulb, MessageCircle, Search, Send, ShieldCheck, Sparkles, TrendingUp
 } from 'lucide-react'
 import './academy-coach.css'
+import { curriculum as legacyCurriculum } from './academy-legacy/Academy.jsx'
 
-const sections = [
-  { id:'candles', title:'Candlestick Patterns', icon:'candles', lessons:[
-    { title:'Bullish Engulfing Pattern', summary:'A two-candle formation that can signal a shift in buying pressure after a decline.', points:['A bullish candle body fully covers the previous bearish candle body.','It is more meaningful near a relevant support area after a decline.','Wait for the candle to close and assess follow-through; the pattern can fail.'], coach:'bullish engulfing candlestick pattern' },
-    { title:'Bearish Engulfing Pattern', summary:'A two-candle formation that can warn of increasing selling pressure after an advance.', points:['A bearish candle body fully covers the previous bullish candle body.','Context near resistance and the wider trend matters.','It is a warning to assess, not an automatic sell instruction.'], coach:'bearish engulfing candlestick pattern' },
-    { title:'Doji Candlestick', summary:'A candle with a very small real body, showing that open and close prices were close.', points:['A doji reflects a balance or pause during that candle.','Its meaning depends on where it forms.','Look for confirmation from later price action.'], coach:'doji candlestick' },
-    { title:'Hammer', summary:'A candle with a small body near the top and a long lower shadow.', points:['Often studied after a decline.','The lower shadow shows price traded lower before recovering.','A later bullish confirmation is commonly sought.'], coach:'hammer candlestick' }
-  ]},
-  { id:'levels', title:'Support & Resistance', icon:'levels', lessons:[
-    { title:'Understanding Support', summary:'A price area where demand has previously interrupted or slowed a decline.', points:['Treat support as a zone, not an exact magic price.','Look for repeated reactions and clear context.','A level can break; plan invalidation before acting.'], coach:'support in technical analysis' },
-    { title:'Understanding Resistance', summary:'A price area where selling pressure has previously interrupted or slowed an advance.', points:['Treat resistance as a zone.','Repeated reactions can make an area worth watching.','A breakout can fail, so confirmation and risk limits matter.'], coach:'resistance in technical analysis' }
-  ]},
-  { id:'charts', title:'Chart Patterns', icon:'chart', lessons:[
-    { title:'Double Top', summary:'A potential reversal structure with two highs around a similar price area.', points:['Identify the two swing highs and the intervening low.','The neckline break is commonly used as confirmation.','The pattern can fail or form in a range.'], coach:'double top chart pattern' },
-    { title:'Head and Shoulders', summary:'A three-peak structure often studied as a possible reversal after an uptrend.', points:['The middle peak is the head; the outer peaks are shoulders.','The neckline may slope rather than remain horizontal.','Wait for confirmation and define invalidation.'], coach:'head and shoulders chart pattern' }
-  ]},
-  { id:'strategy', title:'Trading Strategies', icon:'strategy', lessons:[
-    { title:'Build a Trading Plan', summary:'Turn a trading idea into clear, repeatable rules that can be reviewed.', points:['Define market, timeframe and setup conditions.','Write entry, exit and invalidation rules before a trade.','Record results and review a meaningful sample.'], coach:'building a trading plan' }
-  ]},
-  { id:'risk', title:'Risk Management', icon:'risk', lessons:[
-    { title:'Risk Before Entry', summary:'Decide what would prove the idea wrong and how much could be lost before entering.', points:['Set a maximum account risk before entry.','Calculate position size from stop distance and contract specifications.','Never assume a stop guarantees its exact execution price.'], coach:'risk management before entering a trade' }
-  ]},
-  { id:'basics', title:'Market Basics', icon:'basics', lessons:[
-    { title:'How Financial Markets Work', summary:'Learn why markets exist, who participates and how prices change.', points:['Markets connect buyers and sellers.','Prices respond to changing supply, demand and expectations.','Different instruments have different trading hours and risks.'], coach:'how financial markets work' }
-  ]}
-]
+// Reuse the complete preserved curriculum so the redesign does not discard courses or lessons.
+const sections = legacyCurriculum.map(course => ({
+  id: course.id,
+  title: course.title,
+  level: course.level,
+  icon: 'book',
+  lessons: course.lessons.map((lesson, index) => ({
+    title: lesson[0],
+    summary: lesson[1],
+    points: [
+      lesson[1],
+      'Study the idea in the context of the wider market structure and timeframe.',
+      'Look for confirmation, define invalidation, and consider risk before acting.'
+    ],
+    coach: lesson[0].toLowerCase()
+  }))
+}))
 
 const candles = [
   [30,100,32,24,44],[72,116,28,16,40],[114,132,30,14,45],[156,146,27,13,42],
@@ -91,7 +84,7 @@ export default function Academy() {
       const {data:{session}}=await supabase.auth.getSession()
       if (!session?.access_token) throw new Error('Please sign in again to use your learning coach.')
       const contextualMessage = 'I am a student in the free NEXUSEL Trading Academy. Current section: '+section.title+'. Current lesson: '+lesson.title+'. Lesson summary: '+lesson.summary+'. Key points: '+lesson.points.join(' ')+' Student question: '+prompt+' Please teach clearly, use simple language, give a practical example where useful, and explain uncertainty. Do not present educational content as a guaranteed trading signal or personalized financial advice.'
-      const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({message:contextualMessage,history:next.slice(-8)})})
+      const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+session.access_token},body:JSON.stringify({message:contextualMessage,mode:'academy',history:next.slice(-8).map(item=>({role:item.role==='assistant'?'model':'user',text:item.text}))})})
       const payload=await response.json().catch(()=>({}))
       if (!response.ok) throw new Error(payload.error||'The coach could not respond. Please try again.')
       setMessages(current=>[...current,{role:'assistant',text:payload.answer||'I could not prepare an answer just now.'}])
