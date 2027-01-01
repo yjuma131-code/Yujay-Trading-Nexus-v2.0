@@ -788,7 +788,7 @@ function App() {
     <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
       <div className="brand"><img className="brand-full-logo" src="/logo.webp" alt="NEXUSEL" /><button type="button" className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button></div>
       <div className="nav-label">WORKSPACE</div>
-      <nav>{menuGroups.flatMap(([group, ids]) => [<span key={group} className="nx-group">{group}</span>, ...ids.map(id => { const item = navigation.find(n => n.id === id); const Icon = item.icon; return <button key={item.id} className={'nav-item ' + (active === item.id ? 'active' : '')} onClick={() => navigate(item.id)}><Icon size={18} /><span>{item.label}</span></button> })])}</nav>
+      <nav>{menuGroups.flatMap(([group, ids]) => [<span key={group} className="nx-group">{group}</span>, ...ids.map(id => { const item = navigation.find(n => n.id === id); const Icon = item.icon; return <button key={item.id} className={'nav-item ' + (active === item.id ? 'active' : '')} onClick={() => navigate(item.id)} title={item.label} aria-label={item.label}><Icon size={18} /><span>{item.label}</span></button> })])}</nav>
       <div className="sidebar-bottom"><small className="version">NEXUSEL · v2.0</small></div>
     </aside>
     {menuOpen && <button className="scrim" aria-label="Close navigation" onClick={() => setMenuOpen(false)} />}
